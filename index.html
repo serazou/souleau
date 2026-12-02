@@ -4,21 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SAOUL'EAU</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="apple-touch-icon" href="assets/picto.svg">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,600&family=Barlow+Condensed:ital,wght@0,600;0,700;1,700&display=swap">
 <style>
 /* Layout: one responsive web app, three spaces (Bureau / Terrain / Agriculteur). Map + panel for the SDIS, single-column flow for the farmer. */
 :root{
-  --bg:#e9eef1; --surface:#ffffff; --surface-2:#f3f6f8; --ink:#13212a; --muted:#5a6a75; --line:#d2dce2;
-  --accent:#0a6a8a; --accent-ink:#ffffff; --accent-soft:#dcedf3;
+  /* Charte SAOUL'EAU : bleu marine #003798 (60 %) · bleu ciel #0AAEE6 (30 %) · rouge feu #E8110F (10 %) */
+  --bg:#e9eef1; --surface:#ffffff; --surface-2:#f2f5f9; --ink:#1c2430; --muted:#5a6a75; --line:#d2dce2;
+  --accent:#003798; --accent-ink:#ffffff; --accent-soft:#dbe6f7;
+  --sky:#0aaee6; --sky-soft:#def4fc; --marine:#003798;
   --ok:#1d8748; --ok-bg:#dcf1e3; --warn:#b86200; --warn-bg:#fdecd6; --bad:#cf2f2a; --bad-bg:#fbe0de; --unk-bg:#e8ecef; --blue:#1f5fd1; --blue-bg:#dfe9fb;
-  --fire:#e2401c; --fire-bg:#fde3da; --shadow:rgba(19,33,42,.18);
+  --fire:#e8110f; --fire-bg:#fde0df; --shadow:rgba(19,33,42,.18);
   /* map symbols sit on aerial imagery: same vivid values in both themes */
   --m-ok:#16b04f; --m-warn:#ff9500; --m-bad:#f0302a; --m-unk:#8f9ba3; --m-blue:#1e6cff; --m-fire:#ff5a1f; --m-line:#ffffff; --m-halo:#ffffff; --m-sel:#00c2ff; --m-dep:#8ec5ff;
   --f-ui:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --f-head:"Barlow Semi Condensed","Barlow",system-ui,sans-serif;
+  --f-head:"Barlow Condensed","Barlow",system-ui,sans-serif;
   --f-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
   --demo:#8a4b00; --demo-bg:#ffe7bd; --demo-line:#e9a94e;
   --demobar-h:40px;
@@ -26,9 +30,10 @@
 }
 @media (prefers-color-scheme: dark){:root{
   --bg:#0b1216; --surface:#121c22; --surface-2:#18252c; --ink:#e2eaee; --muted:#91a2ac; --line:#26353d;
-  --accent:#4fb5d6; --accent-ink:#04202a; --accent-soft:#12303b;
+  --accent:#5aa6e8; --accent-ink:#04203f; --accent-soft:#122c44;
+  --sky:#38b8ee; --sky-soft:#0c2e3c;
   --ok:#3fcf7f; --ok-bg:#12301f; --warn:#ffa640; --warn-bg:#33240f; --bad:#ff5c52; --bad-bg:#3a1715; --unk-bg:#1f2a30; --blue:#7fb0ff; --blue-bg:#14264a;
-  --fire:#ff6a3d; --fire-bg:#3a1b12; --shadow:rgba(0,0,0,.5);
+  --fire:#ff5a52; --fire-bg:#3a1512; --shadow:rgba(0,0,0,.5);
   --demo:#f0bd73; --demo-bg:#2e2011; --demo-line:#5a3f17;
   color-scheme:dark;
 }}
@@ -43,8 +48,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 .app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px;padding:calc(10px + var(--demobar-h)) max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left))}
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
 .brand{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;min-width:0}
-.logo{font-family:var(--f-head);font-weight:700;font-size:24px;color:var(--accent);display:inline-flex;align-items:center;gap:5px;line-height:1}
+.logo{font-family:var(--f-head);font-weight:700;font-size:25px;letter-spacing:.01em;color:var(--accent);display:inline-flex;align-items:center;gap:7px;line-height:1}
 .logo svg{width:18px;height:18px;fill:currentColor}
+.logo .mark{width:22px;height:22px;display:block;flex:none}
 .sdis{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 .sdis select{border:1px solid var(--line);border-radius:6px;padding:5px 8px;background:var(--surface);font-weight:600;text-transform:none;letter-spacing:0;color:var(--ink)}
 .views{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
@@ -387,9 +393,12 @@ body.terrain .main{grid-template-columns:minmax(0,1fr) 480px}
 .home{min-height:100%;background:var(--bg);display:flex;justify-content:center;align-items:flex-start;padding:calc(24px + var(--demobar-h)) max(16px,env(safe-area-inset-right)) 40px max(16px,env(safe-area-inset-left))}
 .hwrap{width:100%;max-width:860px;display:grid;gap:22px;align-content:start}
 .hhead{display:grid;gap:8px;justify-items:center;text-align:center}
+.hhead::before{content:"";width:48px;height:4px;border-radius:2px;background:var(--sky);margin-bottom:2px}
 .hhead .logo{font-size:34px}
 .hhead h1{font-family:var(--f-head);font-size:30px;line-height:1.1;margin:0;text-wrap:balance}
 .hhead p{margin:0;color:var(--muted);font-size:15px;max-width:60ch}
+/* Charte : titres en Barlow Condensed bleu marine, texte en anthracite */
+.hhead h1,.dcard h1,.dcard h2,.dept-head h1,.dept-card h2,h2.t{color:var(--accent)}
 .profiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .pcard{text-align:left;border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--surface);cursor:pointer;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:start;border-top:5px solid var(--tc,var(--accent))}
 .pcard:hover{background:var(--surface-2);border-color:var(--accent)}
@@ -443,7 +452,7 @@ body.terrain .main{grid-template-columns:minmax(0,1fr) 480px}
 <div class="app" id="app">
   <header class="bar">
     <div class="brand">
-      <span class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c3.6 4.6 6.5 8.3 6.5 11.7a6.5 6.5 0 0 1-13 0C5.5 10.8 8.4 7.1 12 2.5z"/></svg>SAOUL'EAU</span>
+      <span class="logo"><img class="mark" src="assets/picto.svg" alt="" width="22" height="22">SAOUL'EAU</span>
       <span class="sdis" id="sdis-label">SDIS 11 · Aude</span>
     </div>
     <div class="search">
@@ -1580,7 +1589,7 @@ function renderHome(){
     }
     h+='</div></div>'; homeEl.innerHTML=h; return;
   }
-  h+='<div class="hhead"><span class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c3.6 4.6 6.5 8.3 6.5 11.7a6.5 6.5 0 0 1-13 0C5.5 10.8 8.4 7.1 12 2.5z"/></svg>SAOUL\'EAU</span><h1>Démo SAOUL\'EAU · données simulées</h1><p>Où est l\'eau, comment y accéder, combien il en reste — pour les pompiers de l\'Aude (SDIS 11). Choisissez un profil pour voir son espace. Tout est simulé.</p></div>';
+  h+='<div class="hhead"><span class="logo"><img class="mark" src="assets/picto.svg" alt="" width="22" height="22">SAOUL\'EAU</span><h1>Démo SAOUL\'EAU · données simulées</h1><p>Où est l\'eau, comment y accéder, combien il en reste — pour les pompiers de l\'Aude (SDIS 11). Choisissez un profil pour voir son espace. Tout est simulé.</p></div>';
   h+='<div class="profiles">'+PROFILES.map(function(p){
     return '<button type="button" class="pcard" data-h="profile" data-k="'+p.key+'" style="--tc:'+p.tc+'"><span class="pic">'+p.icon+'</span><h3>'+esc(p.title)+'</h3><span class="prole">'+esc(p.role)+'</span><p>'+esc(p.desc)+'</p></button>';
   }).join('')+'</div>';
@@ -1814,7 +1823,7 @@ newDecl();
 function stepsBar(){ if(typeof D.step!=='number') return ''; return '<div class="steps" aria-hidden="true">'+[1,2,3,4,5].map(function(i){ return '<i class="'+(i<=D.step?'on':'')+'"></i>'; }).join('')+'</div>'; }
 function choice(group,val,label,on,icon){ return '<button type="button" class="choice" data-dc="'+group+'" data-v="'+val+'" aria-pressed="'+(!!on)+'">'+(icon||'')+'<span>'+label+'</span></button>'; }
 function renderDecl(){
-  var h='<div class="dwrap"><div class="dhead"><span class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c3.6 4.6 6.5 8.3 6.5 11.7a6.5 6.5 0 0 1-13 0C5.5 10.8 8.4 7.1 12 2.5z"/></svg>SAOUL\'EAU</span><span class="who">Pompiers · SDIS '+esc(DATA.code)+' '+esc(DATA.nom)+'</span></div>'+stepsBar()+'<div class="dcard">';
+  var h='<div class="dwrap"><div class="dhead"><span class="logo"><img class="mark" src="assets/picto.svg" alt="" width="22" height="22">SAOUL\'EAU</span><span class="who">Pompiers · SDIS '+esc(DATA.code)+' '+esc(DATA.nom)+'</span></div>'+stepsBar()+'<div class="dcard">';
   if(D.step===1){
     h+='<h1>Votre eau peut sauver des hectares</h1><p>Vous avez une mare, un étang, une citerne ou une bâche ? Déclarez-la en 2 minutes, sans compte ni application.</p><div class="promise">Les pompiers n\'utiliseront votre eau qu\'en cas d\'incendie. Vous ne vous déplacez jamais.</div><p class="muted">Le SDIS pourra passer voir votre réserve : vous serez prévenu par SMS la veille.</p><button class="btn primary big" type="button" data-d="next">Déclarer ma réserve</button>'+(localDecls().length? '<button class="btn big" type="button" data-d="mes" style="margin-top:8px">Mes réserves ('+localDecls().length+')</button>' : '');
   } else if(D.step===2){
