@@ -134,7 +134,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:var(--surface);padding:8px 14px;border-radius:6px;font-weight:500;max-width:calc(100% - 28px);box-shadow:0 6px 18px -8px var(--shadow);z-index:6000}
 
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:6px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
-.tabs{display:flex;border-bottom:1px solid var(--line);flex:none;background:var(--surface-2);overflow-x:auto}
+.tabs{display:flex;flex-wrap:wrap;border-bottom:1px solid var(--line);flex:none;background:var(--surface-2)}
 .tabs button{flex:1;border:0;background:transparent;padding:10px 6px;font-weight:600;font-size:13.5px;color:var(--muted);cursor:pointer;border-bottom:2.5px solid transparent;margin-bottom:-1px;white-space:nowrap}
 .tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent);background:var(--surface)}
 .tabs .n{display:inline-block;min-width:18px;padding:0 5px;border-radius:99px;background:var(--accent);color:#fff;font-size:11px;margin-left:4px}
@@ -996,7 +996,9 @@ var SYNC={on:false, busy:false, t:null, soon:null, last:null};
 function setSyncBadge(){
   var el=document.getElementById('sync'); if(!el) return;
   el.classList.toggle('on',SYNC.on);
-  el.textContent= SYNC.on? 'Partagé en direct'+(SYNC.last? ' · '+SYNC.last : '') : 'Données de ce navigateur';
+  // Mode démo : on masque le badge « Partagé en direct » (le partage reste actif en silence)
+  el.hidden=SYNC.on;
+  el.textContent= SYNC.on? '' : 'Données de ce navigateur';
 }
 function syncSoon(){ if(!SYNC.on) return; clearTimeout(SYNC.soon); SYNC.soon=setTimeout(syncNow,250); }
 function startSync(){
@@ -1019,7 +1021,8 @@ function syncNow(first, dropped){
     ops.forEach(function(o){ LOG.push(o); if(mine[o.uid]) PENDING=PENDING.filter(function(x){ return x.uid!==o.uid; }); else foreign=true; });
     SYNC.last=nowTime();
     if(foreign || first){ rebuild(); if(S.view!=='declarer') refreshAll(); }
-    if(first) toast(dropped? 'Vous voyez maintenant les données partagées de l\'équipe' : 'Données partagées en direct entre les postes');
+    // Mode démo : on n'annonce pas « Données partagées en direct entre les postes »
+    if(first && dropped) toast('Vous voyez maintenant les données partagées de l\'équipe');
   }).catch(function(){}).then(function(){ SYNC.busy=false; setSyncBadge(); });
 }
 
