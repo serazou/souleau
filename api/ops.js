@@ -1,7 +1,7 @@
 // /api/ops : journal partagé des changements d'un SDIS (validations, SMS, feux, effectifs, contrôles…).
 // Chaque poste envoie ses changements (POST) et relit ceux des autres (GET ?since=N) toutes les 3 secondes.
-// Réservé aux opérateurs (code d'accès) : le journal contient des numéros de téléphone.
-const { kv, redis, checkCode, readBody } = require('./_lib');
+// Ouvert sans code d'accès (choix de l'équipe pour le prototype) : seul l'envoi de vrais SMS reste protégé.
+const { kv, redis, readBody } = require('./_lib');
 
 const MAX_OPS = 50000;
 const MAX_BATCH = 500;
@@ -10,8 +10,6 @@ const TYPES = ['msg', 'msgst', 'inv', 'reply', 'valid', 'report', 'note', 'treat
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
-  const auth = checkCode(req);
-  if (!auth.ok) return res.status(auth.status).json({ ok: false, error: auth.error });
   if (!kv()) return res.status(503).json({ ok: false, error: 'Stockage partagé non configuré (Upstash Redis)' });
 
   const q = req.query || {};

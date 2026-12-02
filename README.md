@@ -55,10 +55,10 @@ Sans ces variables, l'appli marche en démo : SMS ouverts dans l'app Messages, d
 
 ## Données partagées entre les postes
 
-Avec Upstash Redis et `ACCESS_CODE`, chaque poste qui a saisi le code d'accès partage tout en direct (relecture toutes les 3 secondes) :
+Avec Upstash Redis, chaque poste partage tout en direct, sans code d'accès (relecture toutes les 3 secondes) :
 réserves retirées, alertes traitées, SMS et réponses, signalements terrain, notes, contrôles de bornes, feux et leurs effectifs.
 Chaque changement est une opération ajoutée au journal `saouleau:ops:<code SDIS>` (`api/ops.js`) ; chaque poste rejoue le même journal dans le même ordre.
-Sans code, le navigateur garde ses propres données (mode démo).
+Sans Upstash, le navigateur garde ses propres données (mode démo). Seul l'envoi de vrais SMS demande `ACCESS_CODE`.
 
 Les réserves déclarées par les agriculteurs passent par une validation à 3 niveaux (déclarée → vérifiée à distance → reconnue sur place). Le SDIS peut aussi en retirer une (erreur, doublon) ; une réserve signalée vide ou inaccessible repasse en « déclarée ».
 
@@ -71,10 +71,10 @@ Effectifs d'un feu : estimation de départ selon la surface et le vent (1 groupe
 | `GET /api/status` | Indique si l'envoi réel et le stockage sont branchés |
 | `POST /api/sms` | Envoie un SMS (code d'accès obligatoire) |
 | `POST /api/sms-incoming` | Webhook Twilio : 1, 2, 3, MODIF, STOP, aide (signature vérifiée) |
-| `GET /api/inbox` | Réponses reçues (code d'accès obligatoire) |
+| `GET /api/inbox` | Réponses reçues |
 | `POST /api/declarations` | Déclaration d'un agriculteur (consentement obligatoire) |
-| `GET /api/declarations?sdis=11` | Déclarations du département (code d'accès obligatoire) |
-| `GET/POST /api/ops?sdis=11` | Journal partagé des changements (code d'accès obligatoire) |
+| `GET /api/declarations?sdis=11` | Déclarations du département |
+| `GET/POST /api/ops?sdis=11` | Journal partagé des changements |
 
 ## Ce qui reste simulé (et à brancher en production)
 

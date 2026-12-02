@@ -1,10 +1,8 @@
-// GET /api/inbox?since=N : réponses des propriétaires reçues après la N-ième. Réservé aux opérateurs.
-const { kv, redis, checkCode } = require('./_lib');
+// GET /api/inbox?since=N : réponses des propriétaires reçues après la N-ième. Ouvert sans code d'accès.
+const { kv, redis } = require('./_lib');
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
-  const auth = checkCode(req);
-  if (!auth.ok) return res.status(auth.status).json({ ok: false, error: auth.error });
   if (!kv()) return res.status(503).json({ ok: false, error: 'Stockage des réponses non configuré' });
   const since = Math.max(0, parseInt((req.query && req.query.since) || '0', 10) || 0);
   try {

@@ -1,7 +1,7 @@
 // /api/declarations : déclarations des agriculteurs (parcours A1–A5).
 // POST (public, depuis le lien reçu par SMS) : enregistre une déclaration, avec consentement obligatoire.
-// GET ?sdis=17 (opérateurs, code d'accès) : liste des déclarations du département.
-const { kv, redis, checkCode, readBody } = require('./_lib');
+// GET ?sdis=17 (ouvert) : liste des déclarations du département.
+const { kv, redis, readBody } = require('./_lib');
 
 const TYPES = ['mare', 'etang', 'citerne', 'bache', 'autre'];
 const FILLS = ['pleine', 'moitie', 'vide'];
@@ -21,8 +21,6 @@ module.exports = async (req, res) => {
   if (!kv()) return res.status(503).json({ ok: false, error: 'Stockage des déclarations non configuré' });
 
   if (req.method === 'GET') {
-    const auth = checkCode(req);
-    if (!auth.ok) return res.status(auth.status).json({ ok: false, error: auth.error });
     const sdis = str(req.query && req.query.sdis, 3).replace(/[^0-9AB]/g, '');
     try {
       const items = ((await redis(['LRANGE', 'saouleau:decl:' + sdis, '0', '-1'])) || [])

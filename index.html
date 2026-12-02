@@ -885,7 +885,7 @@ function checkApi(){
   fetch('api/status',{cache:'no-store'}).then(function(r){ return r.ok? r.json() : null; }).then(function(j){ if(!j) return; API.ok=true; API.sms=!!j.sms; API.inbox=!!j.inbox; API.ops=!!j.ops; startInbox(); startSync(); syncDecls(); setSyncBadge(); if(S.view!=='declarer') renderPanel(); }).catch(function(){});
 }
 var inboxT=null;
-function startInbox(){ if(inboxT || !API.inbox || !API.code) return; pollInbox(); inboxT=setInterval(pollInbox,10000); }
+function startInbox(){ if(inboxT || !API.inbox) return; pollInbox(); inboxT=setInterval(pollInbox,10000); }
 function pollInbox(){
   apiFetch('api/inbox?since='+(S.inboxSince||0),{method:'GET'}).then(function(j){
     if(j._status===401){ clearInterval(inboxT); inboxT=null; forgetCode(); toast('Code d\'accès CODIS refusé'); renderPanel(); return; }
@@ -926,7 +926,7 @@ function makeDecl(d){
 }
 function syncDecls(){
   localDecls().forEach(makeDecl);
-  if(API.inbox && API.code) apiFetch('api/declarations?sdis='+encodeURIComponent(DATA.code),{method:'GET'}).then(function(j){ if(j.ok){ (j.items||[]).forEach(makeDecl); if(S.view!=='declarer') refreshAll(); } }).catch(function(){});
+  if(API.inbox) apiFetch('api/declarations?sdis='+encodeURIComponent(DATA.code),{method:'GET'}).then(function(j){ if(j.ok){ (j.items||[]).forEach(makeDecl); if(S.view!=='declarer') refreshAll(); } }).catch(function(){});
 }
 
 // ===== Seed (demo history) and storage =====
@@ -1000,11 +1000,11 @@ var SYNC={on:false, busy:false, t:null, soon:null, last:null};
 function setSyncBadge(){
   var el=document.getElementById('sync'); if(!el) return;
   el.classList.toggle('on',SYNC.on);
-  el.textContent= SYNC.on? 'Partagé en direct'+(SYNC.last? ' · '+SYNC.last : '') : (API.ops? 'Code d\'accès requis pour partager' : 'Données de ce navigateur');
+  el.textContent= SYNC.on? 'Partagé en direct'+(SYNC.last? ' · '+SYNC.last : '') : 'Données de ce navigateur';
 }
 function syncSoon(){ if(!SYNC.on) return; clearTimeout(SYNC.soon); SYNC.soon=setTimeout(syncNow,250); }
 function startSync(){
-  if(SYNC.on || !API.ops || !API.code) return;
+  if(SYNC.on || !API.ops) return;
   SYNC.on=true;
   var dropped=PENDING.length; PENDING=[]; LOG=[];
   syncNow(true, dropped);
@@ -1270,8 +1270,8 @@ function renderTabs(){
   var t=TABS(); if(!t.some(function(x){ return x[0]===S.tab; })) S.tab=t[0][0];
   document.getElementById('tabs').innerHTML=t.map(function(x){ return '<button type="button" role="tab" data-tab="'+x[0]+'" aria-selected="'+(x[0]===S.tab)+'">'+x[1]+'</button>'; }).join('');
 }
-function needCode(){ return (API.sms||API.ops) && !API.code; }
-function codeForm(){ return '<form class="box" id="code-form" style="margin:0 0 12px"><b>Code d\'accès de l\'équipe</b><p>Il partage en direct les données entre tous les postes (validations, SMS, feux, effectifs) et permet d\'envoyer de vrais SMS.</p><div class="inline"><input type="password" id="code-in" placeholder="Code d\'accès CODIS" aria-label="Code d\'accès CODIS" autocomplete="off"><button class="btn primary" type="submit">Valider</button></div></form>'; }
+function needCode(){ return API.sms && !API.code; }
+function codeForm(){ return '<form class="box" id="code-form" style="margin:0 0 12px"><b>Code d\'accès de l\'équipe</b><p>Il permet d\'envoyer de vrais SMS.</p><div class="inline"><input type="password" id="code-in" placeholder="Code d\'accès CODIS" aria-label="Code d\'accès CODIS" autocomplete="off"><button class="btn primary" type="submit">Valider</button></div></form>'; }
 function renderDash(){
   var res=RES().filter(function(p){ return !isRefused(p); }), c={full:0,low:0,dry:0,unk:0};
   res.forEach(function(p){ c[levelOf(p).st]++; });
