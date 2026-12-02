@@ -24,6 +24,22 @@ INCERTITUDE = {
     'loi_generique': 0.35,
 }
 
+# --- Loi générique V = a * A ** b (étape 2) ----------------------------------
+# PROVISOIRE : coefficients choisis pour une profondeur moyenne d'environ 1 m à
+# 1 000 m² et 2,5 m à 50 000 m². À remplacer par ceux de Marín-Comitre et al.
+# (2021) une fois l'article relu, puis à recalibrer au pilote.
+LOI_A = 0.198
+LOI_B = 1.234
+
+# --- Ajustement des berges A = c * (z - z_fond) ** m (étape 2) --------------
+BERGES_POINTS_MIN = 4        # nombre minimal de couples (altitude, surface)
+BERGES_FOND_MAX_M = 10.0     # on cherche le fond jusqu'à 10 m sous la plus basse berge
+BERGES_PAS_M = 0.02
+# Forme de la cuvette bornée : m = 1 (paraboloïde, k = 2) à m = 2 (cône, k = 1,5).
+# Sans cette borne, 3 % de bruit sur les surfaces donne 20 à 40 % d'erreur sur le volume.
+BERGES_M_MIN = 1 / (K_MAX - 1)
+BERGES_M_MAX = 1 / (K_MIN - 1)
+
 # --- Priorités terrain (étape 3) -------------------------------------------
 SMS_PRIORITAIRE_JOURS = 15
 RELEVE_POMPIER_PRIORITAIRE_HEURES = 48
