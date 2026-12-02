@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SAOUL'EAU</title>
-<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-<link rel="apple-touch-icon" href="assets/picto.svg">
+<link rel="icon" type="image/png" href="assets/saouleau-favicon.png">
+<link rel="apple-touch-icon" href="assets/saouleau-picto.png">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -50,7 +50,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .brand{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;min-width:0}
 .logo{font-family:var(--f-head);font-weight:700;font-size:25px;letter-spacing:.01em;color:var(--accent);display:inline-flex;align-items:center;gap:7px;line-height:1}
 .logo svg{width:18px;height:18px;fill:currentColor}
-.logo .mark{width:22px;height:22px;display:block;flex:none}
+.logo .mark{width:34px;height:34px;display:block;flex:none;object-fit:contain}
+.hlogo img{display:block;width:130px;height:auto}
 .sdis{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 .sdis select{border:1px solid var(--line);border-radius:6px;padding:5px 8px;background:var(--surface);font-weight:600;text-transform:none;letter-spacing:0;color:var(--ink)}
 .views{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
@@ -419,7 +420,6 @@ body.terrain .main{grid-template-columns:minmax(0,1fr) 480px}
 .home{min-height:100%;background:var(--bg);display:flex;justify-content:center;align-items:flex-start;padding:calc(24px + var(--demobar-h)) max(16px,env(safe-area-inset-right)) 40px max(16px,env(safe-area-inset-left))}
 .hwrap{width:100%;max-width:860px;display:grid;gap:22px;align-content:start}
 .hhead{display:grid;gap:8px;justify-items:center;text-align:center}
-.hhead::before{content:"";width:48px;height:4px;border-radius:2px;background:var(--sky);margin-bottom:2px}
 .hhead .logo{font-size:34px}
 .hhead h1{font-family:var(--f-head);font-size:30px;line-height:1.1;margin:0;text-wrap:balance}
 .hhead p{margin:0;color:var(--muted);font-size:15px;max-width:60ch}
@@ -480,7 +480,7 @@ body.terrain .main{grid-template-columns:minmax(0,1fr) 480px}
 <div class="app" id="app">
   <header class="bar">
     <div class="brand">
-      <span class="logo"><img class="mark" src="assets/picto.svg" alt="" width="22" height="22">SAOUL'EAU</span>
+      <span class="logo"><img class="mark" src="assets/saouleau-picto.png" alt="" width="34" height="34">SAOUL'EAU</span>
       <span class="sdis" id="sdis-label">SDIS 11 · Aude</span>
     </div>
     <div class="search">
@@ -1624,7 +1624,7 @@ function renderHome(){
     }
     h+='</div></div>'; homeEl.innerHTML=h; return;
   }
-  h+='<div class="hhead"><span class="logo"><img class="mark" src="assets/picto.svg" alt="" width="22" height="22">SAOUL\'EAU</span><h1>Démo SAOUL\'EAU · données simulées</h1><p>Où est l\'eau, comment y accéder, combien il en reste — pour les pompiers de l\'Aude (SDIS 11). Choisissez un profil pour voir son espace. Tout est simulé.</p></div>';
+  h+='<div class="hhead"><picture class="hlogo"><source srcset="assets/saouleau-logo-fonce.png" media="(prefers-color-scheme: dark)"><img src="assets/saouleau-logo.png" alt="SAOUL\'EAU · Jamais à sec" width="130" height="240"></picture><h1>Démo SAOUL\'EAU · données simulées</h1><p>Où est l\'eau, comment y accéder, combien il en reste — pour les pompiers de l\'Aude (SDIS 11). Choisissez un profil pour voir son espace. Tout est simulé.</p></div>';
   h+='<div class="profiles">'+PROFILES.map(function(p){
     return '<button type="button" class="pcard" data-h="profile" data-k="'+p.key+'" style="--tc:'+p.tc+'"><span class="pic">'+p.icon+'</span><h3>'+esc(p.title)+'</h3><span class="prole">'+esc(p.role)+'</span><p>'+esc(p.desc)+'</p></button>';
   }).join('')+'</div>';
@@ -1936,7 +1936,7 @@ newDecl();
 function stepsBar(){ if(typeof D.step!=='number') return ''; return '<div class="steps" aria-hidden="true">'+[1,2,3,4,5].map(function(i){ return '<i class="'+(i<=D.step?'on':'')+'"></i>'; }).join('')+'</div>'; }
 function choice(group,val,label,on,icon){ return '<button type="button" class="choice" data-dc="'+group+'" data-v="'+val+'" aria-pressed="'+(!!on)+'">'+(icon||'')+'<span>'+label+'</span></button>'; }
 function renderDecl(){
-  var h='<div class="dwrap"><div class="dhead"><span class="logo"><img class="mark" src="assets/picto.svg" alt="" width="22" height="22">SAOUL\'EAU</span><span class="who">Pompiers · SDIS '+esc(DATA.code)+' '+esc(DATA.nom)+'</span></div>'+stepsBar()+'<div class="dcard">';
+  var h='<div class="dwrap"><div class="dhead"><span class="logo"><img class="mark" src="assets/saouleau-picto.png" alt="" width="34" height="34">SAOUL\'EAU</span><span class="who">Pompiers · SDIS '+esc(DATA.code)+' '+esc(DATA.nom)+'</span></div>'+stepsBar()+'<div class="dcard">';
   if(D.step===1){
     h+='<h1>Votre eau peut sauver des hectares</h1><p>Vous avez une mare, un étang, une citerne ou une bâche ? Déclarez-la en 2 minutes, sans compte ni application.</p><div class="promise">Les pompiers n\'utiliseront votre eau qu\'en cas d\'incendie. Vous ne vous déplacez jamais.</div><p class="muted">Le SDIS pourra passer voir votre réserve : vous serez prévenu par SMS la veille.</p><button class="btn primary big" type="button" data-d="next">Déclarer ma réserve</button>'+(localDecls().length? '<button class="btn big" type="button" data-d="mes" style="margin-top:8px">Mes réserves ('+localDecls().length+')</button>' : '');
   } else if(D.step===2){

@@ -52,7 +52,7 @@ La goutte (l'eau) + la borne (les pompiers) + le repère (la carte). Slogan « J
 - **Version fond noir** : « SAOUL » passe en blanc. **Ne pas la poser sur du bleu marine** (le bas de la goutte disparaît).
 - **Icône (picto) seule** pour l'appli, les SMS et les petites tailles.
 
-Fichiers dans `assets/` : `picto.svg` (marque d'en-tête, favicon tactile), `favicon.svg`, `logo-principal.png`, `logo-blanc.png`, `logo-sombre.png`.
+Fichiers dans `assets/`, découpés depuis `charte/SaouleauClair.png` et `charte/SaouleauFonce.png` : `saouleau-picto.png` (goutte, en-têtes et icône tactile), `saouleau-favicon.png`, `saouleau-logo.png` (logo complet, accueil) et `saouleau-logo-fonce.png` (thème sombre).
 
 ## À ne pas faire
 
