@@ -127,4 +127,37 @@ Médiane mensuelle de la surface en eau, en % de la surface INPE, mesures aberra
 | août 2026 | 24 % | 24 % | 45 % | 7 % |
 | octobre 2026 | 17 % | 20 % | 55 % | 8 % |
 
-La tendance saisonnière est la bonne (pleins au printemps, bas en fin d'été), mais **ces couleurs ne sont pas validées**. 13 à 21 % de plans d'eau rouges dès avril, quand presque tous devraient être pleins, montrent que la végétation flottante, les algues ou l'eau turbide sont prises pour « pas d'eau » sur une partie d'entre eux (comme à Adriers). Avant toute utilisation, il faut contrôler à la main un échantillon de ces plans d'eau rouges en avril (orthophoto, visite) et décider comment les signaler.
+Ces couleurs étaient fausses : 13 à 21 % de plans d'eau rouges dès avril. Voir ci-dessous.
+
+### Eau couverte de végétation (correction)
+
+Sur l'orthophoto IGN, les 8 plans d'eau « rouges en avril deux années de suite » tirés au hasard contiennent tous de l'eau (`docs/img/plans_eau_rouges_avril.jpg`, contour INPE en jaune ; 4 plans d'eau verts en dernière ligne). Ce sont des eaux couvertes de végétation flottante ou d'algues, très fréquentes dans les retenues agricoles : vues du satellite, elles ressemblent à de la végétation (NDVI 0,3 à 0,7), et NDWI / MNDWI n'y voient pas d'eau. Le phénomène touche aussi des plans d'eau sains en été.
+
+L'eau sous le tapis végétal continue d'absorber le moyen infrarouge (B11), pas une vase sèche :
+
+| Cas | B11 médian (hors eau libre) | B11 du sol alentour |
+|---|---|---|
+| 8 plans d'eau couverts, avril 2026 | 0,06 à 0,10 | 0,17 à 0,21 |
+| Retenue vraiment à sec (Usson-du-Poitou, août 2026) | 0,155 | 0,22 |
+
+Un pixel compte donc aussi comme de l'eau (« eau couverte ») si B11 < 0,12 (`SEUIL_MIR_EAU_COUVERTE`). Le CSV garde le compte à part (`pixels_eau_couverte`).
+
+Résultat sur les 709 plans d'eau :
+
+| Mois | Vert | Orange | Rouge | Gris |
+|---|---|---|---|---|
+| avril 2025 | 96 % | 1 % | 2 % | 1 % |
+| août 2025 | 41 % | 36 % | 22 % | 1 % |
+| octobre 2025 | 79 % | 13 % | 7 % | 1 % |
+| avril 2026 | 95 % | 1 % | 3 % | 1 % |
+| août 2026 | 23 % | 40 % | 36 % | 1 % |
+| octobre 2026 | 29 % | 30 % | 40 % | 1 % |
+
+- Avril est maintenant cohérent (presque tous pleins) ; la baisse d'été est nette, plus forte en 2026 qu'en 2025, et en 2025 les plans d'eau remontent en automne.
+- Le plein bord observé couvre maintenant 92 % du contour INPE en médiane ; seuls 6 plans d'eau n'ont jamais été vus en eau.
+- Adriers n'a plus de 0 % en mai-juin.
+
+**Limites à vérifier avant usage** :
+- L'eau couverte représente en médiane 57 % des pixels d'eau : la mesure repose beaucoup sur ce seuil, calé sur 8 plans d'eau et un seul cas à sec.
+- Une vase encore humide, une roselière ou un bord ombragé peuvent passer sous 0,12 et compter comme de l'eau : risque de **surestimer** l'eau restante (Usson-du-Poitou, presque vide en eau libre en août 2026, ressort à environ 40 %). C'est l'erreur la plus dangereuse pour les pompiers.
+- À faire : vérifier sur le terrain ou sur des orthophotos datées quelques plans d'eau vidés, et baisser la confiance des mesures surtout faites d'eau couverte.
