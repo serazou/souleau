@@ -48,6 +48,12 @@ SIGMA_TAUX = {
     'sms': 0.25,       # réponse 1 / 2 / 3, classes larges
 }
 SIGMA_TAUX_MIN = 0.05          # plancher, même pour une très bonne mesure
+# Eau couverte (végétation flottante) : critère B11 encore peu vérifié, qui peut compter
+# de la vase humide ou une roselière comme de l'eau. Écart type ajouté au taux, en
+# proportion de la part d'eau couverte : 100 % couverte -> ±0,25, comme un SMS.
+SIGMA_EAU_COUVERTE = 0.25
+# Au-delà de cette part d'eau couverte, l'état porte une alerte « eau peut-être surestimée ».
+ALERTE_EAU_COUVERTE = 0.5
 SURFACE_INCERTITUDE = 0.10     # erreur relative sur la surface en eau Sentinel-2 (pixels de 10 m)
 VIEILLISSEMENT_PAR_JOUR = 0.01 # le niveau bouge d'environ 1 point par jour en été
 REPONSES_SMS = {1: 1.00, 2: 0.50, 3: 0.10}

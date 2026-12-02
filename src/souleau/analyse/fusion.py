@@ -25,18 +25,22 @@ class Observation:
     taux: float      # 0 à 1
     sigma: float     # écart type sur le taux, le jour de l'observation
     source: str      # 'satellite', 'sms', 'pompier'
+    part_couverte: float = 0.0  # satellite : part de l'eau vue seulement par le critère « eau couverte »
 
 
 # --- Fabriquer les observations ----------------------------------------------
 
 def obs_satellite(date: datetime, surface_jour: float, surface_pleine: float,
-                  k: Optional[float] = None) -> Observation:
+                  k: Optional[float] = None, part_couverte: float = 0.0) -> Observation:
     """Taux déduit de la surface en eau Sentinel-2.
 
-    Écart type : forme de la cuvette (k entre 1,5 et 2, sauf si k est connu)
-    combinée à l'erreur sur la surface mesurée (un écart relatif ε sur la
-    surface donne environ k·ε sur le taux).
+    Écart type : forme de la cuvette (k entre 1,5 et 2, sauf si k est connu),
+    erreur sur la surface mesurée (un écart relatif ε sur la surface donne
+    environ k·ε sur le taux) et, si une partie de l'eau n'est vue que sous la
+    végétation (`part_couverte`, de 0 à 1), incertitude du critère « eau couverte ».
     """
+    if not 0 <= part_couverte <= 1:
+        raise ValueError('part couverte hors de 0 à 1')
     k_c = k if k is not None else config.K_DEFAUT
     taux = taux_remplissage(surface_jour, surface_pleine, k_c)
     if k is None:
@@ -45,8 +49,9 @@ def obs_satellite(date: datetime, surface_jour: float, surface_pleine: float,
     else:
         forme = 0.0
     mesure = taux * k_c * config.SURFACE_INCERTITUDE
-    sigma = max(math.hypot(forme, mesure), config.SIGMA_TAUX_MIN)
-    return Observation(date, taux, sigma, 'satellite')
+    couverte = config.SIGMA_EAU_COUVERTE * part_couverte
+    sigma = max(math.hypot(forme, mesure, couverte), config.SIGMA_TAUX_MIN)
+    return Observation(date, taux, sigma, 'satellite', part_couverte)
 
 
 def obs_sms(date: datetime, reponse: int) -> Observation:
@@ -92,6 +97,8 @@ class Etat:
     volume_bas_m3: Optional[float] = None
     volume_haut_m3: Optional[float] = None
     capacite_source: Optional[str] = None
+    eau_couverte: bool = False         # la dernière mesure satellite retenue est surtout de l'eau couverte :
+                                       # l'eau restante est peut-être surestimée
 
 
 def _confiance(sigma: float) -> str:
@@ -137,6 +144,9 @@ def fusionner(observations: Sequence[Observation], maintenant: datetime,
     etat = dict(taux=taux, taux_bas=bas, taux_haut=haut, sigma=sigma, confiance=_confiance(sigma),
                 couleur=c, statut=statut_appli(c), date_ref=recente.date, age_jours=age, mode=mode,
                 sources=sorted({o.source for o in retenues}))
+    sat = [o for o in retenues if o.source == 'satellite']
+    if sat:
+        etat['eau_couverte'] = max(sat, key=lambda o: o.date).part_couverte >= config.ALERTE_EAU_COUVERTE
     if capacite:
         etat.update(volume_m3=capacite.volume_m3 * taux,
                     volume_bas_m3=capacite.volume_m3 * (1 - capacite.incertitude) * bas,

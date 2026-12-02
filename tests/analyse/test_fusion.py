@@ -106,3 +106,34 @@ def test_confiance():
 def test_reponse_sms_invalide(rep):
     with pytest.raises(ValueError):
         obs_sms(T, rep)
+
+
+def test_eau_couverte_moins_fiable():
+    libre = obs_satellite(jours(1), 600, 1000)
+    couverte = obs_satellite(jours(1), 600, 1000, part_couverte=1.0)
+    assert couverte.taux == libre.taux
+    assert couverte.sigma > libre.sigma
+    assert couverte.sigma >= config.SIGMA_EAU_COUVERTE
+
+
+def test_eau_couverte_baisse_la_confiance_et_alerte():
+    e_libre = fusionner([obs_satellite(jours(1), 700, 1000, k=2.0)], T)
+    e_couv = fusionner([obs_satellite(jours(1), 700, 1000, k=2.0, part_couverte=0.8)], T)
+    assert e_libre.confiance == 'moyenne' and not e_libre.eau_couverte
+    assert e_couv.confiance == 'faible' and e_couv.eau_couverte
+
+
+def test_alerte_suit_la_derniere_mesure_satellite():
+    obs = [obs_satellite(jours(10), 1000, 1000, part_couverte=0.9), obs_satellite(jours(1), 1000, 1000)]
+    assert not fusionner(obs, T).eau_couverte
+
+
+def test_pas_d_alerte_quand_le_terrain_l_emporte():
+    obs = [obs_satellite(jours(1), 1000, 1000, part_couverte=0.9), obs_sms(jours(2), 2)]
+    e = fusionner(obs, T)
+    assert e.mode == 'sms' and not e.eau_couverte
+
+
+def test_part_couverte_invalide():
+    with pytest.raises(ValueError):
+        obs_satellite(T, 500, 1000, part_couverte=1.5)
