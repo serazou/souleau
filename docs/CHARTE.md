@@ -13,7 +13,7 @@ Relevée de la plateforme de marque (`SAOUL-EAU_plateforme-de-marque.pdf`) et ap
 | Texte | Anthracite | `#1C2430` | Texte courant. |
 | Fond | Blanc | `#FFFFFF` | Surfaces principales. |
 
-Variables CSS : `--accent` (bleu marine), `--sky` (bleu ciel), `--fire` (rouge feu), `--ink` (anthracite), `--surface` / `--surface-2`. Toutes dans `:root`, avec un équivalent pour le mode sombre.
+Variables CSS : `--accent` (bleu marine), `--sky` / `--action` (bleu ciel), `--fire` (rouge feu), `--ink` (anthracite), `--surface` / `--surface-2`. Toutes dans `:root`. L'application est en **thème clair** (comme la charte) : 60 % de neutres (blanc et gris-bleu pâle, texte anthracite), 30 % de bleu marine pour la structure (en-tête, onglets actifs, titres, liens), 10 % de bleu ciel pour l'action principale de chaque écran (un seul bouton plein).
 
 ### Contrastes (WCAG, 4,5 minimum)
 
@@ -48,11 +48,16 @@ Règles : titres en Barlow Condensed gras bleu marine, texte en Barlow anthracit
 
 La goutte (l'eau) + la borne (les pompiers) + le repère (la carte). Slogan « Jamais à sec » en rouge (l'accent 10 %).
 
-- **Version principale** sur fond blanc ou clair.
-- **Version fond noir** : « SAOUL » passe en blanc. **Ne pas la poser sur du bleu marine** (le bas de la goutte disparaît).
+- **Version principale** sur fond blanc ou clair → `charte/SaouleauClair.png`.
+- **Version fond foncé** : « SAOUL » passe en blanc → `charte/SaouleauFonce.png`. **Ne pas la poser sur du bleu marine** (le bas de la goutte disparaît).
 - **Icône (picto) seule** pour l'appli, les SMS et les petites tailles.
 
-Fichiers dans `assets/` : `picto.svg` (marque d'en-tête, favicon tactile), `favicon.svg`, `logo-principal.png`, `logo-blanc.png`, `logo-sombre.png`.
+Déclinaisons web dans `assets/` (recadrées depuis `SaouleauClair.png`, fond transparent) :
+
+- `logo.png` — logo complet (goutte + mot + slogan), écran d'accueil.
+- `picto.png` — icône goutte seule, marque de l'en-tête.
+- `logo-compact.png` — verrou horizontal (picto + mot SAOUL'EAU).
+- `favicon-32.png` — favicon 32 px ; `favicon-180.png` — icône tactile (Apple touch).
 
 ## À ne pas faire
 
