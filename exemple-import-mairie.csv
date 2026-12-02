@@ -1,0 +1,7 @@
+ref;type;debit_m3h;pression_bar;disponibilite;date_controle;motif;latitude;longitude
+P17240.0036;PI;84;3,6;disponible;10/08/2026;;;
+P17240.0072;PI;;;indisponible;10/08/2026;Capot cassé;;
+P17240.0054;PI;42;1,8;disponible;10/08/2026;;;
+P17240.0058;PI;95;4,1;disponible;10/08/2026;;;
+P17240.0078;PI;;;indisponible;10/08/2026;Vanne bloquée;;
+P17240.0101;PI;76;3,2;disponible;10/08/2026;Nouvelle borne posée en juillet;45,28290;-0,40610

@@ -1,0 +1,1450 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SAOUL'EAU</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@600;700&display=swap">
+<style>
+/* Layout: one responsive web app, three spaces (Bureau / Terrain / Agriculteur). Map + panel for the SDIS, single-column flow for the farmer. */
+:root{
+  --bg:#e9eef1; --surface:#ffffff; --surface-2:#f3f6f8; --ink:#13212a; --muted:#5a6a75; --line:#d2dce2;
+  --accent:#0a6a8a; --accent-ink:#ffffff; --accent-soft:#dcedf3;
+  --ok:#1d8748; --ok-bg:#dcf1e3; --warn:#b86200; --warn-bg:#fdecd6; --bad:#cf2f2a; --bad-bg:#fbe0de; --unk-bg:#e8ecef; --blue:#1f5fd1; --blue-bg:#dfe9fb;
+  --fire:#e2401c; --fire-bg:#fde3da; --shadow:rgba(19,33,42,.18);
+  /* map symbols sit on aerial imagery: same vivid values in both themes */
+  --m-ok:#16b04f; --m-warn:#ff9500; --m-bad:#f0302a; --m-unk:#8f9ba3; --m-blue:#1e6cff; --m-fire:#ff5a1f; --m-line:#ffffff; --m-halo:#ffffff; --m-sel:#00c2ff; --m-dep:#8ec5ff;
+  --f-ui:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-head:"Barlow Semi Condensed","Barlow",system-ui,sans-serif;
+  --f-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#0b1216; --surface:#121c22; --surface-2:#18252c; --ink:#e2eaee; --muted:#91a2ac; --line:#26353d;
+  --accent:#4fb5d6; --accent-ink:#04202a; --accent-soft:#12303b;
+  --ok:#3fcf7f; --ok-bg:#12301f; --warn:#ffa640; --warn-bg:#33240f; --bad:#ff5c52; --bad-bg:#3a1715; --unk-bg:#1f2a30; --blue:#7fb0ff; --blue-bg:#14264a;
+  --fire:#ff6a3d; --fire-bg:#3a1b12; --shadow:rgba(0,0,0,.5);
+  color-scheme:dark;
+}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-ui);font-size:14px;line-height:1.4}
+button,input,select,textarea{font:inherit;color:inherit}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.st-full{--c:var(--m-ok)} .st-low{--c:var(--m-warn)} .st-dry{--c:var(--m-bad)} .st-unk{--c:var(--m-unk)} .st-blue{--c:var(--m-blue)} .st-hs{--c:var(--m-bad)}
+
+.app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px;padding:10px max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left))}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.brand{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;min-width:0}
+.logo{font-family:var(--f-head);font-weight:700;font-size:24px;color:var(--accent);display:inline-flex;align-items:center;gap:5px;line-height:1}
+.logo svg{width:18px;height:18px;fill:currentColor}
+.sdis{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.sdis select{border:1px solid var(--line);border-radius:6px;padding:5px 8px;background:var(--surface);font-weight:600;text-transform:none;letter-spacing:0;color:var(--ink)}
+.views{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+.views button{border:0;background:transparent;padding:7px 12px;font-weight:600;cursor:pointer;color:var(--muted);border-right:1px solid var(--line)}
+.views button:last-child{border-right:0}
+.views button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.search{position:relative;flex:1 1 220px;max-width:340px;min-width:0}
+.search input{width:100%;border:1px solid var(--line);border-radius:6px;padding:7px 10px;background:var(--surface)}
+.q-res{position:absolute;top:calc(100% + 4px);left:0;right:0;background:var(--surface);border:1px solid var(--line);border-radius:6px;box-shadow:0 10px 30px -10px var(--shadow);z-index:2000;max-height:340px;overflow:auto;padding:4px}
+.q-res button{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;border:0;background:transparent;padding:7px 8px;border-radius:4px;cursor:pointer}
+.q-res button:hover,.q-res button.on{background:var(--surface-2)}
+.q-res small{color:var(--muted);white-space:nowrap}
+.q-empty{padding:8px;color:var(--muted)}
+.clock{display:flex;align-items:center;gap:8px;flex:1 1 200px;max-width:360px;min-width:0}
+.clock label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600;white-space:nowrap}
+.clock input{flex:1;min-width:0;accent-color:var(--accent)}
+.clock output{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:92px}
+.bar-actions{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;padding:7px 12px;font-weight:600;font-size:13.5px;cursor:pointer;line-height:1.15;text-align:center;text-decoration:none}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.go{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.no{background:var(--bad);border-color:var(--bad);color:#fff}
+.btn.danger{background:var(--fire);border-color:var(--fire);color:#fff}
+.btn.ghost{background:transparent}
+.btn.small{padding:5px 9px;font-size:12.5px}
+.btn.big{padding:14px 18px;font-size:17px;border-radius:10px}
+.btn:focus-visible,.tabs button:focus-visible,.row:focus-visible,.chip:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,.tile:focus-visible,.fcard:focus-visible,.choice:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.main{display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:12px;min-height:0}
+.map-wrap{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;min-height:0;background:#1d2a2f}
+#map{position:absolute;inset:0}
+#map.firemode{cursor:crosshair}
+.leaflet-container{font-family:var(--f-ui)}
+.boot-error{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#fff;font-weight:500;z-index:5000;background:#1d2a2f}
+.wf{position:absolute;top:10px;left:52px;z-index:1000;display:flex;background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow:hidden;box-shadow:0 4px 14px -8px var(--shadow)}
+.wf button{border:0;background:transparent;padding:8px 12px;font-weight:700;cursor:pointer;color:var(--muted);border-right:1px solid var(--line)}
+.wf button:last-child{border-right:0}
+.wf button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+
+/* Map symbols: shape = which water, colour = how much is left, outline = verified or not */
+.pin-wrap{background:none;border:0}
+.ic{position:relative;width:32px;height:32px;border:3.5px solid var(--c);background:rgba(255,255,255,.9);overflow:hidden;box-shadow:0 1px 5px rgba(0,0,0,.6)}
+.ic-round{border-radius:50%}
+.ic-square{border-radius:5px}
+.ic.decl{border-style:dashed}
+.ic i{position:absolute;left:0;right:0;bottom:0;background:var(--c)}
+.ic.rep::after{content:"!";position:absolute;inset:0;display:grid;place-items:center;font-weight:800;color:#fff;font-size:17px;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.ic-pot{width:32px;height:32px;border:0;background:none;box-shadow:none;overflow:visible}
+.ic-pot svg{width:32px;height:32px;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}
+.ic-pot .d{fill:var(--m-blue);stroke:var(--m-halo);stroke-width:2}
+.ic-pot.hs .d{fill:var(--m-bad)}
+.ic-pot .t{fill:var(--m-halo)}
+.ic-l{position:absolute;left:50%;top:35px;transform:translateX(-50%);font-size:11.5px;font-weight:700;color:#fff;text-shadow:0 0 3px #000,0 0 2px #000;white-space:nowrap}
+.sel-ring{width:52px;height:52px;border-radius:50%;border:3px solid var(--m-sel);box-shadow:0 0 0 2px rgba(0,0,0,.45);animation:selp 1.5s ease-out infinite}
+@keyframes selp{0%{transform:scale(.75);opacity:1}100%{transform:scale(1.2);opacity:.35}}
+.flame{width:36px;height:36px;display:grid;place-items:center}
+.flame svg{width:32px;height:32px;fill:var(--m-fire);stroke:var(--m-halo);stroke-width:1.5;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}
+.me{width:18px;height:18px;border-radius:50%;background:var(--m-sel);border:3px solid var(--m-halo);box-shadow:0 0 0 6px rgba(0,194,255,.3)}
+.leaflet-tooltip.sel-tip{font-weight:700;font-size:13px}
+.tip{display:flex;gap:8px;align-items:center;max-width:260px;white-space:normal}
+@media (prefers-reduced-motion: reduce){.sel-ring{animation:none}}
+
+.legend{position:absolute;left:10px;bottom:10px;z-index:1000;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:12px;box-shadow:0 4px 14px -8px var(--shadow);max-width:calc(100% - 20px)}
+.legend summary{cursor:pointer;font-weight:600}
+.legend .lgs{display:grid;grid-template-columns:auto auto;gap:5px 14px;margin-top:6px}
+.legend .lg{display:flex;align-items:center;gap:7px}
+.legend .ic{width:18px;height:18px;border-width:2.5px;box-shadow:none}
+.legend .ic-pot svg{width:20px;height:20px}
+.legend .sw{width:12px;height:12px;border-radius:3px;background:var(--c);flex:none}
+.legend .dep{width:14px;height:12px;background:var(--m-dep);opacity:.8;border-radius:2px}
+.map-hint{position:absolute;top:56px;left:52px;right:60px;z-index:1000;background:var(--fire-bg);color:var(--ink);border:1px solid var(--fire);border-radius:6px;padding:8px 10px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-weight:500}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:var(--surface);padding:8px 14px;border-radius:6px;font-weight:500;max-width:calc(100% - 28px);box-shadow:0 6px 18px -8px var(--shadow);z-index:6000}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.tabs{display:flex;border-bottom:1px solid var(--line);flex:none;background:var(--surface-2);overflow-x:auto}
+.tabs button{flex:1;border:0;background:transparent;padding:10px 6px;font-weight:600;font-size:13.5px;color:var(--muted);cursor:pointer;border-bottom:2.5px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent);background:var(--surface)}
+.tabs .n{display:inline-block;min-width:18px;padding:0 5px;border-radius:99px;background:var(--fire);color:#fff;font-size:11px;margin-left:4px}
+.pbody{overflow:auto;padding:14px;flex:1;min-height:0}
+.foot-note{font-size:11.5px;color:var(--muted);padding:8px 14px;border-top:1px solid var(--line);flex:none;margin:0}
+
+h2.t{font-family:var(--f-head);font-weight:700;font-size:21px;margin:0;line-height:1.15;text-wrap:balance}
+h3.s{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:18px 0 8px}
+.muted{color:var(--muted)}
+.num{font-variant-numeric:tabular-nums}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--unk-bg);color:var(--ink);white-space:nowrap}
+.pill.full{background:var(--ok-bg);color:var(--ok)} .pill.low{background:var(--warn-bg);color:var(--warn)} .pill.dry,.pill.hs{background:var(--bad-bg);color:var(--bad)} .pill.unk{background:var(--unk-bg);color:var(--muted)} .pill.blue{background:var(--blue-bg);color:var(--blue)}
+.pill.acc{background:var(--accent-soft);color:var(--accent)}
+.pill.fire{background:var(--fire-bg);color:var(--fire)}
+.pill.line{background:transparent;border:1px solid var(--line);color:var(--muted)}
+.pill.dash{background:transparent;border:1.5px dashed var(--muted);color:var(--muted)}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 12px}
+.segc{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin:0 0 10px}
+.segc button{flex:1;border:0;background:var(--surface);padding:7px 4px;font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer;border-right:1px solid var(--line)}
+.segc button:last-child{border-right:0}
+.segc button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent)}
+.rlist{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.row{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;background:transparent;border:0;border-radius:6px;padding:7px 6px;cursor:pointer}
+.row:hover,.row.sel{background:var(--surface-2)}
+.rname{display:flex;flex-direction:column;min-width:0;font-weight:600}
+.rname small,.rvol small{font-weight:400;color:var(--muted);font-size:12px}
+.rname span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rvol{display:flex;flex-direction:column;align-items:flex-end;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* Gauges: vertical bar filled to the level, in the level colour */
+.vg{position:relative;display:inline-block;flex:none;width:16px;height:36px;border:2.5px solid var(--c);border-radius:4px;background:var(--surface-2);overflow:hidden;vertical-align:middle}
+.vg.decl{border-style:dashed}
+.vg i{position:absolute;left:0;right:0;bottom:0;background:var(--c)}
+.vg.big{width:48px;height:150px;border-width:3.5px;border-radius:8px}
+.dropmini{display:inline-block;width:26px;height:26px}
+.dropmini svg{width:26px;height:26px}
+.dropmini .d{fill:var(--m-blue);stroke:var(--m-halo);stroke-width:2}
+.dropmini.hs .d{fill:var(--m-bad)}
+.dropmini .t{fill:var(--m-halo)}
+.gauge{display:flex;gap:16px;align-items:flex-end;background:var(--surface-2);border-radius:10px;padding:14px}
+.gauge .gt{display:grid;gap:4px;min-width:0}
+.gauge .gv{font-family:var(--f-head);font-size:34px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.gauge .gp{font-size:18px;font-weight:700}
+.gauge .gs{color:var(--muted)}
+.gauge .gl{font-weight:600}
+
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{display:grid;gap:2px;align-content:start;text-align:left;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--surface);cursor:pointer;border-top:5px solid var(--tc,var(--accent))}
+.tile:hover{background:var(--surface-2)}
+.tile.wide{grid-column:1/-1}
+.tile-n{font-family:var(--f-head);font-size:34px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.tile-l{font-weight:700}
+.tile-s{font-size:12px;color:var(--muted)}
+.stack{display:flex;height:16px;border-radius:4px;overflow:hidden;margin:6px 0 4px;background:var(--unk-bg)}
+.stack i{display:block;height:100%;background:var(--c)}
+.stack-l{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px}
+.stack-l span{display:inline-flex;align-items:center;gap:5px}
+.stack-l b{display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--c)}
+.box{border:1px solid var(--line);border-radius:10px;padding:12px;display:grid;gap:8px;margin-top:12px}
+.box p{margin:0;font-size:13px;color:var(--muted)}
+.inline{display:flex;gap:6px;flex-wrap:wrap}
+.inline input,.inline select{flex:1;min-width:0;border:1px solid var(--line);border-radius:6px;padding:7px 9px;background:var(--surface)}
+.cards{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.card{border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px}
+.card.decl{border-style:dashed}
+.card h4{margin:0;font-size:15px}
+.card p{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
+.card .acts{grid-column:1/-1;margin-top:0}
+.card img{width:100%;max-height:120px;object-fit:cover;border-radius:6px;grid-column:1/-1}
+.meta{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:14px 0 0}
+.meta dt{color:var(--muted);font-size:13px}
+.meta dd{margin:0;font-weight:500;min-width:0;overflow-wrap:anywhere}
+.eng{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.03em;padding:1px 6px;border-radius:4px;background:var(--accent-soft);color:var(--accent);margin-right:4px}
+.warnbox{background:var(--warn-bg);border-radius:6px;padding:8px 10px;margin-top:12px;font-size:13px}
+.warnbox b{color:var(--warn)}
+.okbox{background:var(--ok-bg);border-radius:6px;padding:8px 10px;margin-top:12px;font-size:13px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;background:var(--surface-2);padding:10px;border-radius:8px}
+.form label{display:grid;gap:3px;font-size:12px;color:var(--muted);min-width:0}
+.form input,.form select,.form textarea{border:1px solid var(--line);border-radius:5px;padding:6px 8px;background:var(--surface);width:100%;min-width:0}
+.form .full{grid-column:1/-1}
+.form output{font-weight:700}
+.photo-big{display:block;width:100%;max-width:100%;border-radius:8px;margin-top:6px;border:1px solid var(--line)}
+.rasters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.rasters figure{margin:0}
+.rasters canvas{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:4px;border:1px solid var(--line);image-rendering:pixelated;max-width:100%}
+.rasters figcaption{font-size:11.5px;color:var(--muted);margin-top:4px}
+.stats{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:12px 0 0;font-size:13px}
+.stats dt{color:var(--muted)}
+.stats dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+.chart{width:100%;height:auto;display:block}
+.chart .grid{stroke:var(--line);stroke-width:1}
+.chart .ax{font-size:10px;fill:var(--muted)}
+.chart .band-dry{fill:var(--bad);fill-opacity:.08}
+.chart .band-low{fill:var(--warn);fill-opacity:.08}
+.chart .truth{fill:none;stroke:var(--muted);stroke-width:1.3;stroke-dasharray:4 3}
+.chart .est{fill:none;stroke:var(--accent);stroke-width:2}
+.chart .pt{fill:var(--accent)}
+.chart .pt.last{fill:var(--surface);stroke:var(--accent);stroke-width:2.5}
+.chart .cloud{font-size:11px;fill:var(--muted)}
+.chart .now{stroke:var(--ink);stroke-width:1;stroke-dasharray:2 2}
+.chart-leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11.5px;color:var(--muted);margin-top:4px}
+.chart-leg i{display:inline-block;width:16px;height:0;border-top:2px solid var(--accent);vertical-align:middle;margin-right:5px}
+.chart-leg i.d{border-top:1.5px dashed var(--muted)}
+.method{font-size:12.5px;color:var(--muted);margin:12px 0 0;max-width:62ch}
+.hist{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:13px}
+.hist li{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:8px}
+.hist time{color:var(--muted);font-variant-numeric:tabular-nums}
+.empty{color:var(--muted);text-align:center;padding:32px 12px;display:grid;gap:10px;justify-items:center}
+.empty b{color:var(--ink);font-size:15px}
+.report{font-size:13px;border-radius:6px;padding:8px 10px;background:var(--surface-2)}
+.report ul{margin:4px 0 0;padding-left:18px;color:var(--bad)}
+
+.field{display:grid;gap:4px;margin-bottom:10px}
+.field label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.field select{border:1px solid var(--line);border-radius:6px;padding:7px 8px;background:var(--surface);width:100%}
+.mode{margin:4px 0 12px;color:var(--muted);font-size:13px}
+.mode.ok{color:var(--ok);font-weight:600}
+.phone{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surface-2);display:flex;flex-direction:column}
+.phone-top{display:flex;flex-direction:column;align-items:center;padding:8px;border-bottom:1px solid var(--line);background:var(--surface)}
+.ph-name{font-weight:700}
+.ph-to{font-size:11.5px;color:var(--muted)}
+.msgs{display:flex;flex-direction:column;gap:6px;padding:10px;max-height:320px;min-height:180px;overflow:auto}
+.m{max-width:84%;padding:7px 10px;border-radius:12px;font-size:13.5px}
+.m p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.m time{display:block;font-size:10.5px;opacity:.7;margin-top:3px}
+.m .st{display:block;font-size:10.5px;font-weight:600;opacity:.85;margin-top:2px}
+.m .smslink{display:inline-block;margin-top:5px;font-size:12px;font-weight:600;color:var(--accent)}
+.m-out{align-self:flex-start;background:var(--surface);border:1px solid var(--line);border-bottom-left-radius:4px}
+.m-out.m-alert{background:var(--fire-bg);border-color:var(--fire)}
+.m-in{align-self:flex-end;background:var(--accent);color:var(--accent-ink);border-bottom-right-radius:4px}
+.m-note{align-self:center;font-family:var(--f-mono);font-size:11px;color:var(--muted);text-align:center;padding:2px 6px;max-width:95%}
+.m-empty{color:var(--muted);text-align:center;margin:30px 0}
+.sim-note{margin:0;padding:6px 10px 0;font-size:11.5px;color:var(--muted);background:var(--surface);border-top:1px solid var(--line)}
+.quick{display:flex;gap:6px;flex-wrap:wrap;padding:8px 10px 10px;background:var(--surface)}
+.chip{flex:none;border:1px solid var(--line);background:var(--surface-2);border-radius:99px;padding:5px 12px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.chip:hover{border-color:var(--accent)}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+
+.firecard{background:var(--fire-bg);border:1px solid var(--fire);border-radius:10px;padding:12px 14px}
+.firecard h2{color:var(--fire)}
+.firecard p{margin:4px 0 0}
+.fctrl{display:grid;gap:8px;margin:12px 0}
+.fctrl .inline{align-items:center}
+.fctrl span.l{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);min-width:56px}
+.fcard{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;border:2px solid var(--line);border-radius:10px;padding:10px;background:var(--surface);cursor:pointer}
+.fcard.decl{border-style:dashed}
+.fcard.pot{border-color:var(--blue-bg)}
+.fcard:hover{background:var(--surface-2)}
+.fc-m{display:grid;gap:2px;min-width:0}
+.fc-m b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fc-m small{color:var(--muted)}
+.fc-e{font-size:12px;color:var(--muted)}
+.fc-d{display:grid;justify-items:end;font-variant-numeric:tabular-nums}
+.fc-d b{font-size:17px}
+.fc-d small{color:var(--muted)}
+.potag{font-size:11px;font-weight:700;color:var(--blue);text-transform:uppercase;letter-spacing:.06em}
+.divider{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:12px 4px 6px;font-weight:600}
+.firelist{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+
+/* Terrain: tablet in full sun, with gloves: bigger targets and text */
+body.terrain{font-size:16px}
+body.terrain .btn{padding:11px 16px;font-size:16px}
+body.terrain .tabs button{padding:14px 8px;font-size:16px}
+body.terrain .main{grid-template-columns:minmax(0,1fr) 480px}
+
+/* Farmer flow (smartphone, no account) */
+.farmer{min-height:100%;background:var(--bg);display:flex;justify-content:center;padding:16px max(16px,env(safe-area-inset-right)) 32px max(16px,env(safe-area-inset-left))}
+.dwrap{width:100%;max-width:520px;display:grid;gap:14px;align-content:start}
+.dhead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.dhead .who{font-size:13px;color:var(--muted);font-weight:600}
+.steps{display:flex;gap:4px}
+.steps i{height:5px;flex:1;border-radius:3px;background:var(--line)}
+.steps i.on{background:var(--accent)}
+.dcard{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:14px}
+.dcard h1{font-family:var(--f-head);font-size:30px;line-height:1.1;margin:0;text-wrap:balance}
+.dcard h2{font-family:var(--f-head);font-size:24px;margin:0}
+.dcard p{margin:0;color:var(--muted);font-size:16px}
+.promise{background:var(--accent-soft);color:var(--ink);border-radius:10px;padding:12px 14px;font-size:16px;font-weight:500}
+#dmap{height:52vh;min-height:300px;border-radius:10px;border:1px solid var(--line)}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
+.choice{display:grid;justify-items:center;gap:6px;border:2px solid var(--line);border-radius:12px;padding:12px 8px;background:var(--surface);cursor:pointer;font-weight:700;font-size:15px;min-height:64px;align-content:center;text-align:center}
+.choice[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.choice .ic{box-shadow:none;width:28px;height:28px;--c:var(--accent)}
+.dlabel{font-weight:700;font-size:15px}
+.dfield{display:grid;gap:6px}
+.dfield input[type=text],.dfield input[type=tel],.dfield textarea{border:1px solid var(--line);border-radius:10px;padding:12px;font-size:16px;background:var(--surface);width:100%}
+.dfield input[type=range]{width:100%;accent-color:var(--accent)}
+.qty{display:flex;align-items:center;gap:14px}
+.qty .vg{width:30px;height:70px}
+.qty b{font-family:var(--f-head);font-size:30px}
+.consent{display:flex;gap:10px;align-items:flex-start;font-size:15px}
+.consent input{width:22px;height:22px;margin-top:2px;flex:none}
+.dphoto{width:100%;border-radius:10px;border:1px solid var(--line)}
+.dnav{display:flex;gap:10px}
+.dnav .btn{flex:1}
+.dfoot{text-align:center;font-size:12px;color:var(--muted)}
+.dfoot a{color:var(--muted)}
+
+@media (max-width:1000px){
+  .app{height:auto;display:flex;flex-direction:column}
+  .main,body.terrain .main{display:flex;flex-direction:column}
+  .map-wrap{height:60vh;min-height:360px}
+  .panel{overflow:visible}
+  .pbody{overflow:visible}
+  .clock{order:5;flex-basis:100%;max-width:none}
+  .search{order:4;flex-basis:100%;max-width:none}
+}
+@media (max-width:520px){ .legend .lgs{grid-template-columns:1fr} .wf button{padding:7px 8px;font-size:12.5px} }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="bar">
+    <div class="brand">
+      <span class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c3.6 4.6 6.5 8.3 6.5 11.7a6.5 6.5 0 0 1-13 0C5.5 10.8 8.4 7.1 12 2.5z"/></svg>SAOUL'EAU</span>
+      <label class="sdis">SDIS <select id="sdis-sel" aria-label="Choisir le SDIS"></select></label>
+    </div>
+    <nav class="views" aria-label="Espace">
+      <button type="button" data-view="bureau">Bureau</button>
+      <button type="button" data-view="terrain">Terrain</button>
+      <button type="button" data-view="declarer">Agriculteur</button>
+    </nav>
+    <div class="search">
+      <input type="search" id="q" placeholder="Borne, commune, réserve…" autocomplete="off" aria-label="Rechercher une borne, une commune ou une réserve">
+      <div class="q-res" id="q-res" role="listbox" hidden></div>
+    </div>
+    <div class="clock">
+      <label for="day">Date simulée</label>
+      <input type="range" id="day" min="0" max="91" step="1" value="72">
+      <output id="day-out" for="day"></output>
+    </div>
+    <div class="bar-actions">
+      <button class="btn" id="btn-locate" type="button">Ma position</button>
+      <button class="btn ghost" id="btn-reset" type="button">Réinitialiser</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="map-wrap" aria-label="Carte satellite des points d'eau">
+      <div id="map"></div>
+      <div class="wf" role="group" aria-label="Filtrer l'eau">
+        <button type="button" data-wf="all">Tout</button>
+        <button type="button" data-wf="non">Non potable</button>
+        <button type="button" data-wf="pot">Potable</button>
+      </div>
+      <div class="boot-error" id="boot-error">Chargement des données du SDIS…</div>
+      <details class="legend" open>
+        <summary>Légende</summary>
+        <div class="lgs">
+          <span class="lg"><span class="ic-pot"><svg viewBox="0 0 32 32"><path class="d" d="M16 2c5.5 7 10 12.6 10 17.8A10 10 0 0 1 6 19.8C6 14.6 10.5 9 16 2z"/><path class="t" d="M10 17h7v-2.5h3V17h2v3h-2v3h-3v-3h-7z"/></svg></span>Eau potable (borne)</span>
+          <span class="lg"><span class="sw st-full"></span>Pleine · 60 % et plus</span>
+          <span class="lg"><span class="ic ic-round st-unk"></span>Non potable naturelle</span>
+          <span class="lg"><span class="sw st-low"></span>Basse · 25 à 59 %</span>
+          <span class="lg"><span class="ic ic-square st-unk"></span>Non potable artificielle</span>
+          <span class="lg"><span class="sw st-dry"></span>À sec · moins de 25 %</span>
+          <span class="lg"><span class="ic ic-square st-unk decl"></span>Pointillés : à vérifier</span>
+          <span class="lg"><span class="sw st-unk"></span>Inconnu · plus de 30 j</span>
+          <span class="lg"><span class="dep"></span>Dépend de l'eau potable</span>
+          <span class="lg"><span class="sw st-blue"></span>Borne dispo · <span class="sw st-hs"></span>HS</span>
+        </div>
+      </details>
+      <div class="map-hint" id="map-hint" hidden>
+        <span>Touchez la carte à l'endroit du feu.</span>
+        <button class="btn small" type="button" id="fire-demo">Scénario démo</button>
+        <button class="btn small ghost" type="button" id="fire-cancel">Annuler</button>
+      </div>
+    </section>
+
+    <aside class="panel" id="panel">
+      <nav class="tabs" role="tablist" id="tabs"></nav>
+      <div class="pbody" id="pbody"></div>
+      <p class="foot-note">Prototype. Positions des bornes, citernes et étangs : OpenStreetMap (ODbL). Niveaux, débits, contrôles et propriétaires sont simulés. Fond : IGN Géoplateforme.</p>
+    </aside>
+  </main>
+</div>
+
+<div class="farmer" id="decl" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script id="engine">
+// ===== Core engine: pure functions, no DOM (testable on its own) =====
+var Engine = (function(){
+  var DAY0=Date.UTC(2026,5,1), LAST_DAY=91;
+  var MONTHS=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+  function dayDate(d){ return new Date(DAY0+d*86400000); }
+  function fmtDay(d){ var t=dayDate(d); return t.getUTCDate()+' '+MONTHS[t.getUTCMonth()]+' '+t.getUTCFullYear(); }
+  function fmtLong(d){ var t=dayDate(d); return t.getUTCDate()+' '+MONTHS[t.getUTCMonth()]; }
+  function fmtShort(d){ var t=dayDate(d); return String(t.getUTCDate()).padStart(2,'0')+'/'+String(t.getUTCMonth()+1).padStart(2,'0'); }
+  function fmtDate(d){ var t=dayDate(d); return String(t.getUTCDate()).padStart(2,'0')+'/'+String(t.getUTCMonth()+1).padStart(2,'0')+'/'+t.getUTCFullYear(); }
+  function dayOf(y,m,d){ return Math.round((Date.UTC(y,m-1,d)-DAY0)/86400000); }
+  function parseDate(s){
+    s=String(s||'').trim(); var m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
+    if(m) return dayOf(+m[3],+m[2],+m[1]);
+    m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); if(m) return dayOf(+m[1],+m[2],+m[3]);
+    return null;
+  }
+  function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+  function gauss(r){ var u=0; while(u===0) u=r(); var v=r(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
+  function km(a,b){ var R=6371, r=Math.PI/180, dLat=(b.lat-a.lat)*r, dLon=(b.lon-a.lon)*r; var h=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLon/2)*Math.sin(dLon/2); return 2*R*Math.asin(Math.min(1,Math.sqrt(h))); }
+
+  // ---- Relief under a real pond outline (simulated IGN LiDAR HD, 5 m cells) ----
+  var CM=5, CELL=25, PIX=100;
+  function pip(x,y,pts){ var c=false; for(var i=0,j=pts.length-1;i<pts.length;j=i++){ var xi=pts[i][0], yi=pts[i][1], xj=pts[j][0], yj=pts[j][1]; if(((yi>y)!==(yj>y)) && (x<(xj-xi)*(y-yi)/(yj-yi)+xi)) c=!c; } return c; }
+  function segDist(px,py,ax,ay,bx,by){ var dx=bx-ax, dy=by-ay, l=dx*dx+dy*dy, t=l? ((px-ax)*dx+(py-ay)*dy)/l : 0; t=Math.max(0,Math.min(1,t)); return Math.hypot(px-ax-t*dx, py-ay-t*dy); }
+  function buildDEM(p){
+    var kx=111320*Math.cos(p.lat*Math.PI/180), ky=110574;
+    var pts=p.poly.map(function(q){ return [(q[1]-p.lon)*kx, -(q[0]-p.lat)*ky]; });
+    var minx=1e9,maxx=-1e9,miny=1e9,maxy=-1e9;
+    pts.forEach(function(q){ minx=Math.min(minx,q[0]); maxx=Math.max(maxx,q[0]); miny=Math.min(miny,q[1]); maxy=Math.max(maxy,q[1]); });
+    var cx=(minx+maxx)/2, cy=(miny+maxy)/2; pts=pts.map(function(q){ return [q[0]-cx,q[1]-cy]; });
+    var N=Math.ceil((Math.max(maxx-minx,maxy-miny)+120)/CM); if(N%2) N++; N=Math.max(40,Math.min(160,N));
+    var half=N*CM/2, n=N*N, z=new Float32Array(n), inB=new Uint8Array(n), dd=new Float32Array(n), maxD=0, rnd=mulberry32(p.seed*7919);
+    for(var j=0;j<N;j++) for(var i=0;i<N;i++){
+      var x=(i+0.5)*CM-half, y=(j+0.5)*CM-half, q=j*N+i, d=1e9;
+      for(var k=0,m=pts.length-1;k<pts.length;m=k++) d=Math.min(d,segDist(x,y,pts[m][0],pts[m][1],pts[k][0],pts[k][1]));
+      dd[q]=d; if(pip(x,y,pts)){ inB[q]=1; if(d>maxD) maxD=d; }
+    }
+    maxD=maxD||1;
+    for(q=0;q<n;q++){ z[q]= inB[q] ? p.rim-0.35-(p.depth-0.35)*Math.pow(dd[q]/maxD,0.7) : p.rim+0.045*dd[q]; z[q]+=(rnd()-0.5)*0.05; }
+    var basin=[]; for(q=0;q<n;q++) if(inB[q]) basin.push(z[q]);
+    basin.sort(function(a,b){return a-b;});
+    var pre=new Float64Array(basin.length+1); for(q=0;q<basin.length;q++) pre[q+1]=pre[q]+basin[q];
+    return {N:N, z:z, inB:inB, basin:basin, pre:pre, zfull:p.rim-0.3, rim:p.rim, depth:p.depth};
+  }
+  function cellsBelow(dem,L){ var b=dem.basin, lo=0, hi=b.length; while(lo<hi){ var m=(lo+hi)>>1; if(b[m]<L) lo=m+1; else hi=m; } return lo; }
+  function volumeAt(dem,L){ var n=cellsBelow(dem,L); return Math.max(0,(n*L-dem.pre[n])*CELL); }
+  function levelFromArea(dem,S){ var b=dem.basin, n=Math.round(S/CELL); if(n<=0) return b[0]; var L=n>=b.length? b[b.length-1] : b[n]; return Math.min(L,dem.zfull); }
+  function trueLevel(p,dem,d){ var dd=p.depth*p.k*Math.pow(d/LAST_DAY,1.3)+0.06*Math.sin(d/5+p.seed); dd=Math.max(0,dd); return Math.max(dem.basin[0]-0.01, dem.zfull-dd); }
+  function cloudFor(pass,seed){ var r=mulberry32(9000+pass*31)(), r2=mulberry32(5000+pass*17)(); var base=r<0.72? r2*28 : 55+r2*45; var local=(mulberry32(seed*101+pass*7)()-0.5)*16; return Math.max(0,Math.min(100,base+local)); }
+  // ---- Sentinel-2 reflectances (B3 green, B8 NIR, B11 SWIR), 10 m pixels = 2x2 relief cells ----
+  var REFL={water:[0.055,0.025,0.012], veg:[0.085,0.28,0.27], mud:[0.075,0.11,0.13]};
+  function synthS2(dem,Zw,seed){
+    var rnd=mulberry32(seed), N=dem.N, M=N/2, n=M*M, G=new Float32Array(n), NIR=new Float32Array(n), SW=new Float32Array(n);
+    for(var j=0;j<M;j++) for(var i=0;i<M;i++){
+      var wet=0, bas=0;
+      for(var dj=0;dj<2;dj++) for(var di=0;di<2;di++){ var k=(2*j+dj)*N+(2*i+di); if(dem.z[k]<Zw) wet++; if(dem.inB[k]) bas++; }
+      var f=wet/4, land=bas>0? REFL.mud : REFL.veg, w=REFL.water, q=j*M+i;
+      G[q]=f*w[0]+(1-f)*land[0]+gauss(rnd)*0.006; NIR[q]=f*w[1]+(1-f)*land[1]+gauss(rnd)*0.006; SW[q]=f*w[2]+(1-f)*land[2]+gauss(rnd)*0.006;
+    }
+    return {M:M, G:G, NIR:NIR, SW:SW};
+  }
+  // Water pixels: thresholds calibrated on SDIS-validated ponds (mixed shoreline pixels counted about half the time)
+  var T_NDWI=-0.02, T_MNDWI=-0.06;
+  function classify(b){
+    var n=b.G.length, ndwi=new Float32Array(n), water=new Uint8Array(n), count=0;
+    for(var k=0;k<n;k++){ ndwi[k]=(b.G[k]-b.NIR[k])/(b.G[k]+b.NIR[k]); var mn=(b.G[k]-b.SW[k])/(b.G[k]+b.SW[k]); if(ndwi[k]>T_NDWI && mn>T_MNDWI){ water[k]=1; count++; } }
+    return {M:b.M, ndwi:ndwi, water:water, count:count};
+  }
+  function buildPond(p){
+    var dem=buildDEM(p), cap=volumeAt(dem,dem.zfull), passes=[];
+    for(var q=0;q*5<=LAST_DAY;q++){
+      var day=q*5, cloud=cloudFor(q,p.seed), Zt=trueLevel(p,dem,day);
+      var ps={day:day, cloud:Math.round(cloud), ok:cloud<=60, Ltrue:Zt, Vtrue:volumeAt(dem,Zt), seed:p.seed*1000+q};
+      if(ps.ok){ var c=classify(synthS2(dem,Zt,ps.seed)); ps.S=c.count*PIX; ps.L=c.count? levelFromArea(dem,ps.S) : null; ps.V=c.count? volumeAt(dem,ps.L) : 0; }
+      passes.push(ps);
+    }
+    return {dem:dem, cap:cap, passes:passes};
+  }
+  function rasters(dem,pass){ return classify(synthS2(dem,pass.Ltrue,pass.seed)); }
+  // Colour thresholds of the spec: green >= 60 %, orange 25-59 %, red < 25 %
+  var T_FULL=60, T_LOW=25;
+  function status(pct){ if(pct==null || isNaN(pct)) return 'unk'; if(pct>=T_FULL) return 'full'; if(pct>=T_LOW) return 'low'; return 'dry'; }
+
+  // ---- SMS replies: 1, 2, 3, MODIF, STOP, anything else = help ----
+  function norm(s){ return String(s||'').normalize('NFKD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[’'`]/g,' ').replace(/\s+/g,' ').trim(); }
+  var LEVELS={'1':[100,'pleine'],'2':[50,'à moitié'],'3':[10,'presque vide']};
+  function parseSms(text){
+    var t=norm(text);
+    if(/^(stop|arret)\b/.test(t)) return {kind:'stop'};
+    if(/^modif/.test(t)) return {kind:'modif'};
+    var m=t.match(/^([123])(?!\d)/);
+    if(m) return {kind:'level', pct:LEVELS[m[1]][0], label:LEVELS[m[1]][1], digit:m[1]};
+    return {kind:'help'};
+  }
+
+  // ---- Town hall CSV (one row per hydrant) ----
+  function parseCSV(text){
+    text=String(text||'').replace(/^﻿/,'');
+    var first=text.split(/\r?\n/)[0]||'', sep=first.split(';').length>=first.split(',').length? ';' : ',';
+    var rows=[], row=[], cur='', q=false;
+    for(var i=0;i<text.length;i++){
+      var ch=text[i];
+      if(q){ if(ch==='"'){ if(text[i+1]==='"'){ cur+='"'; i++; } else q=false; } else cur+=ch; }
+      else if(ch==='"') q=true;
+      else if(ch===sep){ row.push(cur); cur=''; }
+      else if(ch==='\n'||ch==='\r'){ if(ch==='\r'&&text[i+1]==='\n') i++; row.push(cur); cur=''; if(row.some(function(c){return c.trim()!=='';})) rows.push(row); row=[]; }
+      else cur+=ch;
+    }
+    row.push(cur); if(row.some(function(c){return c.trim()!=='';})) rows.push(row);
+    return rows;
+  }
+  function headKey(h){ return norm(h).replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,''); }
+  var COLS={ref:['ref','id_pei','numero','num_pei','reference','id','ref_pei'], type:['type','type_pei'], debit:['debit','debit_m3h','debit_m3_h','debit_1bar','debit_1_bar'], pression:['pression','pression_bar','pression_statique'], dispo:['disponibilite','dispo','statut','etat'], date:['date_controle','date_ctrl','controle','date'], motif:['motif','commentaire','observation','remarque'], lat:['lat','latitude','y_wgs84'], lon:['lon','lng','long','longitude','x_wgs84']};
+  function num(s){ if(s==null) return null; s=String(s).trim().replace(',','.'); if(s==='') return null; var v=parseFloat(s); return isNaN(v)? null : v; }
+  function readTownHallCSV(text){
+    var rows=parseCSV(text); if(rows.length<2) return {error:'Le fichier est vide ou n\'a pas de ligne d\'en-tête.'};
+    var head=rows[0].map(headKey), idx={};
+    Object.keys(COLS).forEach(function(k){ idx[k]=-1; for(var i=0;i<head.length;i++) if(COLS[k].indexOf(head[i])>=0){ idx[k]=i; break; } });
+    if(idx.ref<0) return {error:'Colonne « ref » introuvable. Partez du modèle CSV pour avoir les bons noms de colonnes.'};
+    var out=[];
+    for(var r=1;r<rows.length;r++){
+      var c=rows[r], g=function(k){ return idx[k]>=0? String(c[idx[k]]||'').trim() : ''; };
+      var d=g('dispo'), dn=norm(d);
+      out.push({line:r+1, ref:g('ref'), type:g('type').toUpperCase(), debit:num(g('debit')), pression:num(g('pression')),
+        dispo: d===''? null : !/indispo|^non$|^ko$|^hs$|^0$|hors service|^n$/.test(dn), date:parseDate(g('date')), motif:g('motif'), lat:num(g('lat')), lon:num(g('lon'))});
+    }
+    return {rows:out};
+  }
+
+  return {LAST_DAY:LAST_DAY, PIX:PIX, T_FULL:T_FULL, T_LOW:T_LOW, fmtDay:fmtDay, fmtLong:fmtLong, fmtShort:fmtShort, fmtDate:fmtDate, dayOf:dayOf, parseDate:parseDate,
+    rng:mulberry32, km:km, pip:pip, buildPond:buildPond, rasters:rasters, status:status, parseSms:parseSms, readTownHallCSV:readTownHallCSV, norm:norm};
+})();
+</script>
+
+<script id="app">
+function saouleauStart(DATA, LIST, VIEW){
+'use strict';
+var E=window.Engine;
+var css=getComputedStyle(document.documentElement);
+function tok(n){ return css.getPropertyValue(n).trim(); }
+var COL={full:tok('--m-ok'), low:tok('--m-warn'), dry:tok('--m-bad'), unk:tok('--m-unk'), blue:tok('--m-blue'), hs:tok('--m-bad'), fire:tok('--m-fire'), line:tok('--m-line'), halo:tok('--m-halo'), sel:tok('--m-sel'), dep:tok('--m-dep')};
+var LBL={full:'Pleine', low:'Basse', dry:'À sec', unk:'Inconnu', blue:'Disponible', hs:'Hors service'};
+var LBL_LONG={full:'Pleine, on peut y aller', low:'Basse, utilisable pour quelques camions', dry:'À sec ou presque : ne pas y envoyer de camion', unk:'Pas de donnée récente (plus de 30 jours)', blue:'Eau potable du réseau, disponible', hs:'Hors service'};
+var PEI_LBL={PI:'Poteau incendie', BI:'Bouche incendie', CI:'Citerne incendie', PA:"Point d'aspiration"};
+var ENG_LBL={CCF:'CCF', CCGC:'Grande capacité'};
+var TAP='<svg viewBox="0 0 32 32" aria-hidden="true"><path class="d" d="M16 2c5.5 7 10 12.6 10 17.8A10 10 0 0 1 6 19.8C6 14.6 10.5 9 16 2z"/><path class="t" d="M10 17h7v-2.5h3V17h2v3h-2v3h-3v-3h-7z"/></svg>';
+var FLAME='<svg viewBox="-10 -14 20 28" aria-hidden="true"><path d="M0,-13 C5,-7 9,-2 8,4 C7,10 3,13 0,13 C-3,13 -8,10 -8,4 C-8,-1 -4,-4 -3,-8 C-1,-5 0,-4 1,-3 C2,-6 1,-10 0,-13Z"/></svg>';
+var DTYPE={mare:'Mare', etang:'Étang', citerne:'Citerne', bache:'Bâche souple', autre:'Autre réserve'};
+var FILL={pleine:100, moitie:50, vide:10};
+var ACCESS_LBL={libre:'Accès libre', portail:'Portail fermé (code ou clé)', appel:'Il faut appeler le propriétaire'};
+var MOTIFS=['Capot cassé','Fuite au pied','Vanne bloquée','Accès obstrué','Volant manquant'];
+var REFUS=['Doublon','Pas d\'accès pour les camions','Eau inutilisable','Position fausse','Autre'];
+function pad(n){ return String(n).padStart(3,'0'); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+function nowTime(){ var d=new Date(); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
+function fmtVol(v){ if(v==null||isNaN(v)) return '–'; v=Math.max(0,v); var n=v<1000? Math.round(v) : Math.round(v/100)*100; return n.toLocaleString('fr-FR')+' m³'; }
+function fmtNum(v,d){ return Number(v).toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d}); }
+function fmtDist(k){ return k<1? Math.round(k*1000)+' m' : fmtNum(k,1)+' km'; }
+function ago(d){ if(d==null) return ''; var a=S.day-d; return a<=0? "aujourd'hui" : a===1? 'il y a 1 j' : a<60? 'il y a '+a+' j' : a<730? 'il y a '+Math.round(a/30.4)+' mois' : 'il y a '+fmtNum(a/365.25,1)+' ans'; }
+function coord(r){ return fmtNum(r.lat,5)+' , '+fmtNum(r.lon,5); }
+
+// ===== Points of the department =====
+var COMMUNES=DATA.communes.map(function(c,i){ return {i:i, nom:c[0], lat:c[1], lon:c[2], code:c[3]}; });
+function nearestCommune(lat,lon){ var best=COMMUNES[0], bd=1e9; COMMUNES.forEach(function(c){ var d=(c.lat-lat)*(c.lat-lat)+(c.lon-lon)*(c.lon-lon)*0.5; if(d<bd){ bd=d; best=c; } }); return best; }
+var OWNERS=[
+ {owner:'GAEC des Brandes', contact:'J. Moreau', cap:120}, {owner:'EARL du Moulin', contact:'C. Dubois', cap:60},
+ {owner:'GAEC de la Double', contact:'S. Girard', cap:240}, {owner:'EARL des Vignes', contact:'P. Fabre', cap:120},
+ {owner:'Domaine du Chai', contact:'M. Roux', cap:180}, {owner:'GAEC des Pins', contact:'A. Lefèvre', cap:60},
+ {owner:'EARL de la Lande', contact:'L. Garnier', cap:120}, {owner:'Ferme du Bois', contact:'N. Chevalier', cap:90}
+];
+var POWN=[{owner:'GFA du Petit Bois', contact:'R. Bernard'},{owner:'SCI des Prés', contact:'F. Petit'},{owner:'Association de pêche', contact:'G. Durand'},{owner:'Domaine des Rives', contact:'H. Leroy'}];
+var PACC=["Accessible poids lourds · aire d'aspiration aménagée","Accessible poids lourds par chemin empierré","Accès 4x4 uniquement (berge en pente)","Accessible poids lourds · portail à code","Accessible poids lourds · sol meuble par temps de pluie"];
+var FACC=["Accessible poids lourds · raccord pompier 100 mm","Accessible poids lourds par la cour de ferme","Accès 4x4 uniquement","Accessible poids lourds · prise d'aspiration"];
+var PK=[0.18,0.5,0.25,0.9,0.4,0.3,1.0,0.2,0.45,0.28,0.7,0.35,0.85,0.4], PD=[3.2,2.4,2.0,2.6,2.2,2.0,2.4,2.2,2.5,2.0,2.3,2.4,2.6,2.1];
+function enginsFor(access){ return /4x4/i.test(access||'')? ['CCF'] : ['CCF','CCGC']; }
+
+var ALL=[], BY={}, PEI=[], REF={};
+function add(p){ ALL.push(p); BY[p.id]=p; return p; }
+DATA.ponds.forEach(function(q,i){
+  var com=COMMUNES[q.ci].nom, o= i%2? POWN[(i>>1)%POWN.length] : {owner:'Commune de '+com, contact:'Mairie de '+com};
+  var p=add({id:'P'+(i+1), kind:'pond', cat:'naturelle', type:q.kind, name:q.name, commune:com, lat:q.lat, lon:q.lon, poly:q.poly, area:q.A, seed:i+1, depth:PD[i%PD.length], rim:22+((i*37)%60), k:PK[i%PK.length],
+    access:PACC[i%PACC.length], owner:o.owner, contact:o.contact, ref:DATA.code+'-NAT-'+pad(i+1), placesDefault:q.A>=20000?3:q.A>=10000?2:1});
+  var b=E.buildPond(p); p.dem=b.dem; p.cap=b.cap; p.passes=b.passes; p.engins=enginsFor(p.access);
+});
+DATA.sms.forEach(function(s,i){
+  var o=OWNERS[i%OWNERS.length], type=s.farm?'Réserve agricole':(s.flex?'Bâche souple':'Citerne'), acc=FACC[i%FACC.length];
+  add({id:'F'+(i+1), kind:'farm', cat:'artificielle', type:type, name:type+' · '+o.owner, commune:COMMUNES[s.ci].nom, lat:s.lat, lon:s.lon, cap:s.cap||o.cap, owner:o.owner, contact:o.contact, access:acc, engins:enginsFor(acc), ref:s.ref||(DATA.code+'-PRV-'+pad(i+1)), placesDefault:1});
+});
+function makePei(lat,lon,ref,type,ci,osm,isNew){
+  var id='H'+PEI.length, h={id:id, kind:'pei', type:type||'PI', ref:ref, lat:lat, lon:lon, ci:ci, osm:osm, isNew:!!isNew};
+  h.cat=(h.type==='PI'||h.type==='BI')? 'potable' : h.type==='CI'? 'artificielle' : 'naturelle';
+  h.commune=COMMUNES[ci]? COMMUNES[ci].nom : ''; h.name=PEI_LBL[h.type]+' '+ref; h.engins=['CCF','CCGC']; h.placesDefault=1; h.access='Voie publique';
+  var r=E.rng((osm%2147483646)+1); r(); var u=r();
+  h.diam= h.type==='PI'? (r()<0.12?150:100) : h.type==='BI'? 100 : null;
+  h.vol= h.type==='CI'? [30,60,120,120,240][Math.floor(r()*5)] : null; h.cap=h.vol;
+  h.base= isNew? {debit:null, pression:null, dispo:true, motif:'', day:0, src:'import'} :
+    {debit:h.cat==='potable'? (u<0.04? 0 : u<0.2? Math.round(30+r()*29) : Math.round(60+r()*75)) : null, pression:h.cat==='potable'? Math.round((1.2+r()*4)*10)/10 : null, dispo:u>=0.04, motif:u<0.04? MOTIFS[Math.floor(r()*MOTIFS.length)] : '', day:72-30-Math.floor(r()*1460), src:'base'};
+  PEI.push(h); add(h); if(ref && !REF[ref]) REF[ref]=h;
+  return h;
+}
+DATA.hydrants.forEach(function(a){ makePei(a[0],a[1],a[2],a[3],a[4],a[5],false); });
+var BASE_PEI=PEI.length;
+function RES(){ return ALL.filter(function(p){ return p.kind!=='pei'; }); }
+var COMM_PEI=(function(){ var s={}; PEI.forEach(function(h){ s[h.ci]=1; }); return Object.keys(s).map(Number).sort(function(a,b){ return COMMUNES[a].nom.localeCompare(COMMUNES[b].nom,'fr'); }); })();
+
+// ===== State (per SDIS, kept in this browser) =====
+var STORE_KEY='saouleau-'+DATA.code+'-v2';
+var S={day:72, view:VIEW, tab:'dash', listFilter:'avalider', sel:null, wf:'all', depOn:false, fireMode:false, fires:[], activeFire:null, fireR:5, fireEng:'tous', fireAll:false,
+  events:{}, threads:{}, valid:{}, reports:{}, notes:{}, treated:{}, places:{}, hupd:{}, added:[], phones:{}, optout:{}, inbox:{since:0}, invites:[], commune:DATA.defaultCommune||0, thread:null, lastImport:null, refusing:null};
+var pendingPhoto=null;
+
+function isValidated(p){ return p.kind==='pei' || (S.valid[p.id]||{}).state==='validee'; }
+function isRefused(p){ return (S.valid[p.id]||{}).state==='refusee'; }
+function places(p){ return S.places[p.id]!=null? S.places[p.id] : p.placesDefault; }
+function phoneOf(p){ return S.phones[p.id]||''; }
+
+// ===== Level shown (which source wins), per the spec =====
+function peiState(h){
+  var st={debit:h.base.debit, pression:h.base.pression, dispo:h.base.dispo, motif:h.base.motif, day:h.base.day, src:h.base.src, time:null};
+  (S.hupd[h.id]||[]).forEach(function(u){ if(u.day<=S.day && u.day>=st.day) st={debit:u.debit, pression:u.pression, dispo:u.dispo, motif:u.motif||'', day:u.day, src:u.src, time:u.time}; });
+  return st;
+}
+function recentReport(p){ var r=S.reports[p.id]; return r && r.day<=S.day && S.day-r.day<=2 ? r : null; }
+function levelOf(p){
+  var D=S.day, rep=recentReport(p);
+  if(p.kind==='pei'){
+    var s=peiState(p);
+    if(p.cat==='potable') return {st:(s.dispo && !rep)?'blue':'hs', pct:null, vol:null, day:rep?rep.day:s.day, src:rep?'terrain':'mairie', report:rep, pei:s};
+    if(rep) return {st:'dry', pct:rep.type==='vide'?0:null, vol:0, day:rep.day, src:'terrain', report:rep, pei:s};
+    if(D-s.day<=30) return s.dispo? {st:'full', pct:100, vol:p.vol, day:s.day, src:'contrôle mairie', pei:s} : {st:'dry', pct:0, vol:0, day:s.day, src:'contrôle mairie', pei:s};
+    return {st:'unk', pct:null, vol:null, day:s.day, src:'contrôle mairie', pei:s};
+  }
+  if(rep) return {st:'dry', pct:rep.type==='vide'?0:null, vol:rep.type==='vide'?0:null, day:rep.day, src:'terrain', report:rep};
+  var best=null, last=null, dcl=null;
+  (S.events[p.id]||[]).forEach(function(e){
+    if(e.day>D || e.pct==null) return;
+    if(!last||e.day>=last.day) last=e;
+    if((e.src==='sms'||e.src==='sdis') && D-e.day<=15 && (!best||e.day>=best.day)) best=e;
+    if(e.src==='decl' && (!dcl||e.day>=dcl.day)) dcl=e;
+  });
+  function mk(pct,day,src,pass){ return {st:E.status(pct), pct:pct, vol:pct/100*p.cap, day:day, src:src, pass:pass}; }
+  if(best) return mk(best.pct,best.day,best.src==='sms'?'SMS':'SDIS');
+  if(p.passes){ var ps=null; p.passes.forEach(function(x){ if(x.ok&&x.day<=D) ps=x; }); if(ps && D-ps.day<=30) return mk(ps.V/p.cap*100,ps.day,'satellite',ps); if(ps && (!last||ps.day>last.day)) last={day:ps.day, src:'satellite'}; }
+  if(dcl && D-dcl.day<=30) return mk(dcl.pct,dcl.day,'déclaration');
+  return {st:'unk', pct:null, vol:null, day:last?last.day:null, src:last? ({sms:'SMS',sdis:'SDIS',decl:'déclaration',satellite:'satellite'}[last.src]||last.src) : ''};
+}
+function levelLine(lv){
+  if(lv.report) return 'Signalée '+lv.report.type+' par le terrain · '+ago(lv.report.day);
+  if(lv.st==='unk') return lv.day!=null? 'Dernière donnée '+ago(lv.day)+(lv.src?' · '+lv.src:'') : 'Aucune donnée';
+  if(lv.st==='blue'||lv.st==='hs') return 'Eau potable · contrôle '+ago(lv.day);
+  return (lv.vol!=null? fmtVol(lv.vol)+' · ' : '')+ago(lv.day)+' · '+lv.src;
+}
+function vgauge(lv,p,big){ var h=lv.st==='unk'||lv.pct==null? 0 : Math.max(3,Math.min(100,lv.pct)); return '<span class="vg'+(big?' big':'')+' st-'+lv.st+(p&&!isValidated(p)?' decl':'')+'" role="img" aria-label="'+(lv.pct!=null? Math.round(lv.pct)+' %' : LBL[lv.st])+'"><i style="height:'+h+'%"></i></span>'; }
+function symbol(p,lv){ return p.cat==='potable'? '<span class="dropmini'+(lv.st==='hs'?' hs':'')+'">'+TAP+'</span>' : vgauge(lv,p); }
+
+// ===== Messages =====
+function linkDeclare(){ return location.origin+location.pathname+'#'+DATA.code+'-declarer'; }
+function txtRelance(p){ return "SAOUL'EAU – Votre "+p.type.toLowerCase()+" à "+p.commune+" : 1 = pleine, 2 = à moitié, 3 = vide. Répondez 1, 2 ou 3."; }
+function txtFire(d){ return "SAOUL'EAU – Feu à "+fmtNum(d,0)+" km. Les pompiers peuvent utiliser votre réserve. Ne vous déplacez pas."; }
+var TXT_VALID="SAOUL'EAU – Votre réserve a été validée par le SDIS. Merci !";
+function txtRefus(m){ return "SAOUL'EAU – Votre réserve n'a pas été retenue par le SDIS : "+m+"."; }
+function txtInvite(){ return "SAOUL'EAU – Pompiers de "+DATA.nom+" : vous avez une mare, un étang ou une citerne ? Déclarez-la en 2 min pour aider les pompiers : "+linkDeclare(); }
+var TXT_HELP="SAOUL'EAU – Répondez 1 (pleine), 2 (à moitié) ou 3 (vide). MODIF pour modifier votre réserve, STOP pour ne plus recevoir de SMS (sauf alerte feu).";
+var TXT_STOP="SAOUL'EAU – C'est noté : vous ne recevrez plus de SMS, sauf en cas d'alerte feu près de votre réserve.";
+function txtModif(){ return "SAOUL'EAU – Pour modifier votre réserve : "+linkDeclare(); }
+function txtAck(t){ return "SAOUL'EAU – Merci, c'est noté : réserve "+t.label+"."; }
+
+// ===== Real SMS (Vercel + Twilio) or the phone's Messages app =====
+var API={ok:false, sms:false, inbox:false, code:''};
+try{ API.code=localStorage.getItem('saouleau-code')||''; }catch(e){}
+function normPhone(s){ var t=String(s||'').replace(/[\s.\-()\/]/g,''); if(/^00\d+$/.test(t)) t='+'+t.slice(2); if(/^0\d{9}$/.test(t)) t='+33'+t.slice(1); if(/^33\d{9}$/.test(t)) t='+'+t; return /^\+\d{8,15}$/.test(t)? t : null; }
+function fmtPhone(p){ if(!p) return 'numéro à renseigner'; if(/^\+33\d{9}$/.test(p)) return '+33 '+p.slice(3,4)+' '+p.slice(4).replace(/(\d{2})(?=\d)/g,'$1 '); return p; }
+function apiFetch(path,opt){
+  opt=opt||{}; opt.headers=Object.assign({'Content-Type':'application/json','x-access-code':API.code},opt.headers||{});
+  return fetch(path,opt).then(function(r){ return r.json().catch(function(){ return {ok:false, error:'Réponse invalide ('+r.status+')'}; }).then(function(j){ j._status=r.status; return j; }); });
+}
+function forgetCode(){ API.code=''; try{ localStorage.removeItem('saouleau-code'); }catch(e){} }
+function apiSend(to,text,msg){
+  msg.status='Envoi en cours…';
+  apiFetch('api/sms',{method:'POST', body:JSON.stringify({to:to, body:text})}).then(function(j){
+    msg.status= j.ok? 'Envoyé par SMS' : 'Échec : '+(j.error||'erreur inconnue'); if(j._status===401) forgetCode(); save(); renderPanel();
+  }).catch(function(){ msg.status='Échec : serveur injoignable'; save(); renderPanel(); });
+}
+// Rules: STOP blocks everything except the fire alert; at most one SMS per day and per person, fire alert excepted.
+function sendSMS(id,text,kind){
+  var p=BY[id], to=phoneOf(p), msg={dir:'out', kind:kind, day:S.day, time:nowTime(), text:text, to:to||''};
+  var th=S.threads[id]=S.threads[id]||[];
+  var sentToday=th.some(function(m){ return m.dir==='out' && m.kind!=='alert' && m.kind!=='auto' && m.day===S.day && !/^(Non envoyé|Échec)/.test(m.status||''); });
+  th.push(msg);
+  if(S.optout[id] && kind!=='alert'){ msg.status='Non envoyé : le propriétaire a répondu STOP'; return 'optout'; }
+  if(!to){ msg.status='Non envoyé : numéro du propriétaire à renseigner'; return 'nophone'; }
+  if(sentToday && kind!=='alert'){ msg.status='Non envoyé : déjà un SMS aujourd\'hui (1 par jour maximum)'; return 'limit'; }
+  if(API.sms){ if(!API.code){ msg.status='Non envoyé : code d\'accès CODIS manquant'; return 'nocode'; } apiSend(to,text,msg); return 'api'; }
+  msg.status='À envoyer depuis votre téléphone'; msg.manual=true; return 'manual';
+}
+function openSms(to,text){ var a=document.createElement('a'); a.href='sms:'+to+'?&body='+encodeURIComponent(text); document.body.appendChild(a); a.click(); a.remove(); }
+function smsToast(res,p,label){ toast({api:label+' envoyé par SMS à '+p.contact, manual:'Messages s\'ouvre avec le texte prêt pour '+p.contact, nophone:'Ajoutez d\'abord le numéro de '+p.contact+' dans la fiche', nocode:'Saisissez le code d\'accès CODIS (onglet SMS)', optout:p.contact+' a répondu STOP', limit:p.contact+' a déjà reçu un SMS aujourd\'hui'}[res]); }
+function pushOut(id,kind,text,day,time){ (S.threads[id]=S.threads[id]||[]).push({dir:'out', kind:kind, day:day, time:time, text:text}); }
+function processReply(id,text,day,time,real){
+  var th=S.threads[id]=S.threads[id]||[], t=E.parseSms(text), note, ack;
+  th.push({dir:'in', day:day, time:time, text:text});
+  if(t.kind==='level'){ (S.events[id]=S.events[id]||[]).push({day:day, time:time, pct:t.pct, src:'sms', text:text}); note='Lu : '+t.digit+' = '+t.label+' ('+t.pct+' %) · carte mise à jour'; ack=txtAck(t); }
+  else if(t.kind==='stop'){ S.optout[id]={day:day, time:time}; note='Désinscription : plus de SMS, sauf alerte feu'; ack=TXT_STOP; }
+  else if(t.kind==='modif'){ note='Demande de modification : lien envoyé'; ack=txtModif(); }
+  else { note='Réponse non comprise : message d\'aide envoyé'; ack=TXT_HELP; }
+  th.push({dir:'note', day:day, time:time, text:note});
+  th.push({dir:'out', kind:'auto', day:day, time:time, text:ack, status: real? 'Réponse automatique du serveur' : ''});
+  return t;
+}
+function checkApi(){
+  if(location.protocol==='file:') return;
+  fetch('api/status',{cache:'no-store'}).then(function(r){ return r.ok? r.json() : null; }).then(function(j){ if(!j) return; API.ok=true; API.sms=!!j.sms; API.inbox=!!j.inbox; startInbox(); syncDecls(); if(S.view!=='declarer') renderPanel(); }).catch(function(){});
+}
+var inboxT=null;
+function startInbox(){ if(inboxT || !API.inbox || !API.code) return; pollInbox(); inboxT=setInterval(pollInbox,10000); }
+function pollInbox(){
+  apiFetch('api/inbox?since='+(S.inbox.since||0),{method:'GET'}).then(function(j){
+    if(j._status===401){ clearInterval(inboxT); inboxT=null; forgetCode(); toast('Code d\'accès CODIS refusé'); renderPanel(); return; }
+    if(!j.ok) return; var ms=j.messages||[]; ms.forEach(handleIncoming); if(ms.length){ save(); refreshAll(); }
+  }).catch(function(){});
+}
+function handleIncoming(m){
+  S.inbox.since=Math.max(S.inbox.since||0, m.id||0);
+  var from=normPhone(m.from), p=RES().filter(function(x){ return from && phoneOf(x)===from; })[0];
+  if(!p){ toast('SMS reçu d\'un numéro inconnu : '+fmtPhone(from||m.from)); return; }
+  var t=processReply(p.id, String(m.body||'').trim(), S.day, nowTime(), true);
+  toast('SMS de '+p.contact+(t.kind==='level'? ' : '+t.label : ''));
+}
+
+// ===== Declarations from farmers =====
+function localDecls(){ try{ return JSON.parse(localStorage.getItem('saouleau-decl-'+DATA.code)||'[]'); }catch(e){ return []; } }
+function saveLocalDecl(d){ var l=localDecls().filter(function(x){ return x.id!==d.id; }); l.push(d); try{ localStorage.setItem('saouleau-decl-'+DATA.code, JSON.stringify(l)); }catch(e){ try{ d.photo=null; l[l.length-1]=d; localStorage.setItem('saouleau-decl-'+DATA.code, JSON.stringify(l)); }catch(er){} } }
+function makeDecl(d){
+  if(!d || !d.id || typeof d.lat!=='number' || typeof d.lon!=='number') return null;
+  var p=BY[d.id];
+  if(!p){
+    var nat=(d.type==='mare'||d.type==='etang'), c=nearestCommune(d.lat,d.lon);
+    p=add({id:d.id, kind:'decl', cat:nat?'naturelle':'artificielle', type:DTYPE[d.type]||'Réserve', name:(DTYPE[d.type]||'Réserve')+' · '+(d.name||'déclarant'), commune:c.nom, lat:d.lat, lon:d.lon,
+      ref:DATA.code+'-DEC-'+String(d.id).slice(-5).toUpperCase(), placesDefault:1, engins:['CCF','CCGC']});
+    S.events[p.id]=S.events[p.id]||[]; S.threads[p.id]=S.threads[p.id]||[];
+    if(map) addResMarker(p);
+  }
+  p.cap=Math.max(1,+d.cap||0); p.owner=d.name||'Déclarant'; p.contact=d.name||'Déclarant'; p.consigne=d.consigne||''; p.access=(ACCESS_LBL[d.access]||'Accès à préciser')+(d.consigne?' · '+d.consigne:''); p.photo=d.photo||null; p.desc=d.desc||''; p.decl=d;
+  if(d.phone && !S.phones[p.id]) S.phones[p.id]=d.phone;
+  var ev=S.events[p.id]=S.events[p.id]||[];
+  if(!ev.some(function(e){ return e.src==='decl' && e.at===d.at; })) ev.push({day:d.day, time:d.time, pct:FILL[d.fill]||50, src:'decl', at:d.at});
+  depCache=null;
+  return p;
+}
+function syncDecls(){
+  localDecls().forEach(makeDecl);
+  if(API.inbox && API.code) apiFetch('api/declarations?sdis='+encodeURIComponent(DATA.code),{method:'GET'}).then(function(j){ if(j.ok){ (j.items||[]).forEach(makeDecl); if(S.view!=='declarer') refreshAll(); } }).catch(function(){});
+}
+
+// ===== Seed (demo history) and storage =====
+function seed(){
+  S.events={}; S.threads={}; S.valid={}; S.reports={}; S.notes={}; S.treated={}; S.places={}; S.hupd={}; S.added=[]; S.fires=[]; S.activeFire=null; S.invites=[]; S.lastImport=null;
+  RES().forEach(function(p,i){ S.events[p.id]=[]; S.threads[p.id]=[]; if(p.kind!=='decl') S.events[p.id].push({day:5+(i*7)%25, time:'10:00', pct:100, src:'decl'}); });
+  ['P1','P3','P8','F1','F7'].forEach(function(id,i){ if(BY[id]) S.valid[id]={state:'validee', day:[34,48,55,60,61][i], time:'10:00'}; });
+  var SEED=[[57,58,'1'],[65,66,'2'],[39,40,'2'],[62,63,'3'],[68,69,'1'],[34,35,'2'],[60,61,'1'],[49,50,'3',70]];
+  RES().filter(function(p){ return p.kind==='farm'; }).forEach(function(f,i){ var s=SEED[i%SEED.length]; pushOut(f.id,'relance',txtRelance(f),s[0],'09:00'); processReply(f.id,s[2],s[1],'10:12',false); if(s[3]) pushOut(f.id,'relance',txtRelance(f),s[3],'09:00'); });
+}
+function save(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify({v:2, day:S.day, events:S.events, threads:S.threads, valid:S.valid, reports:S.reports, notes:S.notes, treated:S.treated, places:S.places, hupd:S.hupd, added:S.added, phones:S.phones, optout:S.optout, inbox:S.inbox, invites:S.invites, fires:S.fires, activeFire:S.activeFire, commune:S.commune, wf:S.wf})); }catch(e){} }
+function load(){
+  try{
+    var d=JSON.parse(localStorage.getItem(STORE_KEY)||'null'); if(!d || d.v!==2 || !d.events) return false;
+    ['events','threads','valid','reports','notes','treated','places','hupd','phones','optout','inbox'].forEach(function(k){ if(d[k] && typeof d[k]==='object') S[k]=d[k]; });
+    S.added=Array.isArray(d.added)? d.added : []; S.invites=Array.isArray(d.invites)? d.invites : []; S.fires=Array.isArray(d.fires)? d.fires : []; S.activeFire=d.activeFire||null;
+    if(typeof d.day==='number' && d.day>=0 && d.day<=E.LAST_DAY) S.day=d.day;
+    if(typeof d.commune==='number' && COMMUNES[d.commune]) S.commune=d.commune;
+    if(['all','non','pot'].indexOf(d.wf)>=0) S.wf=d.wf;
+    S.added.forEach(function(a){ makePei(a.lat,a.lon,a.ref,a.type,a.ci,a.osm,true); });
+    RES().forEach(function(p){ S.events[p.id]=S.events[p.id]||[]; S.threads[p.id]=S.threads[p.id]||[]; });
+    return true;
+  }catch(e){ return false; }
+}
+
+// ===== Map =====
+var map=null;
+var mapEl=document.getElementById('map');
+map=L.map(mapEl,{minZoom:7, maxZoom:20});
+var GPF='https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}';
+var ATT='© <a href="https://geoservices.ign.fr/" target="_blank" rel="noopener">IGN Géoplateforme</a>';
+var ortho=L.tileLayer(GPF+'&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&FORMAT=image/jpeg',{maxNativeZoom:19, maxZoom:20, attribution:'Images aériennes '+ATT}).addTo(map);
+var plan=L.tileLayer(GPF+'&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&FORMAT=image/png',{maxNativeZoom:19, maxZoom:20, attribution:'Plan '+ATT});
+var dept=L.polygon(DATA.outline,{color:COL.line, weight:2, dashArray:'7 6', fill:false, interactive:false}).addTo(map);
+map.createPane('zones').style.zIndex=350;
+var cvs=L.canvas({padding:0.4, tolerance:6}), cvsZ=L.canvas({pane:'zones', padding:0.4});
+var gDots=L.layerGroup(), gIcons=L.layerGroup().addTo(map), gPoly=L.layerGroup().addTo(map), gRes=L.layerGroup().addTo(map), gCov=L.layerGroup(), gDep=L.layerGroup(), gFire=L.layerGroup().addTo(map), gSel=L.layerGroup().addTo(map), gMe=L.layerGroup().addTo(map);
+var layersCtl=L.control.layers({'Vue satellite (IGN)':ortho, 'Plan (IGN)':plan},{"Zones dépendantes de l'eau potable":gDep, 'Zones couvertes (200 m / 400 m)':gCov, 'Limite du département':dept},{collapsed:true}).addTo(map);
+L.control.scale({imperial:false, position:'bottomright'}).addTo(map);
+map.on('overlayadd',function(e){ if(e.layer===gDep){ S.depOn=true; drawDep(); } if(e.layer===gCov) covWanted=true; });
+map.on('overlayremove',function(e){ if(e.layer===gDep) S.depOn=false; if(e.layer===gCov) covWanted=false; });
+var covWanted=true;
+function wfOk(p){ return S.wf==='all' || (S.wf==='pot'? p.cat==='potable' : p.cat!=='potable'); }
+function dotR(){ var z=map.getZoom(); return z>=13?5.5:z>=11?4:z>=9?3:2.2; }
+function iconHtml(p,lv){
+  if(p.cat==='potable') return '<div class="ic-pot'+(lv.st==='hs'?' hs':'')+'">'+TAP+'</div>';
+  var shape=p.cat==='naturelle'?'round':'square', h=(lv.st==='unk'||lv.pct==null)? 0 : Math.max(6,Math.min(100,lv.pct));
+  var lab= lv.report? lv.report.type : lv.st==='unk'? '?' : lv.pct!=null? Math.round(lv.pct)+' %' : '';
+  return '<div class="ic ic-'+shape+' st-'+lv.st+(isValidated(p)?'':' decl')+(lv.report?' rep':'')+'"><i style="height:'+h+'%"></i></div>'+(lab?'<b class="ic-l">'+esc(lab)+'</b>':'');
+}
+function mkIcon(p,lv){ return L.divIcon({className:'pin-wrap', html:iconHtml(p,lv), iconSize:[32,32], iconAnchor:[16,16]}); }
+function tipHtml(p){ var lv=levelOf(p); return '<div class="tip">'+symbol(p,lv)+'<div><b>'+esc(p.name)+'</b><br>'+LBL[lv.st]+(lv.pct!=null&&p.cat!=='potable'?' · '+Math.round(lv.pct)+' %':'')+'<br><span style="opacity:.8">'+esc(levelLine(lv))+'</span></div></div>'; }
+function onFeature(id,ll){ if(S.fireMode){ placeFire(ll.lat,ll.lng); return; } select(id,true); }
+function addPeiMarkers(h){
+  h.dot=L.circleMarker([h.lat,h.lon],{renderer:cvs, radius:dotR(), weight:1.5, color:COL.halo, fillOpacity:1});
+  h.dot.bindTooltip(function(){ return tipHtml(h); },{direction:'top', offset:[0,-6]});
+  h.dot.on('click',function(e){ L.DomEvent.stopPropagation(e); onFeature(h.id,e.latlng); });
+  h.cov=L.circle([h.lat,h.lon],{renderer:cvsZ, radius:200, interactive:false});
+}
+function addResMarker(p){
+  if(p.poly){ p.pl=L.polygon(p.poly,{weight:2.5, fillOpacity:0.25}).on('click',function(e){ L.DomEvent.stopPropagation(e); onFeature(p.id,e.latlng); }); }
+  p.m=L.marker([p.lat,p.lon],{riseOnHover:true, keyboard:true, title:p.name}).on('click',function(e){ L.DomEvent.stopPropagation(e); onFeature(p.id,e.latlng); });
+  p.m.bindTooltip(function(){ return tipHtml(p); },{direction:'top', offset:[0,-18]});
+  p.cov=L.circle([p.lat,p.lon],{renderer:cvsZ, radius:400, interactive:false});
+}
+function refreshMap(){
+  if(!map) return;
+  var r=dotR(), zoom=map.getZoom(), useIcons=zoom>=14;
+  gDots.clearLayers(); gCov.clearLayers(); gRes.clearLayers(); gPoly.clearLayers();
+  PEI.forEach(function(h){
+    if(!wfOk(h)) return;
+    var lv=levelOf(h); h.dot.setStyle({fillColor:COL[lv.st], color:COL.halo, weight:1.5}); h.dot.setRadius(r);
+    gDots.addLayer(h.dot); h.cov.setStyle({color:COL[lv.st], fillColor:COL[lv.st], weight:1, opacity:.7, fillOpacity:.18}); gCov.addLayer(h.cov);
+  });
+  RES().forEach(function(p){
+    if(!p.m) addResMarker(p);
+    if(isRefused(p) || !wfOk(p)) return;
+    var lv=levelOf(p); p.m.setIcon(mkIcon(p,lv)); gRes.addLayer(p.m);
+    if(p.pl){ p.pl.setStyle({color:COL[lv.st], fillColor:COL[lv.st], dashArray:isValidated(p)?null:'6 5'}); gPoly.addLayer(p.pl); }
+    p.cov.setStyle({color:COL[lv.st], fillColor:COL[lv.st], weight:1, opacity:.7, fillOpacity:.18}); gCov.addLayer(p.cov);
+  });
+  if(useIcons){ if(map.hasLayer(gDots)) map.removeLayer(gDots); } else if(!map.hasLayer(gDots)) map.addLayer(gDots);
+  drawPeiIcons();
+  var covOn=covWanted && zoom>=12; if(covOn && !map.hasLayer(gCov)) map.addLayer(gCov); else if(!covOn && map.hasLayer(gCov)) map.removeLayer(gCov);
+  if(S.depOn) drawDep();
+  drawFire(); drawSel();
+}
+// 32 px symbols for official water points once zoomed in (only those on screen, to stay fast)
+function drawPeiIcons(){
+  gIcons.clearLayers(); if(map.getZoom()<14) return;
+  var b=map.getBounds().pad(0.2), n=0;
+  PEI.forEach(function(h){
+    if(n>500 || !wfOk(h) || !b.contains([h.lat,h.lon])) return; n++;
+    var lv=levelOf(h), m=L.marker([h.lat,h.lon],{icon:mkIcon(h,lv), title:h.name});
+    m.bindTooltip(function(){ return tipHtml(h); },{direction:'top', offset:[0,-18]});
+    m.on('click',function(e){ L.DomEvent.stopPropagation(e); onFeature(h.id,e.latlng); });
+    gIcons.addLayer(m);
+  });
+}
+map.on('zoomend',function(){ refreshMap(); });
+map.on('moveend',function(){ drawPeiIcons(); });
+map.on('click',function(e){ if(S.fireMode) placeFire(e.latlng.lat,e.latlng.lng); });
+
+// Zones where the only water within 2 km is a drinking-water hydrant
+var depCache=null;
+function computeDep(){
+  if(depCache) return depCache;
+  var bb=DATA.bbox, dLa=0.009, dLo=0.013, cells=[], com={};
+  var buckets={}; function key(la,lo){ return Math.floor(la/0.02)+':'+Math.floor(lo/0.03); }
+  PEI.forEach(function(h){ if(h.cat!=='potable' || levelOf(h).st!=='blue') return; var k=key(h.lat,h.lon); (buckets[k]=buckets[k]||[]).push(h); });
+  var non=ALL.filter(function(p){ return p.cat!=='potable' && !isRefused(p); });
+  var rings=DATA.outline.map(function(r){ return r.map(function(q){ return [q[1],q[0]]; }); });
+  for(var la=bb[0]+dLa/2; la<bb[2]; la+=dLa) for(var lo=bb[1]+dLo/2; lo<bb[3]; lo+=dLo){
+    if(!rings.some(function(r){ return E.pip(lo,la,r); })) continue;
+    var c={lat:la, lon:lo}, hasPot=false;
+    for(var i=-1;i<=1 && !hasPot;i++) for(var j=-1;j<=1 && !hasPot;j++){ var bl=buckets[(Math.floor(la/0.02)+i)+':'+(Math.floor(lo/0.03)+j)]; if(bl) for(var k=0;k<bl.length;k++){ if(E.km(c,bl[k])<=2){ hasPot=true; break; } } }
+    if(!hasPot) continue;
+    var hasNon=false; for(var n=0;n<non.length;n++){ if(Math.abs(non[n].lat-la)<0.02 && Math.abs(non[n].lon-lo)<0.03 && E.km(c,non[n])<=2){ hasNon=true; break; } }
+    if(hasNon) continue;
+    cells.push([la,lo]); com[nearestCommune(la,lo).i]=1;
+  }
+  depCache={cells:cells, communes:Object.keys(com).length, dLa:dLa, dLo:dLo};
+  return depCache;
+}
+function drawDep(){
+  gDep.clearLayers(); var d=computeDep();
+  d.cells.forEach(function(c){ gDep.addLayer(L.rectangle([[c[0]-d.dLa/2,c[1]-d.dLo/2],[c[0]+d.dLa/2,c[1]+d.dLo/2]],{renderer:cvsZ, stroke:false, fillColor:COL.dep, fillOpacity:0.45, interactive:false})); });
+}
+function drawSel(){
+  gSel.clearLayers(); var p=BY[S.sel]; if(!p) return;
+  var mk=L.marker([p.lat,p.lon],{icon:L.divIcon({className:'pin-wrap', html:'<div class="sel-ring"></div>', iconSize:[52,52], iconAnchor:[26,26]}), interactive:false, keyboard:false, zIndexOffset:-100});
+  mk.bindTooltip(esc(p.kind==='pei'? p.ref : p.name),{permanent:true, direction:'right', offset:[24,0], className:'sel-tip'});
+  gSel.addLayer(mk);
+}
+function activeFire(){ return S.fires.filter(function(f){ return f.id===S.activeFire && f.open; })[0]||null; }
+function drawFire(){
+  gFire.clearLayers(); var f=activeFire(); if(!f) return; var ll=[f.lat,f.lon];
+  [10,5,2].forEach(function(r){ gFire.addLayer(L.circle(ll,{radius:r*1000, color:COL.fire, weight:r===S.fireR?3:1.5, dashArray:'8 6', fill:r===S.fireR, fillColor:COL.fire, fillOpacity:0.06, interactive:false})); });
+  fireList(f).shown.slice(0,8).forEach(function(o){ gFire.addLayer(L.polyline([ll,[o.p.lat,o.p.lon]],{color:o.p.cat==='potable'?COL.blue:COL[o.lv.st], weight:2, opacity:0.85, interactive:false})); });
+  gFire.addLayer(L.marker(ll,{icon:L.divIcon({className:'pin-wrap', html:'<div class="flame">'+FLAME+'</div>', iconSize:[36,36], iconAnchor:[18,24]}), interactive:false, zIndexOffset:1000}));
+}
+function flyTo(p,z){ map.flyTo([p.lat,p.lon], z||(p.kind==='pei'? 19 : 17), {duration:0.8}); }
+
+// ===== Actions =====
+var toastT=null;
+function toast(msg){ var el=document.getElementById('toast'); if(!msg) return; el.textContent=msg; el.hidden=false; clearTimeout(toastT); toastT=setTimeout(function(){ el.hidden=true; },3800); }
+function select(id,fromMap){
+  var p=BY[id]; if(!p) return;
+  S.sel=id; S.tab='fiche'; if(p.kind!=='pei') S.thread=id; else S.commune=p.ci;
+  if(!fromMap) flyTo(p);
+  renderTabs(); renderPanel(); drawSel();
+  if(fromMap && window.innerWidth<=1000) document.getElementById('panel').scrollIntoView({behavior:'smooth', block:'start'});
+}
+function placeFire(lat,lon){
+  var t=nowTime(), c=nearestCommune(lat,lon), f={id:'feu'+Date.now().toString(36), lat:lat, lon:lon, nom:c.nom, day:S.day, time:t, open:true, alerted:[]};
+  RES().forEach(function(p){ if(isRefused(p)) return; var d=E.km(f,p); if(d<=5){ var res=sendSMS(p.id, txtFire(d), 'alert'); f.alerted.push({id:p.id, res:res}); } });
+  S.fires.push(f); S.activeFire=f.id; S.fireMode=false; S.view='terrain'; S.tab='feux';
+  save(); applyView(); map.flyTo([lat,lon],12,{duration:0.8});
+  var sent=f.alerted.filter(function(a){ return a.res==='api'||a.res==='manual'; }).length;
+  toast('Feu enregistré · SMS « ne vous déplacez pas » : '+sent+' propriétaire'+(sent>1?'s':'')+' sur '+f.alerted.length+' à moins de 5 km');
+}
+function fireList(f){
+  var out=[], hidden=[], pot=[];
+  ALL.forEach(function(p){
+    if(isRefused(p)) return; var d=E.km(f,p); if(d>S.fireR) return;
+    if(S.fireEng!=='tous' && p.engins.indexOf(S.fireEng)<0) return;
+    var o={p:p, d:d, lv:levelOf(p), min:Math.max(1,Math.round(d*1.35/45*60))};
+    if(p.cat==='potable'){ if(o.lv.st==='blue') pot.push(o); else hidden.push(o); }
+    else if(o.lv.st==='full'||o.lv.st==='low') out.push(o); else hidden.push(o);
+  });
+  var rank={full:0, low:1};
+  out.sort(function(a,b){ return (rank[a.lv.st]-rank[b.lv.st]) || (a.d-b.d); });
+  pot.sort(function(a,b){ return a.d-b.d; }); hidden.sort(function(a,b){ return a.d-b.d; });
+  return {shown:out.concat(pot.slice(0,12)), hidden:hidden, potMore:Math.max(0,pot.length-12)};
+}
+function alertList(){
+  return RES().filter(function(p){ return !isRefused(p); }).map(function(p){ return {p:p, lv:levelOf(p)}; }).filter(function(o){
+    var bad=o.lv.report || o.lv.st==='low' || o.lv.st==='dry' || o.lv.st==='unk'; if(!bad) return false;
+    var t=S.treated[o.p.id]; return !(t && t.st===o.lv.st && (!o.lv.report || (t.rep && t.rep>=o.lv.report.day)));
+  }).sort(function(a,b){ var r={dry:0,low:1,unk:2}; return ((a.lv.report?-1:r[a.lv.st])-(b.lv.report?-1:r[b.lv.st])); });
+}
+function alertReason(o){ if(o.lv.report) return 'Signalée '+o.lv.report.type+' par le terrain'; if(o.lv.st==='dry') return 'Passée en rouge'+(o.lv.pct!=null?' ('+Math.round(o.lv.pct)+' %)':''); if(o.lv.st==='low') return 'Passée en orange ('+Math.round(o.lv.pct)+' %)'; return o.lv.day!=null? 'Sans nouvelles depuis '+(S.day-o.lv.day)+' j' : 'Aucune donnée'; }
+function validate(id){ S.valid[id]={state:'validee', day:S.day, time:nowTime()}; var r=sendSMS(id,TXT_VALID,'validation'); depCache=null; save(); refreshAll(); toast('Réserve validée'+(r==='api'||r==='manual'?' · SMS au propriétaire':'')); if(r==='manual') openSms(phoneOf(BY[id]),TXT_VALID); }
+function refuse(id,motif){ S.valid[id]={state:'refusee', day:S.day, time:nowTime(), motif:motif}; var txt=txtRefus(motif), r=sendSMS(id,txt,'refus'); if(S.sel===id) S.sel=null; S.refusing=null; depCache=null; save(); refreshAll(); toast('Réserve refusée : '+motif); if(r==='manual') openSms(phoneOf(BY[id]),txt); }
+function addNote(id,text,by){ (S.notes[id]=S.notes[id]||[]).push({day:S.day, time:nowTime(), text:text, by:by}); save(); }
+function report(id,type){ S.reports[id]={day:S.day, time:nowTime(), type:type}; addNote(id,'Signalée '+type+' par le terrain','terrain'); depCache=null; save(); refreshAll(); toast('Signalement envoyé : la réserve passe en rouge pour tous, le bureau est alerté'); }
+
+// ===== Town hall CSV =====
+var CSV_HEAD=['ref','type','debit_m3h','pression_bar','disponibilite','date_controle','motif','latitude','longitude'];
+function csvLine(a){ return a.map(function(v){ v=v==null?'':String(v); return /[;"\n]/.test(v)? '"'+v.replace(/"/g,'""')+'"' : v; }).join(';'); }
+function download(name,text,type){
+  var blob=new Blob([(type&&type.indexOf('csv')>=0?'﻿':'')+text],{type:type||'text/csv;charset=utf-8'}), a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },800);
+}
+function importCSV(text,fname){
+  var res=E.readTownHallCSV(text), rep={file:fname, read:0, updated:0, added:0, errors:[], communes:{}};
+  if(res.error){ rep.errors.push(res.error); S.lastImport=rep; return rep; }
+  var t=nowTime(), bb=DATA.bbox;
+  res.rows.forEach(function(row){
+    rep.read++;
+    if(!row.ref){ rep.errors.push('Ligne '+row.line+' : référence vide'); return; }
+    var day=row.date==null? S.day : Math.min(row.date,S.day), h=REF[row.ref];
+    if(!h){
+      if(row.lat==null || row.lon==null || row.lat<bb[0]-0.05 || row.lat>bb[2]+0.05 || row.lon<bb[1]-0.05 || row.lon>bb[3]+0.05){ rep.errors.push('Ligne '+row.line+' : borne '+row.ref+' inconnue et sans coordonnées valides'); return; }
+      var c=nearestCommune(row.lat,row.lon), type=PEI_LBL[row.type]? row.type : 'PI';
+      var a={lat:row.lat, lon:row.lon, ref:row.ref, type:type, ci:c.i, osm:900000+S.added.length};
+      S.added.push(a); h=makePei(a.lat,a.lon,a.ref,a.type,a.ci,a.osm,true); addPeiMarkers(h); rep.added++;
+    } else rep.updated++;
+    var prev=peiState(h);
+    (S.hupd[h.id]=S.hupd[h.id]||[]).push({day:day, time:t, debit:row.debit!=null? Math.round(row.debit) : prev.debit, pression:row.pression!=null? row.pression : prev.pression, dispo:row.dispo!=null? row.dispo : prev.dispo, motif:row.motif||'', src:'import'});
+    rep.communes[h.ci]=1;
+  });
+  var cs=Object.keys(rep.communes); if(cs.length===1) S.commune=+cs[0];
+  S.lastImport=rep; depCache=null; return rep;
+}
+function exportReserves(fmt){
+  var rows=RES().filter(function(p){ return !isRefused(p); }).map(function(p){ var lv=levelOf(p); return {p:p, lv:lv}; });
+  var stamp=E.fmtDate(S.day).split('/').reverse().join('-');
+  if(fmt==='geojson'){
+    var fc={type:'FeatureCollection', features:rows.map(function(o){ var p=o.p, lv=o.lv; return {type:'Feature', geometry:{type:'Point', coordinates:[p.lon,p.lat]}, properties:{id:p.id, ref:p.ref, nom:p.name, type:p.type, potable:false, nature:p.cat, commune:p.commune, volume_plein_m3:Math.round(p.cap||0), volume_m3:lv.vol!=null?Math.round(lv.vol):null, taux_remplissage:lv.pct!=null?Math.round(lv.pct):null, couleur:LBL[lv.st], source:lv.src, date_mesure:lv.day!=null?E.fmtDate(lv.day):null, statut:isValidated(p)?'validée':'déclarée', places_aspiration:places(p), engins:p.engins.join(','), consigne_acces:p.access||''}}; })};
+    download('saouleau-'+DATA.code+'-'+stamp+'.geojson', JSON.stringify(fc,null,1), 'application/geo+json');
+  } else {
+    var lines=[csvLine(['id','ref','nom','type','commune','latitude','longitude','volume_plein_m3','volume_m3','taux_remplissage','couleur','source','date_mesure','statut','places_aspiration','engins','consigne_acces'])];
+    rows.forEach(function(o){ var p=o.p, lv=o.lv; lines.push(csvLine([p.id,p.ref,p.name,p.type,p.commune,p.lat,p.lon,Math.round(p.cap||0),lv.vol!=null?Math.round(lv.vol):'',lv.pct!=null?Math.round(lv.pct):'',LBL[lv.st],lv.src,lv.day!=null?E.fmtDate(lv.day):'',isValidated(p)?'validée':'déclarée',places(p),p.engins.join(','),p.access||''])); });
+    download('saouleau-'+DATA.code+'-'+stamp+'.csv', lines.join('\n'));
+  }
+}
+
+// ===== Panel =====
+var pbody=document.getElementById('pbody');
+function pill(st,txt){ return '<span class="pill '+st+'">'+(txt||LBL[st])+'</span>'; }
+function TABS(){
+  if(S.view==='terrain') return [['feux','Feux'],['fiche','Fiche']];
+  var nv=RES().filter(function(p){ return !isRefused(p) && !isValidated(p); }).length, na=alertList().length;
+  return [['dash','Tableau de bord'],['liste','Réserves'+(nv+na?'<span class="n">'+(nv+na)+'</span>':'')],['bornes','Bornes'],['fiche','Fiche'],['sms','SMS']];
+}
+function renderTabs(){
+  var t=TABS(); if(!t.some(function(x){ return x[0]===S.tab; })) S.tab=t[0][0];
+  document.getElementById('tabs').innerHTML=t.map(function(x){ return '<button type="button" role="tab" data-tab="'+x[0]+'" aria-selected="'+(x[0]===S.tab)+'">'+x[1]+'</button>'; }).join('');
+}
+function renderDash(){
+  var res=RES().filter(function(p){ return !isRefused(p); }), c={full:0,low:0,dry:0,unk:0};
+  res.forEach(function(p){ c[levelOf(p).st]++; });
+  var nv=res.filter(function(p){ return !isValidated(p); }).length, na=alertList().length, dep=computeDep(), tot=res.length||1;
+  var h='<h2 class="t">Tableau de bord · SDIS '+esc(DATA.code)+'</h2><p class="muted" style="margin:4px 0 12px">'+esc(DATA.nom)+' · état au '+E.fmtDay(S.day)+'</p><div class="tiles">';
+  h+='<button type="button" class="tile" data-act="tile" data-t="avalider" style="--tc:var(--accent)"><span class="tile-n">'+nv+'</span><span class="tile-l">À valider</span><span class="tile-s">déclarations à vérifier</span></button>';
+  h+='<button type="button" class="tile" data-act="tile" data-t="alertes" style="--tc:var(--m-warn)"><span class="tile-n">'+na+'</span><span class="tile-l">Alertes</span><span class="tile-s">orange, rouge, sans nouvelles</span></button>';
+  h+='<button type="button" class="tile wide" data-act="tile" data-t="toutes" style="--tc:var(--m-ok)"><span class="tile-l">État du département</span><span class="tile-s">'+res.length+' réserves non potables suivies</span><span class="stack">'+['full','low','dry','unk'].map(function(s){ return c[s]? '<i class="st-'+s+'" style="width:'+(c[s]/tot*100).toFixed(1)+'%"></i>' : ''; }).join('')+'</span><span class="stack-l">'+['full','low','dry','unk'].map(function(s){ return '<span class="st-'+s+'"><b></b>'+c[s]+' '+LBL[s].toLowerCase()+'</span>'; }).join('')+'</span></button>';
+  h+='<button type="button" class="tile wide" data-act="tile" data-t="dep" style="--tc:var(--m-blue)"><span class="tile-n">'+dep.communes+'</span><span class="tile-l">Communes dépendantes de l\'eau potable</span><span class="tile-s">secteurs où la seule eau à moins de 2 km est une borne du réseau · cliquer pour les voir</span></button></div>';
+  h+='<div class="box"><b>Campagne SMS « 1, 2, 3 »</b><p>À lancer en vigilance sécheresse (VigiEau) : chaque propriétaire confirme son niveau. Un SMS par jour maximum, les désinscrits sont exclus.</p><div class="acts" style="margin:0"><button class="btn primary" type="button" data-act="campaign">Lancer la campagne</button></div></div>';
+  h+='<div class="box"><b>Inviter un agriculteur à déclarer</b><p>Il reçoit un SMS avec le lien de déclaration (sans compte ni appli).</p><form class="inline" id="invite-form"><input type="tel" id="inv-ph" placeholder="06 12 34 56 78" aria-label="Téléphone de l\'agriculteur"><button class="btn" type="submit">Envoyer le lien</button></form><p>Lien : <span class="num" style="user-select:all">'+esc(linkDeclare())+'</span></p></div>';
+  h+='<div class="box"><b>Exporter pour REMOcRA ou le SIG</b><p>Réserves non potables avec leur niveau, leur statut et leurs accès.</p><div class="acts" style="margin:0"><button class="btn" type="button" data-act="export" data-f="geojson">GeoJSON</button><button class="btn" type="button" data-act="export" data-f="csv">CSV</button></div></div>';
+  return h;
+}
+function resRow(p,lv){ return '<li><button type="button" class="row'+(S.sel===p.id?' sel':'')+'" data-act="select" data-id="'+p.id+'">'+symbol(p,lv)+'<span class="rname"><span>'+esc(p.name)+'</span><small>'+esc(p.commune)+' · '+esc(levelLine(lv))+'</small></span><span class="rvol">'+(lv.pct!=null&&p.cat!=='potable'? Math.round(lv.pct)+' %' : LBL[lv.st])+'<small>'+(isValidated(p)?'validée':'à vérifier')+'</small></span></button></li>'; }
+function renderListe(){
+  var f=S.listFilter, nv=RES().filter(function(p){ return !isRefused(p) && !isValidated(p); }), al=alertList();
+  var h='<div class="segc" role="group" aria-label="Filtrer">'+[['avalider','À valider ('+nv.length+')'],['alertes','Alertes ('+al.length+')'],['toutes','Toutes']].map(function(b){ return '<button type="button" data-act="lf" data-f="'+b[0]+'" aria-pressed="'+(f===b[0])+'">'+b[1]+'</button>'; }).join('')+'</div>';
+  if(f==='avalider'){
+    if(!nv.length) return h+'<div class="empty"><b>Rien à valider</b><span>Les nouvelles déclarations des agriculteurs apparaîtront ici.</span></div>';
+    h+='<ul class="cards">'+nv.map(function(p){ var lv=levelOf(p);
+      var refusing=S.refusing===p.id;
+      return '<li class="card decl">'+vgauge(lv,p)+'<div><h4>'+esc(p.name)+'</h4><p>'+esc(p.type)+' · '+esc(p.commune)+' · '+esc(levelLine(lv))+'</p><p>Propriétaire : '+esc(p.owner||'–')+(phoneOf(p)?' · '+esc(fmtPhone(phoneOf(p))):'')+'</p></div>'+(p.photo&&/^data:image\//.test(p.photo)?'<img src="'+p.photo+'" alt="Photo de l\'accès">':'')+
+        (refusing? '<div class="acts"><form class="inline" id="refuse-form" data-id="'+p.id+'" style="width:100%"><select id="ref-motif" aria-label="Motif du refus">'+REFUS.map(function(m){ return '<option>'+esc(m)+'</option>'; }).join('')+'</select><button class="btn no" type="submit">Confirmer le refus</button><button class="btn ghost" type="button" data-act="refuse-cancel">Annuler</button></form></div>'
+          : '<div class="acts"><button class="btn go" type="button" data-act="validate" data-id="'+p.id+'">Valider</button><button class="btn no" type="button" data-act="refuse" data-id="'+p.id+'">Refuser</button><button class="btn" type="button" data-act="select" data-id="'+p.id+'">Ouvrir la fiche</button></div>')+'</li>';
+    }).join('')+'</ul>';
+  } else if(f==='alertes'){
+    if(!al.length) return h+'<div class="empty"><b>Aucune alerte</b><span>Les réserves qui passent en orange, en rouge ou sans nouvelles depuis 30 jours apparaîtront ici.</span></div>';
+    h+='<ul class="cards">'+al.map(function(o){ var p=o.p;
+      return '<li class="card'+(isValidated(p)?'':' decl')+'">'+vgauge(o.lv,p)+'<div><h4>'+esc(p.name)+'</h4><p><b>'+esc(alertReason(o))+'</b></p><p>'+esc(p.commune)+' · '+esc(levelLine(o.lv))+'</p></div><div class="acts"><button class="btn" type="button" data-act="select" data-id="'+p.id+'">Fiche</button><button class="btn" type="button" data-act="relance" data-id="'+p.id+'">Relancer par SMS</button><button class="btn ghost" type="button" data-act="treated" data-id="'+p.id+'">Marquer traitée</button></div></li>';
+    }).join('')+'</ul>';
+  } else {
+    var rows=RES().filter(function(p){ return !isRefused(p); }).map(function(p){ return {p:p, lv:levelOf(p)}; }), ord={dry:0,low:1,unk:2,full:3};
+    rows.sort(function(a,b){ return (ord[a.lv.st]-ord[b.lv.st]) || ((a.lv.pct||0)-(b.lv.pct||0)); });
+    h+='<ul class="rlist">'+rows.map(function(o){ return resRow(o.p,o.lv); }).join('')+'</ul>';
+  }
+  return h;
+}
+function renderBornes(){
+  var ci=S.commune, com=COMMUNES[ci], list=PEI.filter(function(h){ return h.ci===ci; }).map(function(h){ return {h:h, lv:levelOf(h), s:peiState(h)}; });
+  var all={blue:0,hs:0}; PEI.forEach(function(h){ if(h.cat==='potable') all[levelOf(h).st]++; });
+  list.sort(function(a,b){ return (a.lv.st===b.lv.st?0:(a.lv.st==='hs'||a.lv.st==='dry'?-1:1)) || a.h.ref.localeCompare(b.h.ref); });
+  var h='<h2 class="t">Bornes et points d\'eau des mairies</h2><p class="muted" style="margin:4px 0 12px">'+PEI.length.toLocaleString('fr-FR')+' points officiels · '+all.blue.toLocaleString('fr-FR')+' bornes d\'eau potable disponibles · '+all.hs+' hors service</p>';
+  h+='<div class="field"><label for="com-sel">Commune</label><select id="com-sel">'+COMM_PEI.map(function(i){ return '<option value="'+i+'"'+(i===ci?' selected':'')+'>'+esc(COMMUNES[i].nom)+'</option>'; }).join('')+(COMM_PEI.indexOf(ci)<0&&com? '<option value="'+ci+'" selected>'+esc(com.nom)+'</option>' : '')+'</select></div>';
+  h+='<div class="box" style="margin-top:0"><b>Fichier de la mairie</b><p>Résultat des contrôles en CSV, une ligne par borne : les bornes connues sont mises à jour, les nouvelles ajoutées.</p><div class="acts" style="margin:0"><label class="btn primary small">Importer un CSV<input type="file" id="csv-in" accept=".csv,text/csv" class="sr"></label><button class="btn small" type="button" data-act="tpl">Modèle CSV</button><button class="btn small" type="button" data-act="exp-commune">Exporter la commune</button><button class="btn small ghost" type="button" data-act="fit-commune">Voir sur la carte</button></div></div>';
+  var R=S.lastImport;
+  if(R) h+='<div class="report" style="margin-top:10px"><b>Import « '+esc(R.file||'fichier')+' »</b> : '+R.read+' ligne(s) lue(s) · '+R.updated+' mise(s) à jour · '+R.added+' nouvelle(s)'+(R.errors.length? '<ul>'+R.errors.slice(0,5).map(function(e){ return '<li>'+esc(e)+'</li>'; }).join('')+'</ul>' : '')+'</div>';
+  h+='<h3 class="s">Points d\'eau de '+esc(com?com.nom:'')+'</h3><ul class="rlist">'+(list.length? list.map(function(o){ var x=o.h;
+    return '<li><button type="button" class="row'+(S.sel===x.id?' sel':'')+'" data-act="select" data-id="'+x.id+'">'+symbol(x,o.lv)+'<span class="rname"><span>'+esc(x.ref)+'</span><small>'+PEI_LBL[x.type]+(x.diam?' '+x.diam:'')+(x.isNew?' · nouvelle':'')+'</small></span><span class="rvol">'+LBL[o.lv.st]+'<small>contrôle '+E.fmtDate(o.s.day)+'</small></span></button></li>';
+  }).join('') : '<li class="muted" style="padding:8px">Aucun point d\'eau connu dans cette commune.</li>')+'</ul>';
+  return h;
+}
+function seriesChart(r){
+  var W=340,H=150,x0=40,x1=330,y0=120,y1=16;
+  function X(d){ return (x0+(x1-x0)*d/E.LAST_DAY).toFixed(1); } function Y(p){ return (y0-(y0-y1)*Math.max(0,Math.min(100,p))/100).toFixed(1); }
+  var s='<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Niveau estimé par satellite, en pourcentage du volume plein, de juin à août 2026">';
+  s+='<rect class="band-dry" x="'+x0+'" y="'+Y(25)+'" width="'+(x1-x0)+'" height="'+(y0-Y(25)).toFixed(1)+'"/><rect class="band-low" x="'+x0+'" y="'+Y(60)+'" width="'+(x1-x0)+'" height="'+(Y(25)-Y(60)).toFixed(1)+'"/>';
+  [0,25,60,100].forEach(function(p){ s+='<line class="grid" x1="'+x0+'" x2="'+x1+'" y1="'+Y(p)+'" y2="'+Y(p)+'"/><text class="ax" x="'+(x0-6)+'" y="'+(+Y(p)+3.5)+'" text-anchor="end">'+p+' %</text>'; });
+  [[0,'1 juin','start'],[30,'1 juil.','middle'],[61,'1 août','middle'],[91,'31 août','end']].forEach(function(t){ s+='<text class="ax" x="'+X(t[0])+'" y="'+(H-8)+'" text-anchor="'+t[2]+'">'+t[1]+'</text>'; });
+  var all=r.passes.filter(function(p){ return p.day<=S.day; }), ok=all.filter(function(p){ return p.ok; });
+  s+='<polyline class="truth" points="'+all.map(function(p){ return X(p.day)+','+Y(p.Vtrue/r.cap*100); }).join(' ')+'"/><polyline class="est" points="'+ok.map(function(p){ return X(p.day)+','+Y(p.V/r.cap*100); }).join(' ')+'"/>';
+  ok.forEach(function(p,i){ s+='<circle class="pt'+(i===ok.length-1?' last':'')+'" cx="'+X(p.day)+'" cy="'+Y(p.V/r.cap*100)+'" r="'+(i===ok.length-1?4:2.4)+'"/>'; });
+  all.filter(function(p){ return !p.ok; }).forEach(function(p){ s+='<text class="cloud" x="'+X(p.day)+'" y="'+(y1-4)+'" text-anchor="middle">×</text>'; });
+  s+='<line class="now" x1="'+X(S.day)+'" x2="'+X(S.day)+'" y1="'+y1+'" y2="'+y0+'"/>';
+  return s+'</svg><div class="chart-leg"><span><i></i>Estimation satellite</span><span><i class="d"></i>Vérité terrain simulée</span><span>× passage ignoré (nuages)</span></div>';
+}
+function bigGauge(p,lv){
+  if(p.cat==='potable'){ var s=lv.pei; return '<div class="gauge"><span class="dropmini'+(lv.st==='hs'?' hs':'')+'" style="width:48px;height:48px">'+TAP+'</span><div class="gt"><span class="gv">'+(lv.st==='blue'? (s.debit!=null? s.debit+' m³/h' : 'Disponible') : 'Hors service')+'</span><span class="gl">Eau potable du réseau</span><span class="gs">'+(lv.st==='blue'? 'Débit sous 1 bar · pression '+(s.pression!=null? fmtNum(s.pression,1)+' bar':'–') : esc((lv.report? 'Signalée par le terrain' : s.motif)||''))+'</span><span class="gs">Contrôle '+E.fmtDate(s.day)+' · '+ago(s.day)+'</span></div></div>'; }
+  return '<div class="gauge">'+vgauge(lv,p,true)+'<div class="gt"><span class="gv">'+(lv.vol!=null? fmtVol(lv.vol) : '–')+'</span><span class="gp">'+(lv.pct!=null? Math.round(lv.pct)+' %' : '')+(p.cap? ' <span class="gs" style="font-size:14px;font-weight:400">de '+fmtVol(p.cap)+'</span>':'')+'</span><span class="gl">'+esc(LBL_LONG[lv.st])+'</span><span class="gs">'+esc(levelLine(lv))+'</span></div></div>';
+}
+function renderFiche(){
+  var p=BY[S.sel];
+  if(!p || isRefused(p)) return '<div class="empty"><b>Aucun point sélectionné</b><span>Touchez un point d\'eau sur la carte, ou cherchez une borne, une commune ou une réserve.</span></div>';
+  var lv=levelOf(p), terrain=S.view==='terrain', h='';
+  h+='<div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div><h2 class="t">'+esc(p.name)+'</h2><p class="muted" style="margin:3px 0 0">'+esc(p.type)+' · '+esc(p.commune)+(p.cat==='potable'?' · eau potable':' · non potable')+'</p></div><button class="btn small ghost" type="button" data-act="close" aria-label="Fermer la fiche">✕</button></div>';
+  h+='<div class="pills">'+pill(lv.st)+(isValidated(p)? '<span class="pill full">'+(p.kind==='pei'?'Point officiel':'Validée par le SDIS')+'</span>' : '<span class="pill dash">Déclarée, à vérifier</span>')+(S.optout[p.id]?'<span class="pill line">STOP SMS</span>':'')+'</div>';
+  h+=bigGauge(p,lv);
+  // Access
+  var ph=phoneOf(p);
+  h+='<div class="acts"><a class="btn go'+(terrain?' big':'')+'" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+p.lat+','+p.lon+'">Y aller</a>'+(ph&&p.kind!=='pei'? '<a class="btn'+(terrain?' big':'')+'" href="tel:'+esc(ph)+'">Appeler '+esc(p.contact)+'</a>' : '')+'<button class="btn" type="button" data-act="fly" data-id="'+p.id+'">Repérer sur la carte</button></div>';
+  if(p.photo && /^data:image\//.test(p.photo)) h+='<img class="photo-big" src="'+p.photo+'" alt="Photo de l\'accès envoyée par le propriétaire">';
+  h+='<dl class="meta"><dt>Accès</dt><dd>'+esc(p.access||'–')+'</dd>'+(p.desc?'<dt>Description</dt><dd>'+esc(p.desc)+'</dd>':'')+
+     '<dt>Engins</dt><dd>'+p.engins.map(function(e){ return '<span class="eng">'+ENG_LBL[e]+'</span>'; }).join('')+places(p)+' camion'+(places(p)>1?'s':'')+' en même temps</dd>'+
+     (p.kind!=='pei' && !terrain? '<dt>Propriétaire</dt><dd>'+esc(p.owner||'–')+' · '+esc(fmtPhone(ph))+'</dd>' : '')+
+     '<dt>Réf.</dt><dd class="num">'+esc(p.ref)+'</dd><dt>Position</dt><dd class="num">'+coord(p)+'</dd></dl>';
+  // Field actions (C4)
+  if(terrain){
+    h+='<h3 class="s">Signaler depuis le terrain</h3><div class="acts" style="margin-top:0">'+(p.cat==='potable'? '<button class="btn no big" type="button" data-act="report" data-t="hors service" data-id="'+p.id+'">Hors service</button>' : '<button class="btn no big" type="button" data-act="report" data-t="vide" data-id="'+p.id+'">Vide</button><button class="btn no big" type="button" data-act="report" data-t="inaccessible" data-id="'+p.id+'">Inaccessible</button>')+'</div>';
+  }
+  // Office actions (B3)
+  if(!terrain && p.kind!=='pei'){
+    h+='<div class="acts">'+(isValidated(p)? '' : '<button class="btn go" type="button" data-act="validate" data-id="'+p.id+'">Valider</button><button class="btn no" type="button" data-act="refuse" data-id="'+p.id+'">Refuser</button>')+'<button class="btn" type="button" data-act="relance" data-id="'+p.id+'">Demander une confirmation par SMS</button></div>';
+    if(S.refusing===p.id) h+='<form class="inline" id="refuse-form" data-id="'+p.id+'" style="margin-top:8px"><select id="ref-motif" aria-label="Motif du refus">'+REFUS.map(function(m){ return '<option>'+esc(m)+'</option>'; }).join('')+'</select><button class="btn no" type="submit">Confirmer le refus</button></form>';
+    var dp=lv.pct!=null? Math.round(lv.pct) : 50;
+    h+='<h3 class="s">Corriger</h3><form class="form" id="fix-form" data-id="'+p.id+'"><label>Niveau constaté <output id="fix-out">'+dp+' %</output><input type="range" id="fix-pct" min="0" max="100" step="5" value="'+dp+'"></label><label>Camions en même temps<input type="number" id="fix-places" min="1" max="10" value="'+places(p)+'"></label><label class="full">Téléphone du propriétaire<input type="tel" id="fix-ph" value="'+esc(ph)+'" placeholder="06 12 34 56 78"></label><button class="btn full" type="submit">Enregistrer</button></form>';
+  }
+  if(!terrain && p.kind==='pei'){
+    var s=lv.pei;
+    h+='<h3 class="s">Saisir un contrôle (mairie)</h3><form class="form" id="ctrl-form" data-id="'+p.id+'"><label>Débit sous 1 bar (m³/h)<input type="number" id="c-debit" min="0" max="400" value="'+(s.debit!=null?s.debit:'')+'"></label><label>Pression (bar)<input type="number" id="c-pres" min="0" max="16" step="0.1" value="'+(s.pression!=null?s.pression:'')+'"></label><label>État<select id="c-dispo"><option value="1"'+(s.dispo?' selected':'')+'>Disponible</option><option value="0"'+(!s.dispo?' selected':'')+'>Hors service</option></select></label><label>Motif<select id="c-motif"><option value="">–</option>'+MOTIFS.map(function(m){ return '<option'+(m===s.motif?' selected':'')+'>'+m+'</option>'; }).join('')+'</select></label><button class="btn primary full" type="submit">Enregistrer le contrôle du '+E.fmtLong(S.day)+'</button></form>';
+  }
+  // Note (office and field)
+  h+='<form class="inline" id="note-form" data-id="'+p.id+'" style="margin-top:12px"><input type="text" id="note-in" placeholder="Ajouter une note (ex. portail ouvert)" aria-label="Note sur ce point d\'eau"><button class="btn" type="submit">Ajouter</button></form>';
+  // Satellite (ponds)
+  if(p.passes && !terrain){
+    var lvs=null; p.passes.forEach(function(x){ if(x.ok&&x.day<=S.day) lvs=x; });
+    if(lvs){ var err=lvs.Vtrue>0? (lvs.V-lvs.Vtrue)/lvs.Vtrue*100 : 0;
+      h+='<h3 class="s">Satellite · passage du '+E.fmtLong(lvs.day)+'</h3><div class="rasters"><figure><canvas id="cv-ndwi" width="240" height="240"></canvas><figcaption>NDWI Sentinel-2 · contour jaune : eau détectée</figcaption></figure><figure><canvas id="cv-dem" width="240" height="240"></canvas><figcaption>Relief LiDAR HD · bleu : eau sous le niveau estimé</figcaption></figure></div>';
+      h+='<dl class="stats"><dt>Nuages</dt><dd>'+lvs.cloud+' %</dd><dt>Surface en eau</dt><dd>'+fmtNum(lvs.S/10000,2)+' ha</dd><dt>Volume estimé</dt><dd>'+fmtVol(lvs.V)+'</dd><dt>Vérité terrain simulée</dt><dd>'+fmtVol(lvs.Vtrue)+' · écart '+(err>=0?'+':'')+fmtNum(err,1)+' %</dd></dl>';
+    }
+    h+='<h3 class="s">Courbe du niveau</h3>'+seriesChart(p);
+  }
+  // History
+  var hist=[];
+  if(p.kind!=='pei'){
+    (S.events[p.id]||[]).forEach(function(e){ if(e.day<=S.day) hist.push([e.day, e.src==='decl'?'Déclarée ('+e.pct+' %)':e.src==='sms'?'Réponse SMS « '+(e.text||'')+' »':'Niveau corrigé par le SDIS', e.pct!=null?e.pct+' %':'']); });
+    var v=S.valid[p.id]; if(v && v.day<=S.day) hist.push([v.day, v.state==='validee'?'Validée par le SDIS':'Refusée : '+(v.motif||''), '']);
+  } else { (S.hupd[p.id]||[]).forEach(function(u){ if(u.day<=S.day) hist.push([u.day,(u.src==='import'?'Import CSV mairie':'Contrôle saisi')+(u.motif?' · '+u.motif:''), u.dispo?(u.debit!=null?u.debit+' m³/h':'dispo'):'HS']); }); hist.push([p.base.day,'Contrôle périodique',p.base.dispo?(p.base.debit!=null?p.base.debit+' m³/h':'dispo'):'HS']); }
+  var r=S.reports[p.id]; if(r && r.day<=S.day) hist.push([r.day,'Signalée '+r.type+' par le terrain','']);
+  (S.notes[p.id]||[]).forEach(function(n){ if(n.day<=S.day) hist.push([n.day,'Note ('+n.by+') : '+n.text,'']); });
+  hist.sort(function(a,b){ return b[0]-a[0]; });
+  if(hist.length) h+='<h3 class="s">Historique</h3><ul class="hist">'+hist.slice(0,12).map(function(x){ return '<li><time>'+(x[0]<0? E.fmtDate(x[0]).slice(3) : E.fmtShort(x[0]))+'</time><span>'+esc(x[1])+'</span><b class="num">'+esc(x[2])+'</b></li>'; }).join('')+'</ul>';
+  return h;
+}
+function drawRasters(r){
+  var lvs=null; r.passes.forEach(function(x){ if(x.ok&&x.day<=S.day) lvs=x; }); if(!lvs) return;
+  var cv=document.getElementById('cv-ndwi'), cd=document.getElementById('cv-dem'); if(!cv||!cd) return;
+  var res=E.rasters(r.dem,lvs), M=res.M, px=cv.width/M, g=cv.getContext('2d');
+  function mix(a,b,t){ return 'rgb('+Math.round(a[0]+(b[0]-a[0])*t)+','+Math.round(a[1]+(b[1]-a[1])*t)+','+Math.round(a[2]+(b[2]-a[2])*t)+')'; }
+  for(var j=0;j<M;j++) for(var i=0;i<M;i++){ var t=Math.max(-1,Math.min(1,res.ndwi[j*M+i]/0.6)); g.fillStyle= t<0? mix([236,232,220],[170,138,86],-t) : mix([236,232,220],[22,92,180],t); g.fillRect(i*px,j*px,px+0.5,px+0.5); }
+  g.strokeStyle='rgb(255,206,0)'; g.lineWidth=2; g.beginPath();
+  for(j=0;j<M;j++) for(i=0;i<M;i++){ if(!res.water[j*M+i]) continue; var x=i*px, y=j*px;
+    if(i===0||!res.water[j*M+i-1]){ g.moveTo(x,y); g.lineTo(x,y+px); } if(i===M-1||!res.water[j*M+i+1]){ g.moveTo(x+px,y); g.lineTo(x+px,y+px); }
+    if(j===0||!res.water[(j-1)*M+i]){ g.moveTo(x,y); g.lineTo(x+px,y); } if(j===M-1||!res.water[(j+1)*M+i]){ g.moveTo(x,y+px); g.lineTo(x+px,y+px); } }
+  g.stroke();
+  var dem=r.dem, N=dem.N, q=cd.width/N, h=cd.getContext('2d'), zmin=dem.basin[0], zmax=dem.rim+6, Lv=lvs.L;
+  for(j=0;j<N;j++) for(i=0;i<N;i++){ var z=dem.z[j*N+i], tt=Math.max(0,Math.min(1,(z-zmin)/(zmax-zmin))); h.fillStyle=mix([92,112,86],[226,218,190],tt); h.fillRect(i*q,j*q,q+0.5,q+0.5);
+    if(Lv!=null && z<Lv){ h.fillStyle='rgba(36,108,200,'+(0.4+0.5*Math.min(1,(Lv-z)/dem.depth)).toFixed(2)+')'; h.fillRect(i*q,j*q,q+0.5,q+0.5); } }
+}
+function renderSMS(){
+  var res=RES().filter(function(p){ return !isRefused(p); });
+  if(!S.thread || !BY[S.thread]) S.thread=(res.filter(function(p){ return p.kind==='farm'; })[0]||res[0]||{}).id;
+  var p=BY[S.thread]; if(!p) return '<div class="empty"><b>Aucune réserve</b></div>';
+  var opts=res.map(function(x){ return '<option value="'+x.id+'"'+(x.id===p.id?' selected':'')+'>'+esc(x.contact||x.owner)+' · '+esc(x.name)+'</option>'; }).join('');
+  var msgs=(S.threads[p.id]||[]).filter(function(m){ return m.day<=S.day; });
+  var mh=msgs.length? msgs.map(function(m){
+    if(m.dir==='note') return '<div class="m-note">'+esc(m.text)+'</div>';
+    var st=m.status? '<span class="st">'+esc(m.status)+'</span>' : '', lk=(m.manual && m.to)? '<a class="smslink" href="sms:'+esc(m.to)+'?&amp;body='+encodeURIComponent(m.text)+'">Ouvrir dans Messages</a>' : '';
+    return '<div class="m m-'+m.dir+(m.kind==='alert'?' m-alert':'')+'"><p>'+esc(m.text)+'</p><time>'+E.fmtShort(m.day)+' · '+esc(m.time)+'</time>'+st+lk+'</div>';
+  }).join('') : '<p class="m-empty">Aucun message à cette date.</p>';
+  var mode= API.sms ? (API.code ? '<p class="mode ok">Envoi réel par SMS'+(API.inbox?' · réponses reçues automatiquement':'')+'</p>' : '<form class="inline" id="code-form" style="margin:6px 0 12px"><input type="password" id="code-in" placeholder="Code d\'accès CODIS" aria-label="Code d\'accès CODIS" autocomplete="off"><button class="btn primary" type="submit">Valider</button></form>')
+    : '<p class="mode">Sans serveur SMS, les messages s\'ouvrent dans l\'app Messages. Les réponses se simulent ici.</p>';
+  return '<h2 class="t">SMS propriétaires</h2>'+mode+'<div class="field"><label for="thread-sel">Conversation</label><select id="thread-sel">'+opts+'</select></div>'+
+    '<div class="phone"><div class="phone-top"><span class="ph-name">SAOUL\'EAU</span><span class="ph-to">avec '+esc(p.contact||p.owner)+' · '+esc(fmtPhone(phoneOf(p)))+(S.optout[p.id]?' · STOP':'')+'</span></div><div class="msgs" id="msgs">'+mh+'</div>'+
+    '<p class="sim-note">Simuler la réponse du propriétaire :</p><div class="quick">'+['1','2','3','MODIF','STOP','Bonjour'].map(function(q){ return '<button type="button" class="chip" data-act="reply" data-text="'+q+'">'+q+'</button>'; }).join('')+'</div></div>'+
+    '<div class="acts"><button class="btn" type="button" data-act="relance" data-id="'+p.id+'">Envoyer « 1, 2, 3 »</button><button class="btn ghost" type="button" data-act="select" data-id="'+p.id+'">Voir la fiche</button></div>';
+}
+function fireCard(o){
+  var p=o.p, lv=o.lv, pot=p.cat==='potable';
+  return '<li><button type="button" class="fcard'+(pot?' pot':'')+(isValidated(p)?'':' decl')+'" data-act="select" data-id="'+p.id+'">'+symbol(p,lv)+
+    '<span class="fc-m"><b>'+esc(p.name)+'</b><small>'+(pot? '<span class="potag">eau potable</span> · '+(lv.pei&&lv.pei.debit!=null? lv.pei.debit+' m³/h' : 'réseau') : (lv.pct!=null? Math.round(lv.pct)+' % · ':'')+esc(levelLine(lv)))+'</small>'+
+    '<span class="fc-e">'+p.engins.map(function(e){ return '<span class="eng">'+ENG_LBL[e]+'</span>'; }).join('')+places(p)+' camion'+(places(p)>1?'s':'')+' en même temps</span></span>'+
+    '<span class="fc-d"><b>'+fmtDist(o.d)+'</b><small>≈ '+o.min+' min</small></span></button></li>';
+}
+function renderFeux(){
+  var f=activeFire(), open=S.fires.filter(function(x){ return x.open; });
+  if(S.fireMode) return '<div class="firecard"><h2 class="t">Où est le feu ?</h2><p>Touchez la carte à l\'endroit du feu, utilisez votre position, ou choisissez une commune.</p></div><div class="acts"><button class="btn big" type="button" data-act="fire-gps">Utiliser ma position</button><button class="btn big ghost" type="button" data-act="fire-cancel">Annuler</button></div><form class="inline" id="fire-com" style="margin-top:12px"><input type="text" id="fire-com-in" list="dl-com" placeholder="Commune" aria-label="Commune du feu"><datalist id="dl-com">'+COMMUNES.map(function(c){ return '<option value="'+esc(c.nom)+'">'; }).join('')+'</datalist><button class="btn primary" type="submit">Placer le feu</button></form><div class="acts"><button class="btn" type="button" data-act="fire-demo">Scénario démo : feu près de '+esc(DATA.demoFire.nom)+'</button></div>';
+  if(!f){
+    return '<div class="acts" style="margin-top:0"><button class="btn danger big" type="button" data-act="fire-start" style="width:100%;padding:22px;font-size:22px">Feu en cours</button></div>'+
+      (open.length? '<h3 class="s">Feux ouverts</h3><ul class="rlist">'+open.map(function(x){ return '<li><button type="button" class="row" data-act="fire-open" data-id="'+x.id+'"><span class="dot"></span><span class="rname"><span>Feu près de '+esc(x.nom)+'</span><small>ouvert le '+E.fmtLong(x.day)+' à '+esc(x.time)+'</small></span><span class="rvol">Ouvrir</span></button></li>'; }).join('')+'</ul>' : '<p class="muted" style="margin-top:12px">Aucun feu ouvert. Le bouton rouge enregistre un feu et prévient les propriétaires à moins de 5 km.</p>');
+  }
+  var L_=fireList(f), sent=(f.alerted||[]).filter(function(a){ return a.res==='api'||a.res==='manual'; }).length;
+  var h='<div class="firecard"><h2 class="t">Feu près de '+esc(f.nom)+'</h2><p>Ouvert le '+E.fmtLong(f.day)+' à '+esc(f.time)+' · SMS « ne vous déplacez pas » : '+sent+'/'+(f.alerted||[]).length+' propriétaire(s) à moins de 5 km</p></div>';
+  h+='<div class="fctrl"><div class="inline"><span class="l">Rayon</span>'+[2,5,10].map(function(r){ return '<button type="button" class="chip" data-act="fr" data-r="'+r+'" aria-pressed="'+(S.fireR===r)+'">'+r+' km</button>'; }).join('')+'</div><div class="inline"><span class="l">Engin</span>'+[['tous','Tous'],['CCF','CCF'],['CCGC','Grande capacité']].map(function(e){ return '<button type="button" class="chip" data-act="fe" data-e="'+e[0]+'" aria-pressed="'+(S.fireEng===e[0])+'">'+e[1]+'</button>'; }).join('')+'</div></div>';
+  h+='<ul class="firelist">'+(L_.shown.length? L_.shown.map(fireCard).join('') : '<li class="muted">Aucune réserve pleine ou basse dans ce rayon. Élargissez le rayon.</li>')+'</ul>';
+  if(L_.hidden.length) h+='<div class="acts"><button class="btn ghost" type="button" data-act="fire-all">'+(S.fireAll?'Masquer':'Voir tout')+' : '+L_.hidden.length+' à sec, inconnue(s) ou hors service</button></div>'+(S.fireAll? '<ul class="firelist">'+L_.hidden.map(fireCard).join('')+'</ul>' : '');
+  h+='<div class="acts"><button class="btn" type="button" data-act="fire-back">Autre feu</button><button class="btn ghost" type="button" data-act="fire-close" data-id="'+f.id+'">Clôturer ce feu</button></div>';
+  return h;
+}
+function renderPanel(){
+  if(S.view==='declarer') return;
+  renderTabs();
+  var t=S.tab;
+  pbody.innerHTML= t==='dash'? renderDash() : t==='liste'? renderListe() : t==='bornes'? renderBornes() : t==='fiche'? renderFiche() : t==='sms'? renderSMS() : renderFeux();
+  if(t==='fiche' && S.sel && BY[S.sel] && BY[S.sel].passes && S.view!=='terrain') drawRasters(BY[S.sel]);
+  if(t==='sms'){ var m=document.getElementById('msgs'); if(m) m.scrollTop=m.scrollHeight; }
+}
+function renderHeader(){
+  document.getElementById('day').value=S.day; document.getElementById('day-out').textContent=E.fmtDay(S.day);
+  document.querySelectorAll('.views button').forEach(function(b){ b.setAttribute('aria-pressed',String(b.getAttribute('data-view')===S.view)); });
+  document.querySelectorAll('.wf button').forEach(function(b){ b.setAttribute('aria-pressed',String(b.getAttribute('data-wf')===S.wf)); });
+  document.getElementById('map-hint').hidden=!S.fireMode; mapEl.classList.toggle('firemode',S.fireMode);
+  document.getElementById('fire-demo').textContent='Scénario démo : feu près de '+DATA.demoFire.nom;
+}
+function refreshAll(){ renderHeader(); refreshMap(); renderPanel(); }
+
+// ===== Views =====
+var appEl=document.getElementById('app'), declEl=document.getElementById('decl');
+function applyView(){
+  document.body.classList.toggle('terrain',S.view==='terrain');
+  appEl.hidden=S.view==='declarer'; declEl.hidden=S.view!=='declarer';
+  try{ history.replaceState(null,'','#'+DATA.code+'-'+S.view); }catch(e){}
+  if(S.view==='declarer'){ renderDecl(); return; }
+  if(S.view==='terrain' && ['feux','fiche'].indexOf(S.tab)<0) S.tab='feux';
+  if(S.view==='bureau' && ['feux'].indexOf(S.tab)>=0) S.tab='dash';
+  syncDecls(); refreshAll(); setTimeout(function(){ map.invalidateSize(); },60);
+}
+window.__saouleauView=function(v){ if(['bureau','terrain','declarer'].indexOf(v)>=0){ S.view=v; applyView(); } };
+document.querySelector('.views').addEventListener('click',function(e){ var b=e.target.closest('button[data-view]'); if(!b) return; S.view=b.getAttribute('data-view'); applyView(); });
+document.querySelector('.wf').addEventListener('click',function(e){ var b=e.target.closest('button[data-wf]'); if(!b) return; S.wf=b.getAttribute('data-wf'); save(); renderHeader(); refreshMap(); });
+var sel=document.getElementById('sdis-sel');
+sel.innerHTML=LIST.map(function(x){ return '<option value="'+esc(x.code)+'">'+esc(x.code+' · '+x.nom)+'</option>'; }).join(''); sel.value=DATA.code;
+sel.addEventListener('change',function(){ try{ localStorage.setItem('saouleau-sdis',sel.value); }catch(e){} location.hash=sel.value+'-'+S.view; location.reload(); });
+document.title="SAOUL'EAU · SDIS "+DATA.code;
+
+// ===== Panel events =====
+document.getElementById('tabs').addEventListener('click',function(e){ var b=e.target.closest('button[data-tab]'); if(!b) return; S.tab=b.getAttribute('data-tab'); renderPanel(); });
+pbody.addEventListener('click',function(e){
+  var b=e.target.closest('[data-act]'); if(!b) return;
+  var act=b.getAttribute('data-act'), id=b.getAttribute('data-id'), p=BY[id];
+  if(act==='select') select(id,false);
+  else if(act==='close'){ S.sel=null; drawSel(); S.tab=S.view==='terrain'?'feux':'liste'; renderPanel(); }
+  else if(act==='fly') flyTo(p);
+  else if(act==='tile'){ var t=b.getAttribute('data-t'); if(t==='dep'){ if(!map.hasLayer(gDep)) map.addLayer(gDep); S.depOn=true; drawDep(); S.wf='all'; renderHeader(); map.fitBounds(dept.getBounds()); toast('Zones bleu clair : seule de l\'eau potable à moins de 2 km'); } else { S.listFilter=t; S.tab='liste'; renderPanel(); } }
+  else if(act==='lf'){ S.listFilter=b.getAttribute('data-f'); renderPanel(); }
+  else if(act==='validate') validate(id);
+  else if(act==='refuse'){ S.refusing=id; renderPanel(); }
+  else if(act==='refuse-cancel'){ S.refusing=null; renderPanel(); }
+  else if(act==='treated'){ var lv=levelOf(p); S.treated[id]={day:S.day, st:lv.st, rep:lv.report?lv.report.day:null}; save(); refreshAll(); toast('Alerte marquée comme traitée'); }
+  else if(act==='relance'){ var txt=txtRelance(p), r=sendSMS(id,txt,'relance'); if(r==='manual') openSms(phoneOf(p),txt); save(); renderPanel(); smsToast(r,p,'« 1, 2, 3 »'); }
+  else if(act==='campaign'){ var cnt={api:0,manual:0,nophone:0,nocode:0,optout:0,limit:0}; RES().forEach(function(x){ if(!isRefused(x)) cnt[sendSMS(x.id,txtRelance(x),'relance')]++; }); save(); renderPanel();
+    toast('Campagne : '+(cnt.api+cnt.manual)+' SMS'+(cnt.manual?' (à envoyer depuis le téléphone)':'')+' · '+cnt.nophone+' sans numéro · '+cnt.optout+' STOP · '+cnt.limit+' déjà contacté(s) aujourd\'hui'); }
+  else if(act==='export') exportReserves(b.getAttribute('data-f'));
+  else if(act==='reply'){ var t=processReply(S.thread,b.getAttribute('data-text'),S.day,nowTime(),false); save(); refreshAll(); toast(t.kind==='level'? 'Niveau lu : '+t.label+' · carte mise à jour' : t.kind==='stop'? 'Désinscrit (sauf alerte feu)' : t.kind==='modif'? 'Lien de modification envoyé' : 'Message d\'aide envoyé'); }
+  else if(act==='report') report(id,b.getAttribute('data-t'));
+  else if(act==='tpl'){ var x=PEI.filter(function(h){ return h.ci===S.commune; })[0]||PEI[0]; download('modele-bornes-mairie.csv',[csvLine(CSV_HEAD),csvLine([x.ref,x.type,'72','3,5','disponible','10/08/2026','','','']),csvLine(['NOUVELLE-001','PI','76','3,2','disponible','10/08/2026','Nouvelle borne',String(x.lat).replace('.',','),String(x.lon).replace('.',',')])].join('\n')); }
+  else if(act==='exp-commune'){ var lines=[csvLine(CSV_HEAD)]; PEI.filter(function(h){ return h.ci===S.commune; }).forEach(function(h){ var s=peiState(h); lines.push(csvLine([h.ref,h.type,s.debit,s.pression!=null?String(s.pression).replace('.',','):'',s.dispo?'disponible':'indisponible',E.fmtDate(s.day),s.motif,String(h.lat).replace('.',','),String(h.lon).replace('.',',')])); }); download('bornes-'+E.norm(COMMUNES[S.commune].nom).replace(/[^a-z0-9]+/g,'-')+'.csv',lines.join('\n')); }
+  else if(act==='fit-commune'){ var hs=PEI.filter(function(h){ return h.ci===S.commune; }); if(hs.length) map.flyToBounds(L.latLngBounds(hs.map(function(h){ return [h.lat,h.lon]; })).pad(0.3),{maxZoom:16,duration:0.8}); }
+  else if(act==='fire-start'){ S.fireMode=true; renderHeader(); renderPanel(); }
+  else if(act==='fire-cancel'){ S.fireMode=false; renderHeader(); renderPanel(); }
+  else if(act==='fire-demo'){ placeFire(DATA.demoFire.lat,DATA.demoFire.lon); }
+  else if(act==='fire-gps'){ locate(function(pos){ placeFire(pos.lat,pos.lon); }); }
+  else if(act==='fire-open'){ S.activeFire=id; save(); refreshAll(); var ff=activeFire(); if(ff) map.flyTo([ff.lat,ff.lon],12); }
+  else if(act==='fire-back'){ S.activeFire=null; save(); refreshAll(); }
+  else if(act==='fire-close'){ S.fires.forEach(function(x){ if(x.id===id){ x.open=false; x.closed=S.day; } }); S.activeFire=null; save(); refreshAll(); toast('Feu clôturé'); }
+  else if(act==='fr'){ S.fireR=+b.getAttribute('data-r'); refreshAll(); }
+  else if(act==='fe'){ S.fireEng=b.getAttribute('data-e'); refreshAll(); }
+  else if(act==='fire-all'){ S.fireAll=!S.fireAll; renderPanel(); }
+});
+pbody.addEventListener('input',function(e){ if(e.target.id==='fix-pct'){ var o=document.getElementById('fix-out'); if(o) o.textContent=e.target.value+' %'; } });
+pbody.addEventListener('change',function(e){
+  var id=e.target.id;
+  if(id==='thread-sel'){ S.thread=e.target.value; renderPanel(); }
+  else if(id==='com-sel'){ S.commune=parseInt(e.target.value,10); save(); renderPanel(); }
+  else if(id==='csv-in'){ var file=e.target.files&&e.target.files[0]; if(!file) return; var rd=new FileReader(); rd.onload=function(){ var rep=importCSV(String(rd.result||''),file.name); save(); refreshAll(); toast('Import : '+rep.updated+' mise(s) à jour, '+rep.added+' nouvelle(s)'+(rep.errors.length?', '+rep.errors.length+' erreur(s)':'')); }; rd.onerror=function(){ toast('Le fichier ne peut pas être lu. Enregistrez-le en CSV (UTF-8) et réessayez.'); }; rd.readAsText(file,'utf-8'); }
+});
+pbody.addEventListener('submit',function(e){
+  e.preventDefault(); var f=e.target, id=f.getAttribute('data-id'), p=BY[id];
+  if(f.id==='refuse-form') refuse(id,document.getElementById('ref-motif').value);
+  else if(f.id==='fix-form'){
+    var v=parseInt(document.getElementById('fix-pct').value,10), pl=parseInt(document.getElementById('fix-places').value,10), raw=document.getElementById('fix-ph').value, pn=normPhone(raw);
+    if(raw.trim() && !pn){ toast('Numéro invalide : écrivez 06 12 34 56 78 ou +33 6 12 34 56 78'); return; }
+    var old=levelOf(p); if(old.pct==null || Math.round(old.pct)!==v) (S.events[id]=S.events[id]||[]).push({day:S.day, time:nowTime(), pct:v, src:'sdis'});
+    if(pl>=1) S.places[id]=pl; if(pn) S.phones[id]=pn; else if(!raw.trim()) delete S.phones[id];
+    save(); refreshAll(); toast('Fiche enregistrée');
+  }
+  else if(f.id==='ctrl-form'){
+    var dv=document.getElementById('c-debit').value, pv=document.getElementById('c-pres').value, dispo=document.getElementById('c-dispo').value==='1', mot=document.getElementById('c-motif').value;
+    (S.hupd[id]=S.hupd[id]||[]).push({day:S.day, time:nowTime(), debit:dv===''?null:Math.round(+dv), pression:pv===''?null:Math.round(+pv*10)/10, dispo:dispo, motif:dispo?'':(mot||'Non précisé'), src:'mairie'});
+    depCache=null; save(); refreshAll(); toast('Contrôle enregistré pour '+p.ref);
+  }
+  else if(f.id==='note-form'){ var tx=document.getElementById('note-in').value.trim(); if(!tx) return; addNote(id,tx,S.view==='terrain'?'terrain':'bureau'); renderPanel(); toast('Note ajoutée'); }
+  else if(f.id==='code-form'){ var cv=document.getElementById('code-in').value.trim(); if(!cv) return; API.code=cv; try{ localStorage.setItem('saouleau-code',cv); }catch(er){} startInbox(); syncDecls(); renderPanel(); toast('Code enregistré'); }
+  else if(f.id==='invite-form'){
+    var ip=normPhone(document.getElementById('inv-ph').value); if(!ip){ toast('Numéro invalide : écrivez 06 12 34 56 78'); return; }
+    var txt=txtInvite(), msg={to:ip, day:S.day, time:nowTime(), text:txt}; S.invites.push(msg);
+    if(API.sms && API.code){ apiSend(ip,txt,msg); toast('Lien de déclaration envoyé par SMS'); } else { openSms(ip,txt); toast('Messages s\'ouvre avec le lien prêt à envoyer'); }
+    save();
+  }
+  else if(f.id==='fire-com'){ var nm=E.norm(document.getElementById('fire-com-in').value), c=COMMUNES.filter(function(x){ return E.norm(x.nom)===nm; })[0]||COMMUNES.filter(function(x){ return E.norm(x.nom).indexOf(nm)===0; })[0]; if(!c){ toast('Commune introuvable dans ce département'); return; } placeFire(c.lat,c.lon); }
+});
+
+// ===== Search =====
+var qIn=document.getElementById('q'), qRes=document.getElementById('q-res'), qItems=[], qOn=0;
+function searchItems(q){
+  var nq=E.norm(q), n=nq.replace(/\s+/g,''), out=[]; if(nq.length<2) return out;
+  PEI.forEach(function(h){ if(out.length<6 && E.norm(h.ref).replace(/\s+/g,'').indexOf(n)>=0) out.push({label:h.ref, sub:PEI_LBL[h.type]+' · '+h.commune, go:function(){ select(h.id,false); }}); });
+  RES().forEach(function(r){ if(!isRefused(r) && (E.norm(r.name).indexOf(nq)>=0 || E.norm(r.commune).indexOf(nq)>=0)) out.push({label:r.name, sub:r.commune, go:function(){ select(r.id,false); }}); });
+  COMMUNES.filter(function(c){ return E.norm(c.nom).indexOf(nq)>=0; }).slice(0,5).forEach(function(c){ out.push({label:c.nom, sub:'Commune', go:function(){ S.commune=c.i; if(S.view==='bureau'){ S.tab='bornes'; renderPanel(); } map.flyTo([c.lat,c.lon],14,{duration:0.8}); }}); });
+  return out.slice(0,10);
+}
+function renderSearch(){
+  if(!qItems.length){ qRes.innerHTML= E.norm(qIn.value).length>=2? '<div class="q-empty">Aucun résultat</div>' : ''; qRes.hidden=E.norm(qIn.value).length<2; return; }
+  qRes.innerHTML=qItems.map(function(it,i){ return '<button type="button" role="option" data-i="'+i+'"'+(i===qOn?' class="on" aria-selected="true"':'')+'><span>'+esc(it.label)+'</span><small>'+esc(it.sub)+'</small></button>'; }).join(''); qRes.hidden=false;
+}
+function pick(i){ var it=qItems[i]; if(!it) return; qRes.hidden=true; qIn.value=it.label; qIn.blur(); it.go(); }
+qIn.addEventListener('input',function(){ qItems=searchItems(qIn.value); qOn=0; renderSearch(); });
+qIn.addEventListener('keydown',function(e){ if(e.key==='ArrowDown'){ e.preventDefault(); qOn=Math.min(qOn+1,qItems.length-1); renderSearch(); } else if(e.key==='ArrowUp'){ e.preventDefault(); qOn=Math.max(qOn-1,0); renderSearch(); } else if(e.key==='Enter'){ e.preventDefault(); pick(qOn); } else if(e.key==='Escape'){ qRes.hidden=true; } });
+qRes.addEventListener('mousedown',function(e){ var b=e.target.closest('button[data-i]'); if(b){ e.preventDefault(); pick(+b.getAttribute('data-i')); } });
+qIn.addEventListener('blur',function(){ setTimeout(function(){ qRes.hidden=true; },150); });
+
+// ===== Header events =====
+document.getElementById('day').addEventListener('input',function(e){ S.day=parseInt(e.target.value,10); refreshAll(); });
+document.getElementById('day').addEventListener('change',save);
+document.getElementById('fire-cancel').addEventListener('click',function(){ S.fireMode=false; renderHeader(); renderPanel(); });
+document.getElementById('fire-demo').addEventListener('click',function(){ placeFire(DATA.demoFire.lat,DATA.demoFire.lon); });
+function locate(cb){
+  if(!navigator.geolocation){ toast('La géolocalisation n\'est pas disponible dans ce navigateur.'); return; }
+  navigator.geolocation.getCurrentPosition(function(pos){ cb({lat:pos.coords.latitude, lon:pos.coords.longitude}); },function(){ toast('Position refusée ou introuvable. Autorisez la localisation dans le navigateur.'); },{enableHighAccuracy:true, timeout:10000});
+}
+document.getElementById('btn-locate').addEventListener('click',function(){
+  locate(function(p){ gMe.clearLayers(); gMe.addLayer(L.marker([p.lat,p.lon],{icon:L.divIcon({className:'pin-wrap', html:'<div class="me"></div>', iconSize:[18,18], iconAnchor:[9,9]}), interactive:false})); map.flyTo([p.lat,p.lon],15); });
+});
+var resetArmed=null;
+document.getElementById('btn-reset').addEventListener('click',function(e){
+  var b=e.currentTarget;
+  if(!resetArmed){ b.textContent='Confirmer la remise à zéro'; resetArmed=setTimeout(function(){ resetArmed=null; b.textContent='Réinitialiser'; },4000); return; }
+  clearTimeout(resetArmed); resetArmed=null; b.textContent='Réinitialiser';
+  PEI.splice(BASE_PEI).forEach(function(h){ delete BY[h.id]; if(REF[h.ref]===h) delete REF[h.ref]; var k=ALL.indexOf(h); if(k>=0) ALL.splice(k,1); });
+  seed(); S.day=72; S.sel=null; S.fireMode=false; S.thread=null; S.depOn=false; if(map.hasLayer(gDep)) map.removeLayer(gDep); depCache=null;
+  RES().forEach(function(p){ if(p.kind==='decl'){ S.events[p.id]=[]; S.threads[p.id]=[]; } }); localDecls().forEach(makeDecl);
+  map.fitBounds([[DATA.zone[0],DATA.zone[1]],[DATA.zone[2],DATA.zone[3]]]); save(); refreshAll(); toast('Démo réinitialisée');
+});
+
+// ===== Farmer flow: A1 home, A2 where, A3 access photo, A4 the reserve, A5 confirmation =====
+var D={step:1}, dmap=null, dmarker=null;
+function newDecl(){ D={step:1, lat:null, lon:null, photo:null, desc:'', type:null, cap:200, unknown:false, fill:null, access:null, consigne:'', name:'', phone:'', consent:false}; }
+newDecl();
+function stepsBar(){ return '<div class="steps" aria-hidden="true">'+[1,2,3,4,5].map(function(i){ return '<i class="'+(i<=D.step?'on':'')+'"></i>'; }).join('')+'</div>'; }
+function choice(group,val,label,on,icon){ return '<button type="button" class="choice" data-dc="'+group+'" data-v="'+val+'" aria-pressed="'+(!!on)+'">'+(icon||'')+'<span>'+label+'</span></button>'; }
+function renderDecl(){
+  var h='<div class="dwrap"><div class="dhead"><span class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c3.6 4.6 6.5 8.3 6.5 11.7a6.5 6.5 0 0 1-13 0C5.5 10.8 8.4 7.1 12 2.5z"/></svg>SAOUL\'EAU</span><span class="who">Pompiers · SDIS '+esc(DATA.code)+' '+esc(DATA.nom)+'</span></div>'+stepsBar()+'<div class="dcard">';
+  if(D.step===1){
+    h+='<h1>Votre eau peut sauver des hectares</h1><p>Vous avez une mare, un étang, une citerne ou une bâche ? Déclarez-la en 2 minutes, sans compte ni application.</p><div class="promise">Les pompiers n\'utiliseront votre eau qu\'en cas d\'incendie. Vous ne vous déplacez jamais.</div><button class="btn primary big" type="button" data-d="next">Déclarer ma réserve</button>';
+  } else if(D.step===2){
+    h+='<h2>Où est-elle ?</h2><p>Déplacez le repère sur votre réserve. Si elle est déjà dessinée sur la carte, touchez-la.</p><div id="dmap"></div><div class="dnav"><button class="btn big" type="button" data-d="gps">Je suis à côté</button><button class="btn primary big" type="button" data-d="next"'+(D.lat==null?' disabled':'')+'>Suivant</button></div>';
+  } else if(D.step===3){
+    h+='<h2>Photo de l\'accès</h2><p>Prenez en photo l\'endroit où un camion peut s\'approcher.</p>'+(D.photo? '<img class="dphoto" src="'+D.photo+'" alt="Photo de l\'accès">' : '')+'<label class="btn big'+(D.photo?'':' primary')+'">'+(D.photo?'Reprendre la photo':'Prendre la photo')+'<input type="file" id="d-photo" accept="image/*" capture="environment" class="sr"></label>'+
+      '<div class="dfield"><span class="dlabel">Description de l\'accès</span><textarea id="d-desc" rows="3" placeholder="Ex. chemin en terre, portail, environ 3 m de large">'+esc(D.desc)+'</textarea><div class="quick" style="padding:0;background:none">'+['chemin en terre','chemin empierré','portail','environ 3 m de large','environ 4 m de large','terrain plat'].map(function(t){ return '<button type="button" class="chip" data-d="desc" data-t="'+t+'">'+t+'</button>'; }).join('')+'</div></div>'+
+      '<div class="dnav"><button class="btn big" type="button" data-d="back">Retour</button><button class="btn primary big" type="button" data-d="next">Suivant</button></div>';
+  } else if(D.step===4){
+    var sq='<span class="ic ic-square"></span>', rd='<span class="ic ic-round"></span>';
+    h+='<h2>Votre réserve</h2><div class="dfield"><span class="dlabel">Type</span><div class="choices">'+choice('type','mare','Mare',D.type==='mare',rd)+choice('type','etang','Étang',D.type==='etang',rd)+choice('type','citerne','Citerne',D.type==='citerne',sq)+choice('type','bache','Bâche',D.type==='bache',sq)+choice('type','autre','Autre',D.type==='autre',sq)+'</div></div>';
+    var lvp={st:E.status(FILL[D.fill]||100), pct:FILL[D.fill]||100};
+    h+='<div class="dfield"><span class="dlabel">Quantité quand elle est pleine</span><div class="qty">'+vgauge(lvp,null)+'<b id="d-qv">'+(D.unknown? '≈ ':'')+fmtVol(D.cap)+'</b></div><input type="range" id="d-cap" min="0" max="100" step="1" value="'+capToSlider(D.cap)+'" aria-label="Volume en mètres cubes"><span class="muted">Je ne sais pas :</span><div class="choices">'+choice('ref','50','Piscine ≈ 50 m³',D.unknown&&D.cap===50)+choice('ref','200','Petite mare ≈ 200 m³',D.unknown&&D.cap===200)+choice('ref','1000','Grande mare ≈ 1 000 m³',D.unknown&&D.cap===1000)+choice('ref','5000','Étang ≈ 5 000 m³',D.unknown&&D.cap===5000)+'</div></div>';
+    h+='<div class="dfield"><span class="dlabel">Remplie en ce moment</span><div class="choices">'+choice('fill','pleine','Pleine',D.fill==='pleine')+choice('fill','moitie','À moitié',D.fill==='moitie')+choice('fill','vide','Presque vide',D.fill==='vide')+'</div></div>';
+    h+='<div class="dfield"><span class="dlabel">Accès</span><div class="choices">'+choice('access','libre','Libre',D.access==='libre')+choice('access','portail','Portail fermé (code ou clé)',D.access==='portail')+choice('access','appel','Il faut m\'appeler',D.access==='appel')+'</div>'+(D.access==='portail'? '<input type="text" id="d-cons" value="'+esc(D.consigne)+'" placeholder="Code ou endroit de la clé" aria-label="Code ou endroit de la clé">' : '')+'</div>';
+    h+='<div class="dfield"><span class="dlabel">Vos coordonnées</span><input type="text" id="d-name" value="'+esc(D.name)+'" placeholder="Nom" autocomplete="name" aria-label="Nom"><input type="tel" id="d-phone" value="'+esc(D.phone)+'" placeholder="Téléphone (06 12 34 56 78)" autocomplete="tel" aria-label="Téléphone"></div>';
+    h+='<label class="consent"><input type="checkbox" id="d-consent"'+(D.consent?' checked':'')+'><span>J\'accepte que le SDIS me contacte et utilise ma réserve en cas d\'incendie.</span></label>';
+    h+='<div class="dnav"><button class="btn big" type="button" data-d="back">Retour</button><button class="btn primary big" type="button" data-d="send">Envoyer</button></div>';
+  } else {
+    var lv5={st:E.status(FILL[D.fill]), pct:FILL[D.fill]};
+    h+='<h2>Merci !</h2><p>Votre réserve est déclarée. Le SDIS va la vérifier.</p><div class="gauge">'+'<span class="vg big decl st-'+lv5.st+'"><i style="height:'+lv5.pct+'%"></i></span><div class="gt"><span class="gv">'+fmtVol(D.cap*lv5.pct/100)+'</span><span class="gp">'+lv5.pct+' % · '+esc(DTYPE[D.type])+'</span><span class="pill dash">Déclarée</span><span class="gs">Vous recevrez seulement des SMS : répondez 1, 2 ou 3 pour donner le niveau.</span></div></div>'+
+      '<div class="dnav"><button class="btn big" type="button" data-d="edit">Modifier</button><button class="btn primary big" type="button" data-d="another">Déclarer une autre réserve</button></div>';
+  }
+  h+='</div><p class="dfoot">Vos données servent uniquement aux pompiers. Répondez STOP à un SMS pour ne plus en recevoir. · <a href="#'+esc(DATA.code)+'-bureau">Espace SDIS (démo)</a></p></div>';
+  declEl.innerHTML=h;
+  if(D.step===2) initDmap();
+}
+function capToSlider(v){ return Math.round(Math.log(Math.max(10,v)/10)/Math.log(1000)*100); }
+function sliderToCap(s){ var v=10*Math.pow(1000,s/100); return v<100? Math.round(v/5)*5 : v<1000? Math.round(v/10)*10 : Math.round(v/100)*100; }
+function initDmap(){
+  var el=document.getElementById('dmap'); if(!el) return;
+  if(dmap){ try{ dmap.remove(); }catch(er){} dmap=null; dmarker=null; }
+  dmap=L.map(el,{zoomControl:true});
+  L.tileLayer(GPF+'&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&FORMAT=image/jpeg',{maxNativeZoom:19, maxZoom:20, attribution:'Images aériennes '+ATT}).addTo(dmap);
+  var c= D.lat!=null? [D.lat,D.lon] : [(DATA.zone[0]+DATA.zone[2])/2,(DATA.zone[1]+DATA.zone[3])/2];
+  dmap.setView(c, D.lat!=null? 17 : 11);
+  RES().forEach(function(p){ if(p.poly) L.polygon(p.poly,{color:'#ffffff', weight:2, fillOpacity:0.15}).addTo(dmap).on('click',function(){ setDeclPos(p.lat,p.lon); dmap.setView([p.lat,p.lon],17); toast('Plan d\'eau sélectionné'); }); });
+  if(D.lat!=null) setDeclPos(D.lat,D.lon);
+  dmap.on('click',function(e){ setDeclPos(e.latlng.lat,e.latlng.lng); });
+  setTimeout(function(){ dmap.invalidateSize(); },60);
+}
+function setDeclPos(lat,lon){
+  D.lat=lat; D.lon=lon;
+  if(!dmarker || !dmap.hasLayer(dmarker)){ dmarker=L.marker([lat,lon],{draggable:true, icon:L.divIcon({className:'pin-wrap', html:'<div class="sel-ring" style="animation:none;background:rgba(0,194,255,.25)"></div>', iconSize:[52,52], iconAnchor:[26,26]})}).addTo(dmap); dmarker.on('dragend',function(){ var ll=dmarker.getLatLng(); D.lat=ll.lat; D.lon=ll.lng; }); }
+  else dmarker.setLatLng([lat,lon]);
+  var nb=declEl.querySelector('[data-d="next"]'); if(nb) nb.disabled=false;
+}
+function readDeclForm(){
+  var g=function(id){ var el=document.getElementById(id); return el? el.value : null; };
+  if(g('d-desc')!=null) D.desc=g('d-desc');
+  if(g('d-cons')!=null) D.consigne=g('d-cons');
+  if(g('d-name')!=null) D.name=g('d-name').trim();
+  if(g('d-phone')!=null) D.phone=g('d-phone').trim();
+  var cb=document.getElementById('d-consent'); if(cb) D.consent=cb.checked;
+}
+function submitDecl(){
+  readDeclForm();
+  var ph=normPhone(D.phone);
+  if(!D.type){ toast('Choisissez le type de réserve'); return; }
+  if(!D.fill){ toast('Dites si elle est pleine, à moitié ou presque vide'); return; }
+  if(!D.access){ toast('Indiquez comment on accède à la réserve'); return; }
+  if(!D.name){ toast('Indiquez votre nom'); return; }
+  if(!ph){ toast('Numéro invalide : écrivez 06 12 34 56 78'); return; }
+  if(!D.consent){ toast('Cochez la case d\'accord pour que les pompiers puissent vous contacter'); return; }
+  var d={id:D.id||('D'+Date.now().toString(36)), sdis:DATA.code, lat:D.lat, lon:D.lon, type:D.type, cap:D.cap, fill:D.fill, access:D.access, consigne:D.consigne, desc:D.desc, name:D.name, phone:ph, consent:true, consentAt:new Date().toISOString(), photo:D.photo, day:S.day, time:nowTime(), at:Date.now()};
+  D.id=d.id; saveLocalDecl(d);
+  if(API.ok) fetch('api/declarations',{method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(d)}).catch(function(){});
+  makeDecl(d); save(); D.step=5; renderDecl(); window.scrollTo(0,0);
+}
+declEl.addEventListener('click',function(e){
+  var b=e.target.closest('[data-d],[data-dc]'); if(!b) return;
+  if(b.hasAttribute('data-dc')){ readDeclForm(); var g=b.getAttribute('data-dc'), v=b.getAttribute('data-v');
+    if(g==='ref'){ D.cap=+v; D.unknown=true; } else D[g]=v; renderDecl(); return; }
+  var a=b.getAttribute('data-d');
+  if(a==='next'){ readDeclForm(); if(D.step===2 && D.lat==null){ toast('Placez le repère sur votre réserve'); return; } D.step++; renderDecl(); window.scrollTo(0,0); }
+  else if(a==='back'){ readDeclForm(); D.step--; renderDecl(); }
+  else if(a==='gps'){ locate(function(p){ setDeclPos(p.lat,p.lon); dmap.setView([p.lat,p.lon],17); }); }
+  else if(a==='desc'){ var ta=document.getElementById('d-desc'); var t=b.getAttribute('data-t'); ta.value=(ta.value.trim()? ta.value.trim().replace(/[,.]$/,'')+', ' : '')+t; D.desc=ta.value; }
+  else if(a==='send') submitDecl();
+  else if(a==='edit'){ D.step=2; renderDecl(); }
+  else if(a==='another'){ newDecl(); D.step=2; renderDecl(); }
+});
+declEl.addEventListener('input',function(e){ if(e.target.id==='d-cap'){ D.cap=sliderToCap(+e.target.value); D.unknown=false; var q=document.getElementById('d-qv'); if(q) q.textContent=fmtVol(D.cap); } });
+declEl.addEventListener('change',function(e){
+  if(e.target.id!=='d-photo') return; var file=e.target.files&&e.target.files[0]; if(!file) return;
+  var url=URL.createObjectURL(file), img=new Image();
+  img.onload=function(){ var s=Math.min(1,640/Math.max(img.width,img.height)), c=document.createElement('canvas'); c.width=Math.max(1,Math.round(img.width*s)); c.height=Math.max(1,Math.round(img.height*s)); c.getContext('2d').drawImage(img,0,0,c.width,c.height); try{ D.photo=c.toDataURL('image/jpeg',0.6); }catch(er){ D.photo=null; } URL.revokeObjectURL(url); readDeclForm(); renderDecl(); };
+  img.onerror=function(){ URL.revokeObjectURL(url); toast('Cette image ne peut pas être lue. Essayez une autre photo.'); };
+  img.src=url;
+});
+
+// ===== Boot =====
+if(!load()) seed();
+PEI.forEach(addPeiMarkers); RES().forEach(addResMarker);
+localDecls().forEach(makeDecl);
+map.fitBounds([[DATA.zone[0],DATA.zone[1]],[DATA.zone[2],DATA.zone[3]]]);
+document.getElementById('boot-error').hidden=true;
+applyView();
+setTimeout(checkApi,0);
+}
+</script>
+
+<script id="loader">
+(function(){
+  var errEl=document.getElementById('boot-error');
+  function fail(msg){ errEl.textContent=msg; errEl.hidden=false; }
+  if(!window.L){ fail("La carte n'a pas pu se charger. Vérifiez la connexion Internet."); return; }
+  function parse(){ var m=location.hash.replace(/^#/,'').match(/^([0-9AB]{2,3})?(?:-?(bureau|terrain|declarer))?$/); return m? {code:m[1]||null, view:m[2]||null} : {code:null, view:null}; }
+  var start=parse(), list=null;
+  fetch('data/index.json',{cache:'no-cache'}).then(function(r){ if(!r.ok) throw new Error('index'); return r.json(); }).then(function(l){
+    list=l; var codes=l.map(function(x){ return x.code; }), saved=null; try{ saved=localStorage.getItem('saouleau-sdis'); }catch(e){}
+    var code= codes.indexOf(start.code)>=0? start.code : codes.indexOf(saved)>=0? saved : codes.indexOf('86')>=0? '86' : codes[0];
+    try{ localStorage.setItem('saouleau-sdis',code); }catch(e){}
+    start.code=code;
+    return fetch('data/'+code+'.json');
+  }).then(function(r){ if(!r.ok) throw new Error('data'); return r.json(); }).then(function(d){
+    saouleauStart(d, list, start.view||'bureau');
+  }).catch(function(){ fail("Les données du SDIS n'ont pas pu être chargées. Ouvrez la page depuis un serveur web (Vercel, ou python3 -m http.server dans ce dossier)."); });
+  window.addEventListener('hashchange',function(){ var p=parse(); if(p.code && p.code!==start.code){ location.reload(); return; } if(p.view && window.__saouleauView) window.__saouleauView(p.view); });
+})();
+</script>
+</body>
+</html>

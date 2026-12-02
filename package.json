@@ -1,0 +1,6 @@
+{
+  "name": "saouleau",
+  "private": true,
+  "description": "Prototype SAOUL'EAU : points d'eau incendie de Charente-Maritime, relances SMS des propriétaires",
+  "engines": { "node": ">=18" }
+}
