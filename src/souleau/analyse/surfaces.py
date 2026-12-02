@@ -6,12 +6,13 @@
 
 Écrit dans data/analyse/ :
   plans_<sel>_<code>.geojson   plans d'eau traités ;
-  surfaces_<sel>_<code>.csv    une ligne par plan d'eau et par jour ;
+  surfaces_<sel>_<code>.csv    une ligne par plan d'eau et par jour (.csv.gz pour --tous) ;
   plein_bord_<sel>_<code>.csv  surface plein bord de chaque plan d'eau ;
 avec <sel> = tests ou tous.
 """
 import argparse
 import csv
+import gzip
 import json
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -62,7 +63,8 @@ def ecrire_surfaces(mesures: List[s2.Mesure], plans: Dict[str, Dict], fichier: P
     par_plan: Dict[str, List[s2.Mesure]] = {}
     for m in mesures:
         par_plan.setdefault(m.plan_id, []).append(m)
-    with fichier.open('w', newline='') as fh:
+    ouvrir = gzip.open if fichier.suffix == '.gz' else open
+    with ouvrir(fichier, 'wt', newline='') as fh:
         w = csv.writer(fh)
         w.writerow(['plan_id', 'date', 'produit', 'superficie_inpe_m2', 'pixels_contour',
                     'pixels_masques', 'pixels_eau', 'part_masquee', 'surface_eau_m2', 'aberrante'])
@@ -133,10 +135,12 @@ def main(argv=None) -> None:
     par_id = {f['id']: f for f in choisis}
     (SORTIE / f'plans_{sel}_{a.code}.geojson').write_text(
         json.dumps({'type': 'FeatureCollection', 'features': choisis}, ensure_ascii=False))
-    propres = ecrire_surfaces(mesures, par_id, SORTIE / f'surfaces_{sel}_{a.code}.csv')
+    # Tous les plans d'eau : environ 100 000 lignes, écrites compressées.
+    nom_surfaces = f'surfaces_{sel}_{a.code}.csv' + ('.gz' if a.tous else '')
+    propres = ecrire_surfaces(mesures, par_id, SORTIE / nom_surfaces)
     ecrire_plein_bord(par_id, propres, SORTIE / f'plein_bord_{sel}_{a.code}.csv')
     ok = sum(m.utilisable for m in mesures)
-    print(f'{len(mesures)} mesures, {ok} utilisables -> data/analyse/surfaces_{sel}_{a.code}.csv, '
+    print(f'{len(mesures)} mesures, {ok} utilisables -> data/analyse/{nom_surfaces}, '
           f'plein_bord_{sel}_{a.code}.csv', flush=True)
 
 

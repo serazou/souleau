@@ -79,7 +79,7 @@ uv run souleau-surfaces 86 --tous     # tous les plans d'eau mesurables
 5. **Nettoyage** : une mesure par plan d'eau et par jour (la moins masquée), puis filtre dans le temps : une mesure à plus de 15 points de la médiane de ses 3 voisines de chaque côté est marquée `aberrante` (ombres et voiles que SCL classe « non classé »).
 6. **Plans d'eau mesurables** (`--tous`) : au moins 3 000 m² (30 pixels) et vus en eau par le satellite d'après l'INPE. En Sud-Vienne : 791 plans d'eau sur 5 462, mais 81 % de la surface en eau (709 dans la dalle 31TCM). Les autres restent gris et dépendent du terrain (SMS, pompiers).
 7. **Surface plein bord** (`plein_bord.py`) : 95e centile des surfaces propres sur toutes les saisons, plafonné à la surface INPE ; avec moins de 10 mesures, `surf_20` INPE, sinon le contour INPE.
-8. **Sorties** dans `data/analyse/` (`<sel>` = `tests` ou `tous`) : `plans_<sel>_86.geojson`, `surfaces_<sel>_86.csv` (une ligne par plan d'eau et par jour), `plein_bord_<sel>_86.csv`.
+8. **Sorties** dans `data/analyse/` (`<sel>` = `tests` ou `tous`) : `plans_<sel>_86.geojson`, `surfaces_<sel>_86.csv` (une ligne par plan d'eau et par jour ; compressé en `.csv.gz` avec `--tous`), `plein_bord_<sel>_86.csv`.
 
 Pour traiter beaucoup de plans d'eau, chaque image est lue une seule fois sur une fenêtre qui les couvre tous (environ 13 s par image pour 709 plans d'eau), au lieu d'une petite fenêtre par plan d'eau.
 
@@ -111,3 +111,20 @@ Médiane mensuelle de la surface en eau, en % de la surface INPE, mesures aberra
 - **Ombres non détectées** : plusieurs dates de suite à Adriers (mai-juin) sont sombres dans toutes les bandes et classées « non classé » par SCL ; le filtre dans le temps ne les détecte pas quand elles se suivent.
 - **Petits plans d'eau** : sous environ 3 000 m² (30 pixels), la mesure est trop bruitée.
 - Une seule dalle (31TCM) : l'ouest de la zone (longitude < 0,4°) est sur la grille UTM 30 et n'est pas encore traité.
+
+### Tous les plans d'eau mesurables (Sud-Vienne, dalle 31TCM, 2025 et 2026)
+
+709 plans d'eau, 176 images, 144 jours : 102 096 mesures, dont 63 039 utilisables et 6 744 marquées aberrantes. Environ 10 minutes de calcul.
+
+- **Surface plein bord** : observée pour 656 plans d'eau ; 53 n'ont jamais été vus en eau malgré l'INPE (gris). En médiane, le plein bord observé ne fait que **52 % du contour INPE** (quartiles 30 % et 68 %) : utiliser le contour INPE aurait rendu la carte bien trop rouge.
+- **Couleurs** (médiane mensuelle du taux, k = 1,75) :
+
+| Mois | Vert | Orange | Rouge | Gris |
+|---|---|---|---|---|
+| avril 2025 | 69 % | 11 % | 13 % | 8 % |
+| août 2025 | 26 % | 25 % | 41 % | 7 % |
+| avril 2026 | 59 % | 13 % | 21 % | 7 % |
+| août 2026 | 24 % | 24 % | 45 % | 7 % |
+| octobre 2026 | 17 % | 20 % | 55 % | 8 % |
+
+La tendance saisonnière est la bonne (pleins au printemps, bas en fin d'été), mais **ces couleurs ne sont pas validées**. 13 à 21 % de plans d'eau rouges dès avril, quand presque tous devraient être pleins, montrent que la végétation flottante, les algues ou l'eau turbide sont prises pour « pas d'eau » sur une partie d'entre eux (comme à Adriers). Avant toute utilisation, il faut contrôler à la main un échantillon de ces plans d'eau rouges en avril (orthophoto, visite) et décider comment les signaler.
