@@ -1600,7 +1600,10 @@ function deptStats(){
   var res=RES().filter(function(p){ return !isRefused(p); });
   var volCap=0, volNow=0;
   res.forEach(function(p){ volCap+=(p.cap||0); var lv=levelOf(p); if(lv.vol!=null) volNow+=lv.vol; });
-  return {off:PEI.length, priv:res.length, volCap:volCap, volNow:volNow, dep:computeDep(), res:res};
+  var added={1:0,2:0,3:0}, addedTot=0;
+  RES().forEach(function(p){ if(p.kind==='decl' && !isRefused(p)){ added[vLevel(p)]=(added[vLevel(p)]||0)+1; addedTot++; } });
+  var refused=RES().filter(isRefused).length;
+  return {off:PEI.length, priv:res.length, volCap:volCap, volNow:volNow, dep:computeDep(), res:res, added:added, addedTot:addedTot, refused:refused};
 }
 function kpi(tc,n,l,s){ return '<div class="kpi" style="--tc:'+tc+'"><span class="kn">'+n+'</span><span class="kl">'+l+'</span><span class="ks">'+esc(s)+'</span></div>'; }
 function renderDept(){
@@ -1615,6 +1618,7 @@ function renderDept(){
   h+='</div>';
   h+='<div class="dept-grid">';
   h+='<div class="dept-card"><h2>Réserves suivies</h2><dl class="stats"><dt>Points officiels</dt><dd>'+s.off.toLocaleString('fr-FR')+'</dd><dt>Réserves privées</dt><dd>'+s.priv+'</dd><dt>Volume disponible estimé <span class="sim sm">simulé</span></dt><dd>'+fmtVol(s.volNow)+'</dd></dl></div>';
+  h+='<div class="dept-card"><h2>Réserves ajoutées cette saison</h2><p class="muted" style="margin-top:0">'+s.addedTot+' réserve(s) déclarée(s) par les agriculteurs, par niveau de validation :</p><dl class="stats"><dt><span class="pill dash">Déclarées · à vérifier</span></dt><dd>'+(s.added[1]||0)+'</dd><dt><span class="pill verif">Vérifiées à distance</span></dt><dd>'+(s.added[2]||0)+'</dd><dt><span class="pill recon">★ Reconnues sur place</span></dt><dd>'+(s.added[3]||0)+'</dd></dl></div>';
   h+='<div class="dept-card"><h2>Communes dépendantes de l\'eau potable</h2><p class="muted">'+s.dep.communes+' communes où la seule ressource à moins de 2 km est une borne du réseau d\'eau potable. Secteurs prioritaires pour de nouvelles réserves non potables.</p></div>';
   h+='</div>';
   h+='<p class="hnote">Lecture seule. Niveaux, volumes et contrôles sont simulés. Positions des bornes et plans d\'eau : OpenStreetMap (ODbL). Fond : IGN Géoplateforme.</p>';
@@ -1647,6 +1651,10 @@ function downloadBilan(){
     "Volume d'eau non potable (capacite) : "+fmtVol(s.volCap).replace(/ /g,' '),
     'Volume disponible estime : '+fmtVol(s.volNow).replace(/ /g,' '),
     "Communes dependantes de l'eau potable : "+s.dep.communes, '',
+    'Reserves ajoutees cette saison : '+s.addedTot,
+    '  - Declarees (a verifier) : '+(s.added[1]||0),
+    '  - Verifiees a distance : '+(s.added[2]||0),
+    '  - Reconnues sur place : '+(s.added[3]||0), '',
     'Document de demonstration. Niveaux, volumes et controles simules.'];
   download("saouleau-11-bilan-"+E.fmtDate(S.day).split('/').reverse().join('-')+".pdf", makePdf(lines), 'application/pdf');
 }
