@@ -388,6 +388,30 @@ body.terrain .main{grid-template-columns:minmax(0,1fr) 480px}
 #demobar .db-btn:hover{background:rgba(0,0,0,.06)}
 @media (prefers-color-scheme: dark){#demobar .db-btn:hover{background:rgba(255,255,255,.08)}}
 @media (max-width:560px){ #demobar{font-size:12px} #demobar .db-sim{display:none} #demobar .db-btn{padding:5px 9px} }
+/* Guide modal (Parcours · Comment ça marche) */
+.gmodal{position:fixed;inset:0;z-index:9000;background:rgba(12,20,30,.55);display:flex;align-items:flex-start;justify-content:center;padding:max(16px,calc(var(--demobar-h) + 10px)) 14px 20px;overflow:auto}
+.gmodal-box{background:var(--surface);color:var(--ink);border-radius:16px;max-width:1000px;width:100%;box-shadow:0 24px 60px -16px rgba(0,0,0,.5);display:flex;flex-direction:column;max-height:calc(100vh - var(--demobar-h) - 30px);overflow:hidden}
+.gmodal-head{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface)}
+.gmodal-head h2{font-family:var(--f-head);font-size:22px;margin:0;color:var(--accent);flex:1}
+.gmodal-x{border:1px solid var(--line);background:var(--surface);color:var(--muted);width:34px;height:34px;border-radius:8px;font-size:16px;cursor:pointer;flex:none}
+.gmodal-x:hover{background:var(--surface-2);color:var(--ink)}
+.gmodal-body{padding:16px 18px;overflow:auto}
+.gmodal-body .gsec{margin:0 0 22px}
+.gmodal-body .gsec h3{font-family:var(--f-head);font-size:18px;color:var(--accent);margin:0 0 8px;padding-bottom:6px;border-bottom:3px solid var(--sky)}
+.gmodal-body .gsec p.lead{color:var(--muted);margin:0 0 10px}
+.gmodal-body .mermaid{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:14px;overflow:auto;text-align:center}
+.gmodal-body .mermaid svg{max-width:100%;height:auto}
+.gmodal-body table{width:100%;border-collapse:collapse;font-size:13px;margin:4px 0 8px}
+.gmodal-body th,.gmodal-body td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+.gmodal-body th{background:var(--surface-2);font-family:var(--f-head);font-weight:600;color:var(--accent)}
+.gmodal-foot{margin:0;padding:10px 18px;border-top:1px solid var(--line);color:var(--muted);font-size:12.5px;background:var(--surface)}
+.gcols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.gcols .gcol{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--surface-2)}
+.gcols .gcol h4{font-family:var(--f-head);margin:0 0 6px;color:var(--accent);font-size:15px}
+.gcols .gcol ul{margin:0;padding-left:18px;display:grid;gap:4px;font-size:13px}
+.gtag{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:99px;margin-left:4px;text-transform:uppercase;letter-spacing:.03em}
+.gtag.reel{background:var(--ok-bg);color:var(--ok)} .gtag.sim{background:var(--demo-bg);color:var(--demo)} .gtag.prevu{background:var(--accent-soft);color:var(--accent)}
+@media (max-width:640px){ .gcols{grid-template-columns:1fr} }
 
 /* ===== Home: demo profile picker + fake login ===== */
 .home{min-height:100%;background:var(--bg);display:flex;justify-content:center;align-items:flex-start;padding:calc(24px + var(--demobar-h)) max(16px,env(safe-area-inset-right)) 40px max(16px,env(safe-area-inset-left))}
@@ -445,6 +469,7 @@ body.terrain .main{grid-template-columns:minmax(0,1fr) 480px}
 <div id="demobar">
   <span class="db-tag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L1 21h22L12 2zm0 4.5L19.5 19h-15L12 6.5zM11 10v5h2v-5h-2zm0 6v2h2v-2h-2z"/></svg><b>DÉMO</b><span class="db-sim">· données simulées</span></span>
   <div class="db-actions">
+    <button class="db-btn" type="button" id="db-parcours">Parcours</button>
     <button class="db-btn" type="button" id="db-switch" hidden>Changer de profil</button>
     <button class="db-btn" type="button" id="db-reset">Réinitialiser la démo</button>
   </div>
@@ -515,6 +540,13 @@ body.terrain .main{grid-template-columns:minmax(0,1fr) 480px}
 <div class="home" id="home" hidden></div>
 <div class="dept" id="dept" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<div class="gmodal" id="gmodal" hidden>
+  <div class="gmodal-box" role="dialog" aria-modal="true" aria-labelledby="gtitle">
+    <div class="gmodal-head"><h2 id="gtitle">Parcours</h2><button class="gmodal-x" type="button" id="gclose" aria-label="Fermer la fenêtre">✕</button></div>
+    <div class="gmodal-body" id="gbody"></div>
+    <p class="gmodal-foot">Schémas de démonstration · tout est simulé.</p>
+  </div>
+</div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
@@ -1794,6 +1826,47 @@ document.getElementById('btn-locate').addEventListener('click',function(){
   locate(function(p){ gMe.clearLayers(); gMe.addLayer(L.marker([p.lat,p.lon],{icon:L.divIcon({className:'pin-wrap', html:'<div class="me"></div>', iconSize:[18,18], iconAnchor:[9,9]}), interactive:false})); map.flyTo([p.lat,p.lon],15); });
 });
 document.getElementById('db-switch').addEventListener('click',function(){ S.view='accueil'; S.login=null; S.sel=null; applyView(); window.scrollTo(0,0); });
+
+// ===== Guide modal : Parcours (12) et Comment ça marche (13), schémas Mermaid =====
+var PARCOURS=[
+  {t:'1. Agriculteur — déclarer sa réserve', d:'flowchart TD\n  A["Reçoit un SMS<br/>avec un lien"] --> B["Ouvre SAOUL\'EAU<br/>sans compte ni appli"]\n  B --> C["Place sa réserve<br/>sur la carte"]\n  C --> D["Photo + description<br/>proposée par l\'IA (simulé)"]\n  D --> E["Type, volume,<br/>niveau, accès"]\n  E --> F["Envoie"]\n  F --> G["Réserve déclarée<br/>à vérifier"]\n  G --> H["Mes réserves :<br/>voir / modifier / supprimer"]'},
+  {t:'2. Agriculteur — alerté pendant un feu', d:'flowchart TD\n  A["Feu à proximité"] --> B["SMS SAOUL\'EAU (simulé)<br/>ne vous déplacez pas"]\n  B --> C{"Répond"}\n  C -->|1| D["Pleine"]\n  C -->|2| E["À moitié"]\n  C -->|3| F["Basse"]\n  C -->|STOP| G["Se désinscrit"]\n  D --> H["Niveau mis à jour<br/>pour les pompiers"]\n  E --> H\n  F --> H'},
+  {t:'3. SDIS bureau — vérification à distance', d:'flowchart TD\n  A["Déclaration à vérifier<br/>niveau 1"] --> B["Ouvre les 4 vues :<br/>photo, IGN, satellite, volume"]\n  B --> C["Coche les 4 points"]\n  C --> D{"Décision"}\n  D -->|Valider| E["Vérifiée à distance<br/>niveau 2"]\n  D -->|À voir sur place| F["Ajoutée à une tournée"]\n  D -->|Refuser| G["Retirée + SMS motif"]'},
+  {t:'4. SDIS bureau — préparer une tournée', d:'flowchart TD\n  A["Réserves à voir<br/>sur place"] --> B["Affecte à la tournée<br/>d\'un chef de secteur"]\n  B --> C["SMS au propriétaire (simulé) :<br/>le SDIS passera demain"]\n  C --> D["Transmise à l\'équipe terrain"]'},
+  {t:'5. SDIS terrain — reconnaissance sur place', d:'flowchart TD\n  A["Tournée du jour"] --> B["Formulaire sur place :<br/>accès, aspiration, camions, photo"]\n  B --> C{"Accès confirmé ?"}\n  C -->|Oui| D["Reconnue sur place<br/>niveau 3 (étoile)"]\n  C -->|Non| E["Signalée inaccessible<br/>retour niveau 1 + rouge"]'},
+  {t:'6. SDIS terrain — mode feu', d:'flowchart TD\n  A["Place le feu<br/>GPS ou commune"] --> B["Points d\'eau triés<br/>distance + niveau"]\n  B --> C["Eau : besoin m³/h<br/>+ pleins de CCF (simulé)"]\n  B --> D["SMS volontaires (simulé) :<br/>ne vous déplacez pas"]\n  B --> E["Y aller :<br/>itinéraire"]\n  C --> F["Clôture du feu"]\n  D --> F'}
+];
+var mermaidState=0; // 0 none, 1 loading, 2 ready
+function loadMermaid(cb){
+  if(mermaidState===2){ cb(); return; }
+  if(mermaidState===1){ setTimeout(function(){ loadMermaid(cb); },120); return; }
+  mermaidState=1;
+  var s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js';
+  s.onload=function(){ try{ var cs=getComputedStyle(document.documentElement), col=function(v){ return cs.getPropertyValue(v).trim(); };
+    window.mermaid.initialize({startOnLoad:false, securityLevel:'strict', fontFamily:col('--f-ui')||'Barlow, sans-serif', theme:'base', themeVariables:{
+      primaryColor:col('--sky-soft')||'#def4fc', primaryBorderColor:col('--accent')||'#003798', primaryTextColor:col('--ink')||'#1c2430',
+      lineColor:col('--sky')||'#0aaee6', fontSize:'14px', clusterBkg:col('--surface-2'), tertiaryColor:col('--surface') }});
+  }catch(e){} mermaidState=2; cb(); };
+  s.onerror=function(){ mermaidState=0; var b=document.getElementById('gbody'); if(b) b.insertAdjacentHTML('afterbegin','<p class="lead">Les schémas ont besoin d\'une connexion (Mermaid). Voir docs/PARCOURS.md et docs/DONNEES.md.</p>'); };
+  document.head.appendChild(s);
+}
+function renderGuideDiagrams(){
+  var body=document.getElementById('gbody'); if(!body) return;
+  loadMermaid(function(){ try{ var nodes=[].slice.call(body.querySelectorAll('.mermaid:not([data-processed])')); if(window.mermaid && nodes.length) window.mermaid.run({nodes:nodes}); }catch(e){} });
+}
+function openGuide(kind){
+  var m=document.getElementById('gmodal'), body=document.getElementById('gbody'), title=document.getElementById('gtitle');
+  if(kind==='data' && typeof guideDataHtml==='function'){ title.textContent='Comment ça marche — le parcours des données'; body.innerHTML=guideDataHtml(); }
+  else { title.textContent='Parcours des utilisateurs'; body.innerHTML=PARCOURS.map(function(p){ return '<section class="gsec"><h3>'+esc(p.t)+'</h3><div class="mermaid">'+p.d+'</div></section>'; }).join(''); }
+  m.hidden=false; document.body.classList.add('gmodal-open'); body.scrollTop=0;
+  renderGuideDiagrams();
+}
+function closeGuide(){ var m=document.getElementById('gmodal'); if(m) m.hidden=true; document.body.classList.remove('gmodal-open'); }
+document.getElementById('db-parcours').addEventListener('click',function(){ openGuide('parcours'); });
+document.getElementById('gclose').addEventListener('click',closeGuide);
+document.getElementById('gmodal').addEventListener('click',function(e){ if(e.target===this) closeGuide(); });
+document.addEventListener('keydown',function(e){ if(e.key==='Escape' && !document.getElementById('gmodal').hidden) closeGuide(); });
+
 var resetArmed=null;
 document.getElementById('db-reset').addEventListener('click',function(e){
   var b=e.currentTarget;
