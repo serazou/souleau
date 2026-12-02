@@ -59,7 +59,7 @@ def telecharger_inpe(bbox: Tuple[float, float, float, float]) -> List[Dict]:
 
 
 def charger_zone(code: str, cache: Path) -> List[Dict]:
-    """Plans d'eau INPE de la zone pilote d'un SDIS, avec un cache local."""
+    """Plans d'eau INPE de la zone d'étude d'un SDIS, avec un cache local."""
     fichier = cache / f'inpe_{code}.geojson'
     if fichier.exists():
         return json.loads(fichier.read_text())['features']
@@ -69,8 +69,8 @@ def charger_zone(code: str, cache: Path) -> List[Dict]:
     return plans
 
 
-# Classes de taille des pilotes : (min, max) en m².
-CLASSES_PILOTES = [(1_000, 3_000), (3_000, 10_000), (10_000, 20_000), (20_000, 50_000), (50_000, 300_000)]
+# Classes de taille des plans d'eau tests : (min, max) en m².
+CLASSES_TESTS = [(1_000, 3_000), (3_000, 10_000), (10_000, 20_000), (20_000, 50_000), (50_000, 300_000)]
 
 
 def visible_par_satellite(f: Dict, part_min: float = 0.5) -> bool:
@@ -83,14 +83,14 @@ def visible_par_satellite(f: Dict, part_min: float = 0.5) -> bool:
     return bool(p.get('superficie')) and (p.get('surf_20') or 0) >= part_min * p['superficie']
 
 
-def choisir_pilotes(plans: Sequence[Dict], dans_bbox=None) -> List[Dict]:
+def choisir_plans_tests(plans: Sequence[Dict], dans_bbox=None) -> List[Dict]:
     """Un plan d'eau par classe de taille : retenue ou mare, visible par le satellite.
 
     Choix reproductible : dans chaque classe, la plus grande surface, puis l'identifiant.
     `dans_bbox(feature)` permet d'exiger que le plan d'eau soit couvert par une dalle Sentinel-2.
     """
-    pilotes = []
-    for lo, hi in CLASSES_PILOTES:
+    tests = []
+    for lo, hi in CLASSES_TESTS:
         cands = [f for f in plans
                  if lo <= (f['properties']['superficie'] or 0) < hi
                  and f['properties']['nature'] in ('Retenue', 'Mare')
@@ -98,5 +98,5 @@ def choisir_pilotes(plans: Sequence[Dict], dans_bbox=None) -> List[Dict]:
                  and (dans_bbox is None or dans_bbox(f))]
         if cands:
             cands.sort(key=lambda f: (-f['properties']['superficie'], f['id']))
-            pilotes.append(cands[len(cands) // 2])  # taille médiane de la classe, pas l'extrême
-    return pilotes
+            tests.append(cands[len(cands) // 2])  # taille médiane de la classe, pas l'extrême
+    return tests

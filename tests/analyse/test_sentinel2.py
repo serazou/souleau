@@ -5,7 +5,7 @@ import pytest
 
 from souleau.analyse import config
 from souleau.analyse import sentinel2 as s2
-from souleau.analyse.inpe import _plan, choisir_pilotes, visible_par_satellite
+from souleau.analyse.inpe import _plan, choisir_plans_tests, visible_par_satellite
 
 T = datetime(2026, 7, 1)
 
@@ -96,10 +96,10 @@ def test_visible_par_satellite():
     assert not visible_par_satellite(_f(1, 10000, 0))
 
 
-def test_choisir_pilotes_un_par_classe():
+def test_choisir_plans_tests_un_par_classe():
     plans = [_f(1, 2000, 1500), _f(2, 2500, 0), _f(3, 8000, 7000), _f(4, 8000, 7000, 'Réservoir-bassin'),
              _f(5, 60000, 50000), _f(6, 400, 400)]
-    ids = [f['id'] for f in choisir_pilotes(plans)]
+    ids = [f['id'] for f in choisir_plans_tests(plans)]
     assert ids == ['P1', 'P3', 'P5']
 
 

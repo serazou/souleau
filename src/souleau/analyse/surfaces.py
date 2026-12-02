@@ -1,8 +1,8 @@
-"""Série de surfaces en eau Sentinel-2 pour les plans d'eau d'une zone pilote.
+"""Série de surfaces en eau Sentinel-2 pour les plans d'eau d'une zone d'étude.
 
     uv run souleau-surfaces 86 --annee 2026 --mois 4-10
 
-Écrit data/analyse/pilotes_<code>.geojson (plans d'eau suivis) et
+Écrit data/analyse/plans_tests_<code>.geojson (plans d'eau tests suivis) et
 data/analyse/surfaces_<code>.csv (une ligne par plan d'eau et par jour).
 """
 import argparse
@@ -14,7 +14,7 @@ from typing import Dict, List
 
 from . import config
 from . import sentinel2 as s2
-from .inpe import charger_zone, choisir_pilotes
+from .inpe import charger_zone, choisir_plans_tests
 
 RACINE = Path(__file__).resolve().parents[3]
 SORTIE = RACINE / 'data' / 'analyse'
@@ -75,14 +75,14 @@ def main(argv=None) -> None:
     print(f'{len(plans)} plans d\'eau INPE. Liste des images {tuile} {a.annee}, mois {a.mois}…', flush=True)
     produits = s2.produits_saison(tuile, a.annee, mois_depuis(a.mois))
     print(f'{len(produits)} images avec au plus {config.S2_NUAGES_MAX} % de nuages.', flush=True)
-    pilotes = choisir_pilotes(plans, emprise_tuile(produits[0]))
-    for f in pilotes:
+    tests = choisir_plans_tests(plans, emprise_tuile(produits[0]))
+    for f in tests:
         p = f['properties']
-        print(f"  pilote {f['id']} {p['nature']} {p['superficie']} m² ({p['commune']})")
+        print(f"  plan d'eau test {f['id']} {p['nature']} {p['superficie']} m² ({p['commune']})")
 
     def une(pr):
         try:
-            return s2.mesurer(pr, pilotes)
+            return s2.mesurer(pr, tests)
         except Exception as e:  # une image illisible ne doit pas arrêter la saison
             print(f'  {pr.nom} illisible : {e}', flush=True)
             return []
@@ -96,9 +96,9 @@ def main(argv=None) -> None:
     mesures = s2.meilleure_par_jour(mesures)
 
     SORTIE.mkdir(parents=True, exist_ok=True)
-    (SORTIE / f'pilotes_{a.code}.geojson').write_text(
-        json.dumps({'type': 'FeatureCollection', 'features': pilotes}, ensure_ascii=False))
-    ecrire_csv(mesures, {f['id']: f for f in pilotes}, SORTIE / f'surfaces_{a.code}.csv')
+    (SORTIE / f'plans_tests_{a.code}.geojson').write_text(
+        json.dumps({'type': 'FeatureCollection', 'features': tests}, ensure_ascii=False))
+    ecrire_csv(mesures, {f['id']: f for f in tests}, SORTIE / f'surfaces_{a.code}.csv')
     ok = sum(m.utilisable for m in mesures)
     print(f'{len(mesures)} mesures, {ok} utilisables -> data/analyse/surfaces_{a.code}.csv')
 

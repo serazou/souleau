@@ -61,7 +61,7 @@ SMS_PRIORITAIRE_JOURS = 15
 RELEVE_POMPIER_PRIORITAIRE_HEURES = 48
 
 # --- Données d'entrée (étape 4) -----------------------------------------------
-# Zones pilotes (lat_min, lon_min, lat_max, lon_max), comme dans outils/prep_sdis.py.
+# Zones d'étude (lat_min, lon_min, lat_max, lon_max), comme dans outils/prep_sdis.py.
 ZONES = {
     '86': ('Sud-Vienne', (46.15, 0.30, 46.55, 0.95)),
 }
@@ -73,7 +73,7 @@ SURFACE_MIN_M2 = 500  # plus petit : moins de 5 pixels Sentinel-2, non mesurable
 # Images L2A au format COG sur AWS (bucket public, Element 84), sans compte.
 S2_BUCKET = 'https://sentinel-cogs.s3.us-west-2.amazonaws.com'
 S2_PREFIXE = 'sentinel-s2-l2a-cogs'
-# Dalles qui couvrent chaque zone pilote (grille MGRS).
+# Dalles qui couvrent chaque zone d'étude (grille MGRS).
 TUILES = {'86': ['31TCM']}
 # La fiche des images annonce un décalage de -0,1 (traitement 04.00 et suivants),
 # mais les COG de ce dépôt l'ont déjà retiré : l'eau sombre y vaut 200 à 300 en
