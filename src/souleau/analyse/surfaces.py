@@ -1,9 +1,14 @@
-"""Série de surfaces en eau Sentinel-2 pour les plans d'eau d'une zone d'étude.
+"""Séries de surfaces en eau Sentinel-2 et surface plein bord des plans d'eau d'une zone.
 
-    uv run souleau-surfaces 86 --annee 2026 --mois 4-10
+    uv run souleau-surfaces 86                      # 5 plans d'eau tests, saisons 2025 et 2026
+    uv run souleau-surfaces 86 --tous               # tous les plans d'eau mesurables
+    uv run souleau-surfaces 86 --annees 2026 --mois 6-8
 
-Écrit data/analyse/plans_tests_<code>.geojson (plans d'eau tests suivis) et
-data/analyse/surfaces_<code>.csv (une ligne par plan d'eau et par jour).
+Écrit dans data/analyse/ :
+  plans_<sel>_<code>.geojson   plans d'eau traités ;
+  surfaces_<sel>_<code>.csv    une ligne par plan d'eau et par jour ;
+  plein_bord_<sel>_<code>.csv  surface plein bord de chaque plan d'eau ;
+avec <sel> = tests ou tous.
 """
 import argparse
 import csv
@@ -14,7 +19,8 @@ from typing import Dict, List
 
 from . import config
 from . import sentinel2 as s2
-from .inpe import charger_zone, choisir_plans_tests
+from .inpe import charger_zone, choisir_plans_tests, visible_par_satellite
+from .plein_bord import plein_bord
 
 RACINE = Path(__file__).resolve().parents[3]
 SORTIE = RACINE / 'data' / 'analyse'
@@ -25,7 +31,7 @@ def emprise_tuile(produit: s2.Produit):
     """Fonction qui dit si un plan d'eau est entièrement dans la dalle (1 km de marge)."""
     import rasterio
     from rasterio.warp import transform
-    with rasterio.open(produit.urls['vert']) as ds:
+    with rasterio.Env(**s2.ENV_GDAL), rasterio.open(produit.urls['vert']) as ds:
         b, crs = ds.bounds, ds.crs
 
     def dedans(f: Dict) -> bool:
@@ -36,53 +42,81 @@ def emprise_tuile(produit: s2.Produit):
     return dedans
 
 
-def mois_depuis(texte: str) -> List[int]:
+def mesurables(plans, dedans) -> List[Dict]:
+    """Plans d'eau assez grands et vus en eau par le satellite, dans la dalle."""
+    return [f for f in plans
+            if (f['properties']['superficie'] or 0) >= config.SURFACE_MIN_M2
+            and visible_par_satellite(f) and dedans(f)]
+
+
+def liste_entiers(texte: str) -> List[int]:
     if '-' in texte:
         a, b = texte.split('-')
         return list(range(int(a), int(b) + 1))
     return [int(m) for m in texte.split(',')]
 
 
-def ecrire_csv(mesures: List[s2.Mesure], plans: Dict[str, Dict], fichier: Path) -> None:
-    fichier.parent.mkdir(parents=True, exist_ok=True)
+def ecrire_surfaces(mesures: List[s2.Mesure], plans: Dict[str, Dict], fichier: Path) -> Dict[str, List[float]]:
+    """Écrit le CSV des surfaces et renvoie, par plan d'eau, les surfaces propres."""
+    propres: Dict[str, List[float]] = {pid: [] for pid in plans}
+    par_plan: Dict[str, List[s2.Mesure]] = {}
+    for m in mesures:
+        par_plan.setdefault(m.plan_id, []).append(m)
     with fichier.open('w', newline='') as fh:
         w = csv.writer(fh)
         w.writerow(['plan_id', 'date', 'produit', 'superficie_inpe_m2', 'pixels_contour',
                     'pixels_masques', 'pixels_eau', 'part_masquee', 'surface_eau_m2', 'aberrante'])
-        par_plan = {}
-        for m in mesures:
-            par_plan.setdefault(m.plan_id, []).append(m)
         for pid, ms in par_plan.items():
             ref = plans[pid]['properties']['superficie']
             ab = s2.aberrantes([m.surface_eau_m2 for m in ms], ref)
             for m, a in zip(ms, ab):
                 s = m.surface_eau_m2
+                if s is not None and not a:
+                    propres[pid].append(s)
                 w.writerow([m.plan_id, m.date.date().isoformat(), m.produit, ref, m.pixels_contour,
                             m.pixels_masques, m.pixels_eau, round(m.part_masquee, 3),
                             '' if s is None else round(s), int(a)])
+    return propres
+
+
+def ecrire_plein_bord(plans: Dict[str, Dict], propres: Dict[str, List[float]], fichier: Path) -> None:
+    with fichier.open('w', newline='') as fh:
+        w = csv.writer(fh)
+        w.writerow(['plan_id', 'superficie_inpe_m2', 'surface_plein_bord_m2', 'part_du_contour', 'source', 'mesures'])
+        for pid, f in plans.items():
+            pb = plein_bord(pid, f['properties'], propres.get(pid, []))
+            s = pb.surface_m2
+            w.writerow([pid, pb.superficie_inpe_m2, '' if s is None else round(s),
+                        '' if s is None else round(s / pb.superficie_inpe_m2, 2), pb.source, pb.mesures])
 
 
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('code', help='code du SDIS (ex. 86)')
-    ap.add_argument('--annee', type=int, default=2026)
+    ap.add_argument('--annees', default='2025-2026', help='ex. 2025-2026 ou 2026')
     ap.add_argument('--mois', default='4-10', help='ex. 4-10 ou 5,6,7')
+    ap.add_argument('--tous', action='store_true', help="tous les plans d'eau mesurables, pas seulement les 5 tests")
     ap.add_argument('--fils', type=int, default=4, help='images lues en parallèle')
     a = ap.parse_args(argv)
 
     plans = charger_zone(a.code, CACHE)
     tuile = config.TUILES[a.code][0]
-    print(f'{len(plans)} plans d\'eau INPE. Liste des images {tuile} {a.annee}, mois {a.mois}…', flush=True)
-    produits = s2.produits_saison(tuile, a.annee, mois_depuis(a.mois))
+    mois = liste_entiers(a.mois)
+    print(f"{len(plans)} plans d'eau INPE. Images {tuile}, années {a.annees}, mois {a.mois}…", flush=True)
+    produits = [p for an in liste_entiers(a.annees) for p in s2.produits_saison(tuile, an, mois)]
     print(f'{len(produits)} images avec au plus {config.S2_NUAGES_MAX} % de nuages.', flush=True)
-    tests = choisir_plans_tests(plans, emprise_tuile(produits[0]))
-    for f in tests:
-        p = f['properties']
-        print(f"  plan d'eau test {f['id']} {p['nature']} {p['superficie']} m² ({p['commune']})")
+    dedans = emprise_tuile(produits[0])
+    sel = 'tous' if a.tous else 'tests'
+    choisis = mesurables(plans, dedans) if a.tous else choisir_plans_tests(plans, dedans)
+    print(f"{len(choisis)} plans d'eau traités ({sel}).", flush=True)
+    if not a.tous:
+        for f in choisis:
+            p = f['properties']
+            print(f"  plan d'eau test {f['id']} {p['nature']} {p['superficie']} m² ({p['commune']})")
 
     def une(pr):
         try:
-            return s2.mesurer(pr, tests)
+            return s2.mesurer(pr, choisis)
         except Exception as e:  # une image illisible ne doit pas arrêter la saison
             print(f'  {pr.nom} illisible : {e}', flush=True)
             return []
@@ -96,11 +130,14 @@ def main(argv=None) -> None:
     mesures = s2.meilleure_par_jour(mesures)
 
     SORTIE.mkdir(parents=True, exist_ok=True)
-    (SORTIE / f'plans_tests_{a.code}.geojson').write_text(
-        json.dumps({'type': 'FeatureCollection', 'features': tests}, ensure_ascii=False))
-    ecrire_csv(mesures, {f['id']: f for f in tests}, SORTIE / f'surfaces_{a.code}.csv')
+    par_id = {f['id']: f for f in choisis}
+    (SORTIE / f'plans_{sel}_{a.code}.geojson').write_text(
+        json.dumps({'type': 'FeatureCollection', 'features': choisis}, ensure_ascii=False))
+    propres = ecrire_surfaces(mesures, par_id, SORTIE / f'surfaces_{sel}_{a.code}.csv')
+    ecrire_plein_bord(par_id, propres, SORTIE / f'plein_bord_{sel}_{a.code}.csv')
     ok = sum(m.utilisable for m in mesures)
-    print(f'{len(mesures)} mesures, {ok} utilisables -> data/analyse/surfaces_{a.code}.csv')
+    print(f'{len(mesures)} mesures, {ok} utilisables -> data/analyse/surfaces_{sel}_{a.code}.csv, '
+          f'plein_bord_{sel}_{a.code}.csv', flush=True)
 
 
 if __name__ == '__main__':

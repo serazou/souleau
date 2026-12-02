@@ -142,51 +142,91 @@ def compter(contour: np.ndarray, eau: np.ndarray, masque: np.ndarray):
     return int(c.sum()), int(m.sum()), int((eau & c & ~masque).sum())
 
 
-def mesurer(produit: Produit, plans: Sequence[Dict]) -> List[Mesure]:
-    """Surface en eau de chaque plan d'eau sur une image."""
+ENV_GDAL = dict(GDAL_DISABLE_READDIR_ON_OPEN='EMPTY_DIR', CPL_VSIL_CURL_ALLOWED_EXTENSIONS='.tif',
+                GDAL_HTTP_MULTIRANGE='YES', GDAL_HTTP_MERGE_CONSECUTIVE_RANGES='YES',
+                GDAL_HTTP_MAX_RETRY='4', GDAL_HTTP_RETRY_DELAY='2', AWS_NO_SIGN_REQUEST='YES')
+
+
+def _lire(ds, ref, w):
+    """Les quatre bandes sur la fenêtre `w` (grille 10 m de `ref`), ramenées à 10 m."""
     import rasterio
     from rasterio.enums import Resampling
+    from rasterio.windows import from_bounds
+    forme = (int(w.height), int(w.width))
+    b = rasterio.windows.bounds(w, ref.transform)
+    rs = {'vert': Resampling.nearest, 'pir': Resampling.nearest, 'mir': Resampling.bilinear, 'scl': Resampling.nearest}
+    out = {}
+    for cle, d in ds.items():
+        wb = from_bounds(*b, d.transform)
+        out[cle] = d.read(1, window=wb, out_shape=forme, resampling=rs[cle], boundless=True, fill_value=0)
+    return out
+
+
+def _compter_plans(produit: Produit, brut, transform, geoms) -> List[Mesure]:
+    """Eau et masque calculés une fois sur la fenêtre, puis comptés dans chaque contour."""
     from rasterio.features import rasterize
+    from rasterio.windows import from_bounds
+    v, p, m = (reflectance(brut[k], produit.echelle[k], produit.decalage[k]) for k in ('vert', 'pir', 'mir'))
+    masque = np.isin(brut['scl'], config.SCL_MASQUE) | np.isnan(v) | np.isnan(p) | np.isnan(m)
+    eau = masque_eau(v, p, m)
+    hauteur, largeur = eau.shape
+    out = []
+    for pid, g, (x0, y0, x1, y1) in geoms:
+        w = from_bounds(x0, y0, x1, y1, transform).round_offsets().round_lengths()
+        r0, c0 = max(int(w.row_off), 0), max(int(w.col_off), 0)
+        r1, c1 = min(int(w.row_off + w.height), hauteur), min(int(w.col_off + w.width), largeur)
+        if r1 <= r0 or c1 <= c0:
+            continue
+        sous = transform * transform.translation(c0, r0)
+        contour = rasterize([g], out_shape=(r1 - r0, c1 - c0), transform=sous, fill=0, default_value=1, dtype='uint8')
+        n, nm, ne = compter(contour, eau[r0:r1, c0:c1], masque[r0:r1, c0:c1])
+        out.append(Mesure(pid, produit.date, produit.nom, n, nm, ne))
+    return out
+
+
+def _geoms_utm(plans, crs):
     from rasterio.warp import transform_geom
+    out = []
+    for f in plans:
+        g = transform_geom('EPSG:4326', crs, f['geometry'])
+        xs, ys = _xy(g['coordinates'])
+        out.append((f['id'], g, (min(xs) - config.MARGE_M, min(ys) - config.MARGE_M,
+                                 max(xs) + config.MARGE_M, max(ys) + config.MARGE_M)))
+    return out
+
+
+def mesurer(produit: Produit, plans: Sequence[Dict], par_zone: Optional[bool] = None) -> List[Mesure]:
+    """Surface en eau de chaque plan d'eau sur une image.
+
+    Peu de plans d'eau : une petite fenêtre lue par plan d'eau. Beaucoup : une seule
+    fenêtre couvrant tous les plans d'eau, lue une fois (`par_zone`).
+    """
+    import rasterio
     from rasterio.windows import Window, from_bounds, transform as win_transform
 
-    env = dict(GDAL_DISABLE_READDIR_ON_OPEN='EMPTY_DIR', CPL_VSIL_CURL_ALLOWED_EXTENSIONS='.tif',
-               GDAL_HTTP_MULTIRANGE='YES', GDAL_HTTP_MERGE_CONSECUTIVE_RANGES='YES',
-               GDAL_HTTP_MAX_RETRY='4', GDAL_HTTP_RETRY_DELAY='2', AWS_NO_SIGN_REQUEST='YES')
-    crs = f'EPSG:{produit.epsg}'
-    out = []
-    with rasterio.Env(**env):
+    if par_zone is None:
+        par_zone = len(plans) > 20
+    with rasterio.Env(**ENV_GDAL):
         ds = {k: rasterio.open(u) for k, u in produit.urls.items()}
         try:
             ref = ds['vert']
-            for f in plans:
-                g = transform_geom('EPSG:4326', crs, f['geometry'])
-                xs, ys = _xy(g['coordinates'])
-                b = (min(xs) - config.MARGE_M, min(ys) - config.MARGE_M,
-                     max(xs) + config.MARGE_M, max(ys) + config.MARGE_M)
+            tout = Window(0, 0, ref.width, ref.height)
+            geoms = _geoms_utm(plans, ref.crs)
+            groupes = [geoms] if par_zone else [[g] for g in geoms]
+            out = []
+            for groupe in groupes:
+                b = (min(g[2][0] for g in groupe), min(g[2][1] for g in groupe),
+                     max(g[2][2] for g in groupe), max(g[2][3] for g in groupe))
                 w = from_bounds(*b, ref.transform).round_offsets().round_lengths()
-                w = w.intersection(Window(0, 0, ref.width, ref.height)) if _chevauche(w, ref) else None
-                if w is None or w.width == 0 or w.height == 0:
+                if not _chevauche(w, ref):
                     continue
-                forme = (int(w.height), int(w.width))
-                tr = win_transform(w, ref.transform)
-                contour = rasterize([g], out_shape=forme, transform=tr, fill=0, default_value=1, dtype='uint8')
-
-                def lire(cle, rs):
-                    d = ds[cle]
-                    wb = from_bounds(*rasterio.windows.bounds(w, ref.transform), d.transform)
-                    return d.read(1, window=wb, out_shape=forme, resampling=rs, boundless=True, fill_value=0)
-
-                brut = {'vert': lire('vert', Resampling.nearest), 'pir': lire('pir', Resampling.nearest),
-                        'mir': lire('mir', Resampling.bilinear), 'scl': lire('scl', Resampling.nearest)}
-                v, p, m = (reflectance(brut[k], produit.echelle[k], produit.decalage[k]) for k in ('vert', 'pir', 'mir'))
-                masque = np.isin(brut['scl'], config.SCL_MASQUE) | np.isnan(v) | np.isnan(p) | np.isnan(m)
-                n, nm, ne = compter(contour, masque_eau(v, p, m), masque)
-                out.append(Mesure(f['id'], produit.date, produit.nom, n, nm, ne))
+                w = w.intersection(tout)
+                brut = _lire(ds, ref, w)
+                out += _compter_plans(produit, brut, win_transform(w, ref.transform), groupe)
+            return out
         finally:
             for d in ds.values():
                 d.close()
-    return out
 
 
 def _xy(coords):

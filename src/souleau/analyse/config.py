@@ -67,7 +67,11 @@ ZONES = {
 }
 WFS_GEOPF = 'https://data.geopf.fr/wfs/ows'
 COUCHE_INPE = 'INPE:inpe'
-SURFACE_MIN_M2 = 500  # plus petit : moins de 5 pixels Sentinel-2, non mesurable
+# Plans d'eau traités par satellite : au moins 3 000 m² (30 pixels de 10 m) et vus en
+# eau par le satellite (INPE surf_20). Plus petits : trop de pixels de bord, mesure
+# qui saute d'une date à l'autre ; ils restent gris et dépendent du terrain (SMS, pompiers).
+# Sud-Vienne : 791 plans d'eau sur 5 462, mais 81 % de la surface en eau.
+SURFACE_MIN_M2 = 3000
 
 # --- Sentinel-2 (étape 4) -------------------------------------------------------
 # Images L2A au format COG sur AWS (bucket public, Element 84), sans compte.
@@ -96,3 +100,10 @@ MARGE_M = 30              # marge lue autour du contour, en mètres
 # médiane de ses voisines (VOISINES de chaque côté) est écartée.
 FILTRE_VOISINES = 3
 FILTRE_ECART_MAX = 0.15
+
+# --- Surface plein bord (étape 4) ----------------------------------------------
+# Le contour INPE inclut roselières, berges et pixels mixtes : même plein, un plan
+# d'eau n'y montre que 40 à 90 % d'eau libre. La surface plein bord est donc une
+# surface haute observée par le satellite, sur plusieurs saisons.
+PLEIN_BORD_CENTILE = 95       # pas le maximum : un pic isolé peut être une erreur
+PLEIN_BORD_MESURES_MIN = 10   # moins de mesures propres : on se rabat sur INPE
