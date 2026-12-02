@@ -1383,7 +1383,8 @@ function renderFiche(){
   h+='<div class="acts"><a class="btn go'+(terrain?' big':'')+'" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+p.lat+','+p.lon+'">Y aller</a>'+(ph&&p.kind!=='pei'? '<a class="btn'+(terrain?' big':'')+'" href="tel:'+esc(ph)+'">Appeler '+esc(p.contact)+'</a>' : '')+'<button class="btn" type="button" data-act="fly" data-id="'+p.id+'">Repérer sur la carte</button></div>';
   if(p.photo && /^data:image\//.test(p.photo)) h+='<img class="photo-big" src="'+p.photo+'" alt="Photo de l\'accès envoyée par le propriétaire">';
   h+='<dl class="meta"><dt>Accès</dt><dd>'+esc(p.access||'–')+'</dd>'+(p.desc?'<dt>Description</dt><dd>'+esc(p.desc)+'</dd>':'')+
-     '<dt>Engins</dt><dd>'+p.engins.map(function(e){ return '<span class="eng">'+ENG_LBL[e]+'</span>'; }).join('')+places(p)+' camion'+(places(p)>1?'s':'')+' en même temps</dd>'+
+     '<dt>Engins</dt><dd>'+p.engins.map(function(e){ return '<span class="eng">'+ENG_LBL[e]+'</span>'; }).join('')+places(p)+' camion'+(places(p)>1?'s':'')+' en même temps <span class="pill line">'+placesSrc(p)+'</span></dd>'+
+     (p.cat!=='potable'? '<dt>Pleins possibles</dt><dd>'+fillsLabel(lv.vol)+' <span class="sim sm">estimation simulée</span></dd>' : '')+
      (p.kind!=='pei' && !terrain? '<dt>Propriétaire</dt><dd>'+esc(p.owner||'–')+' · '+esc(fmtPhone(ph))+'</dd>' : '')+
      '<dt>Réf.</dt><dd class="num">'+esc(p.ref)+'</dd><dt>Position</dt><dd class="num">'+coord(p)+'</dd></dl>';
   // Field actions (C4)
@@ -1466,7 +1467,7 @@ function fireCard(o){
   var p=o.p, lv=o.lv, pot=p.cat==='potable';
   return '<li><button type="button" class="fcard'+(pot?' pot':'')+(isValidated(p)?'':' decl')+'" data-act="select" data-id="'+p.id+'">'+symbol(p,lv)+
     '<span class="fc-m"><b>'+esc(p.name)+'</b><small>'+(pot? '<span class="potag">eau potable</span> · '+(lv.pei&&lv.pei.debit!=null? lv.pei.debit+' m³/h' : 'réseau') : (lv.pct!=null? Math.round(lv.pct)+' % · ':'')+esc(levelLine(lv)))+'</small>'+
-    '<span class="fc-e">'+p.engins.map(function(e){ return '<span class="eng">'+ENG_LBL[e]+'</span>'; }).join('')+places(p)+' camion'+(places(p)>1?'s':'')+' en même temps</span></span>'+
+    '<span class="fc-e">'+p.engins.map(function(e){ return '<span class="eng">'+ENG_LBL[e]+'</span>'; }).join('')+places(p)+' camion'+(places(p)>1?'s':'')+' en même temps · '+esc(placesSrc(p))+(pot?'':' · '+esc(fillsLabel(lv.vol)))+'</span></span>'+
     '<span class="fc-d"><b>'+fmtDist(o.d)+'</b><small>≈ '+o.min+' min</small></span></button></li>';
 }
 function renderFeux(){
