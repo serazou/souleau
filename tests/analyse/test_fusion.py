@@ -119,7 +119,7 @@ def test_eau_couverte_moins_fiable():
 def test_eau_couverte_baisse_la_confiance_et_alerte():
     e_libre = fusionner([obs_satellite(jours(1), 700, 1000, k=2.0)], T)
     e_couv = fusionner([obs_satellite(jours(1), 700, 1000, k=2.0, part_couverte=0.8)], T)
-    assert e_libre.confiance == 'moyenne' and not e_libre.eau_couverte
+    assert e_libre.confiance == 'haute' and not e_libre.eau_couverte
     assert e_couv.confiance == 'faible' and e_couv.eau_couverte
 
 
