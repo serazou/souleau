@@ -20,7 +20,7 @@ Le script télécharge les bornes OpenStreetMap, les plans d'eau et le contour d
 
 ## Déployer sur Vercel
 
-1. `vercel deploy --prod` depuis ce dossier (projet `saouleau`).
+1. Le dépôt GitHub `serazou/souleau` est relié au projet Vercel `saouleau` : chaque `git push` sur `main` met en ligne https://saouleau.vercel.app, et chaque autre branche reçoit une adresse de prévisualisation.
 2. Variables (Settings › Environment Variables) : `ACCESS_CODE`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` (voir `.env.example`).
 3. Storage › **Upstash Redis** relié au projet : réponses SMS et déclarations partagées entre appareils.
 4. Twilio › votre numéro › « A message comes in » : webhook POST `https://saouleau.vercel.app/api/sms-incoming`.
