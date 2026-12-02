@@ -415,6 +415,7 @@ body.terrain .main{grid-template-columns:minmax(0,1fr) 480px}
 .hhead{display:grid;gap:10px;justify-items:center;text-align:center}
 .hhead .hlogo{height:clamp(140px,22vw,190px);width:auto;margin-bottom:2px}
 .hhead h1{font-family:var(--f-head);font-size:28px;line-height:1.1;margin:0;text-wrap:balance}
+.hsdis{font-size:14px}
 .hhead p{margin:0;color:var(--muted);font-size:15px;max-width:60ch}
 /* Charte : titres en Barlow Condensed bleu marine, texte en anthracite */
 .hhead h1,.dcard h1,.dcard h2,.dept-head h1,.dept-card h2,.login h2,h2.t{color:var(--accent)}
@@ -472,7 +473,7 @@ body.terrain .main{grid-template-columns:minmax(0,1fr) 480px}
   <header class="bar">
     <div class="brand">
       <span class="logo"><img class="mark" src="assets/picto.png" alt="" width="26" height="26">SAOUL'EAU</span>
-      <span class="sdis" id="sdis-label">SDIS 11 · Aude</span>
+      <label class="sdis" id="sdis-label">SDIS <select class="sdis-pick" aria-label="Choisir le département"></select></label>
     </div>
     <div class="search">
       <input type="search" id="q" placeholder="Borne, commune, réserve…" autocomplete="off" aria-label="Rechercher une borne, une commune ou une réserve">
@@ -681,6 +682,10 @@ var Engine = (function(){
 
 <script id="app">
 function saouleauStart(DATA, LIST, VIEW){
+// Choix du département : liste data/index.json, le changement recharge la page sur le nouveau SDIS.
+function sdisOptions(){ return (LIST||[{code:DATA.code,nom:DATA.nom}]).map(function(x){ return '<option value="'+x.code+'"'+(x.code===DATA.code?' selected':'')+'>'+x.code+' · '+x.nom+'</option>'; }).join(''); }
+Array.prototype.forEach.call(document.querySelectorAll('select.sdis-pick'),function(s){ s.innerHTML=sdisOptions(); });
+document.addEventListener('change',function(e){ var s=e.target; if(!s.classList || !s.classList.contains('sdis-pick') || s.value===DATA.code) return; try{ localStorage.setItem('saouleau-sdis',s.value); }catch(er){} location.hash=s.value+'-'+((S&&S.view)||'accueil'); });
 'use strict';
 var E=window.Engine;
 var css=getComputedStyle(document.documentElement);
@@ -1615,11 +1620,11 @@ function renderHome(){
     }
     h+='</div></div>'; homeEl.innerHTML=h; return;
   }
-  h+='<div class="hhead"><img class="hlogo" src="assets/logo.png" alt="SAOUL\'EAU — Jamais à sec"><h1>La carte de l\'eau pour les pompiers de l\'Aude</h1><p>Où est l\'eau, comment y accéder et combien il en reste, pour le SDIS 11. Choisissez un profil pour voir son espace. Données simulées.</p></div>';
+  h+='<div class="hhead"><img class="hlogo" src="assets/logo.png" alt="SAOUL\'EAU — Jamais à sec"><h1>La carte de l\'eau pour les pompiers</h1><label class="sdis hsdis">Département <select class="sdis-pick" aria-label="Choisir le département">'+sdisOptions()+'</select></label><p>Où est l\'eau, comment y accéder et combien il en reste, pour le SDIS '+esc(DATA.code)+' ('+esc(DATA.nom)+'). Choisissez un profil pour voir son espace. Données simulées.</p></div>';
   h+='<div class="profiles">'+PROFILES.map(function(p){
     return '<button type="button" class="pcard" data-h="profile" data-k="'+p.key+'"><h3>'+esc(p.title)+'</h3><p>'+esc(p.desc)+'</p></button>';
   }).join('')+'</div>';
-  h+='<p class="hnote">Pilote avec le SDIS 11 (Aude). Positions des bornes et plans d\'eau : OpenStreetMap. Niveaux, débits, contrôles, propriétaires et SMS sont simulés.</p>';
+  h+='<p class="hnote">Pilote avec le SDIS '+esc(DATA.code)+' ('+esc(DATA.nom)+'). Positions des bornes et plans d\'eau : OpenStreetMap. Niveaux, débits, contrôles, propriétaires et SMS sont simulés.</p>';
   h+='</div>'; homeEl.innerHTML=h;
 }
 homeEl.addEventListener('click',function(e){
@@ -1644,7 +1649,7 @@ function kpi(tc,n,l,s){ return '<div class="kpi" style="--tc:'+tc+'"><span class
 function renderDept(){
   var s=deptStats();
   var h='<div class="dwrap2">';
-  h+='<div class="dept-head"><div><h1>Bilan départemental · Aude</h1><p>SDIS 11 · lecture seule · saison été 2026 · état au '+E.fmtDay(S.day)+'</p></div><button class="btn primary" type="button" data-dp="pdf">Télécharger le bilan <span class="sim">PDF simulé</span></button></div>';
+  h+='<div class="dept-head"><div><h1>Bilan départemental · '+esc(DATA.nom)+'</h1><p>SDIS '+esc(DATA.code)+' · lecture seule · saison été 2026 · état au '+E.fmtDay(S.day)+'</p></div><button class="btn primary" type="button" data-dp="pdf">Télécharger le bilan <span class="sim">PDF simulé</span></button></div>';
   h+='<div class="kpis">';
   h+=kpi('var(--accent)', s.off.toLocaleString('fr-FR'), "Points d'eau officiels", 'bornes et citernes des mairies');
   h+=kpi('var(--ok)', s.priv.toLocaleString('fr-FR'), 'Réserves privées suivies', 'mares, étangs, citernes agricoles');
@@ -1681,7 +1686,7 @@ function makePdf(lines){
 function downloadBilan(){
   var s=deptStats();
   var lines=["SAOUL'EAU - Bilan departemental (DEMO - donnees simulees)",
-    'SDIS 11 - Aude', 'Etat au '+E.fmtDay(S.day), '',
+    'SDIS '+DATA.code+' - '+DATA.nom, 'Etat au '+E.fmtDay(S.day), '',
     "Points d'eau officiels : "+s.off, 'Reserves privees suivies : '+s.priv,
     "Volume d'eau non potable (capacite) : "+fmtVol(s.volCap).replace(/ /g,' '),
     'Volume disponible estime : '+fmtVol(s.volNow).replace(/ /g,' '),
@@ -2058,8 +2063,9 @@ setTimeout(checkApi,0);
   var start=parse(), list=null;
   fetch('data/index.json',{cache:'no-cache'}).then(function(r){ if(!r.ok) throw new Error('index'); return r.json(); }).then(function(l){
     list=l; var codes=l.map(function(x){ return x.code; });
-    // Démo : SDIS 11 (Aude) uniquement.
-    var code= codes.indexOf('11')>=0? '11' : codes[0];
+    // SDIS demandé dans l'adresse, sinon le dernier choisi, sinon l'Aude (pilote).
+    var saved=null; try{ saved=localStorage.getItem('saouleau-sdis'); }catch(e){}
+    var code= codes.indexOf(start.code)>=0? start.code : codes.indexOf(saved)>=0? saved : codes.indexOf('11')>=0? '11' : codes[0];
     try{ localStorage.setItem('saouleau-sdis',code); }catch(e){}
     start.code=code;
     return fetch('data/'+code+'.json');
