@@ -470,6 +470,7 @@ body.terrain .main{grid-template-columns:minmax(0,1fr) 480px}
   <span class="db-tag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L1 21h22L12 2zm0 4.5L19.5 19h-15L12 6.5zM11 10v5h2v-5h-2zm0 6v2h2v-2h-2z"/></svg><b>DÉMO</b><span class="db-sim">· données simulées</span></span>
   <div class="db-actions">
     <button class="db-btn" type="button" id="db-parcours">Parcours</button>
+    <button class="db-btn" type="button" id="db-data">Comment ça marche</button>
     <button class="db-btn" type="button" id="db-switch" hidden>Changer de profil</button>
     <button class="db-btn" type="button" id="db-reset">Réinitialiser la démo</button>
   </div>
@@ -1836,6 +1837,41 @@ var PARCOURS=[
   {t:'5. SDIS terrain — reconnaissance sur place', d:'flowchart TD\n  A["Tournée du jour"] --> B["Formulaire sur place :<br/>accès, aspiration, camions, photo"]\n  B --> C{"Accès confirmé ?"}\n  C -->|Oui| D["Reconnue sur place<br/>niveau 3 (étoile)"]\n  C -->|Non| E["Signalée inaccessible<br/>retour niveau 1 + rouge"]'},
   {t:'6. SDIS terrain — mode feu', d:'flowchart TD\n  A["Place le feu<br/>GPS ou commune"] --> B["Points d\'eau triés<br/>distance + niveau"]\n  B --> C["Eau : besoin m³/h<br/>+ pleins de CCF (simulé)"]\n  B --> D["SMS volontaires (simulé) :<br/>ne vous déplacez pas"]\n  B --> E["Y aller :<br/>itinéraire"]\n  C --> F["Clôture du feu"]\n  D --> F'}
 ];
+var DATAFLOW='flowchart LR\n'+
+'  subgraph E["ENTRÉES"]\n    direction TB\n    E1["OpenStreetMap<br/>bornes, plans d\'eau"]\n    E2["IGN Géoplateforme<br/>fond + ortho"]\n    E3["Sentinel-2<br/>images satellite"]\n    E4["LiDAR HD<br/>relief"]\n    E5["Agriculteurs<br/>déclarations + SMS"]\n    E6["Mairies<br/>contrôles CSV"]\n  end\n'+
+'  subgraph T["TRAITEMENTS"]\n    direction TB\n    T1["Détection d\'eau<br/>NDWI / MNDWI"]\n    T2["Estimation volume<br/>relief + surface"]\n    T3["Niveau + validation<br/>3 niveaux"]\n    T4["Accès camions<br/>+ pleins de CCF"]\n    T5["Tri autour du feu"]\n  end\n'+
+'  subgraph S["SORTIES"]\n    direction TB\n    S1["Carte + fiches"]\n    S2["Mode feu<br/>points triés + eau"]\n    S3["Alertes SMS<br/>volontaires"]\n    S4["Exports SDIS<br/>GeoJSON, Afigéo, GPKG"]\n    S5["Bilan Département<br/>PDF"]\n    S6["Interconnexion<br/>REMOcRA / SIG"]\n  end\n'+
+'  E3 --> T1\n  E4 --> T2\n  E1 --> T3\n  E5 --> T3\n  E6 --> T3\n  T1 --> T2 --> T3 --> T4 --> T5\n  E2 --> S1\n  T3 --> S1\n  T5 --> S2\n  E5 --> S3\n  T3 --> S4\n  T4 --> S5\n  S4 --> S6\n'+
+'  classDef reel fill:#dcf1e3,stroke:#1d8748,color:#0f3d22;\n  classDef sim fill:#ffe7bd,stroke:#8a4b00,color:#5a3200;\n  classDef prevu fill:#dbe6f7,stroke:#003798,color:#002a66;\n'+
+'  class E1,E2,E6,T1,T2,T3,T4,T5,S1,S2,S4,S5 reel;\n  class E3,E4,E5,S3 sim;\n  class S6 prevu;';
+function drow(zone,el,st,det){ return '<tr><td>'+zone+'</td><td>'+esc(el)+'</td><td><span class="gtag '+st[0]+'">'+st[1]+'</span></td><td>'+esc(det)+'</td></tr>'; }
+function guideDataHtml(){
+  var R=['reel','réel'], SI=['sim','simulé'], P=['prevu','prévu'];
+  var h='<section class="gsec"><p class="lead">De la donnée brute à l\'écran. Chaque brique est <b>réelle</b> (utilisée telle quelle aujourd\'hui), <b>simulée</b> (fabriquée pour la démo) ou <b>prévue</b> (branchée en production).</p>';
+  h+='<div class="gcols"><div class="gcol"><h4>Réel <span class="gtag reel">réel</span></h4><ul><li>Positions OpenStreetMap</li><li>Fond et ortho IGN</li><li>Algorithmes (eau, volume, validation, accès, tri)</li><li>Carte, fiches, exports, bilan</li></ul></div>';
+  h+='<div class="gcol"><h4>Simulé <span class="gtag sim">simulé</span></h4><ul><li>Images Sentinel-2, relief LiDAR</li><li>Niveaux et vérité terrain</li><li>Déclarations d\'exemple</li><li>Envois de SMS</li></ul></div>';
+  h+='<div class="gcol"><h4>Prévu <span class="gtag prevu">prévu</span></h4><ul><li>Flux Sentinel-2 / LiDAR réels</li><li>Envoi SMS Twilio à grande échelle</li><li>Interconnexion REMOcRA / SIG</li></ul></div></div>';
+  h+='<div class="mermaid">'+DATAFLOW+'</div></section>';
+  h+='<section class="gsec"><h3>Le détail</h3><table><thead><tr><th>Étape</th><th>Élément</th><th>État</th><th>Détail</th></tr></thead><tbody>';
+  h+=drow('Entrée','OpenStreetMap',R,'Bornes, mares, étangs, citernes (ODbL).');
+  h+=drow('Entrée','IGN Géoplateforme',R,'Fond cartographique et images aériennes (ortho).');
+  h+=drow('Entrée','Sentinel-2',SI,'Images satellite reconstituées pour la démo (synthS2).');
+  h+=drow('Entrée','LiDAR HD',SI,'Relief reconstitué autour du plan d\'eau (buildDEM).');
+  h+=drow('Entrée','Agriculteurs',SI,'Déclarations, photos, niveaux et réponses SMS d\'exemple.');
+  h+=drow('Entrée','Mairies',R,'Import CSV des contrôles de bornes (exemple fourni).');
+  h+=drow('Traitement','Détection d\'eau',R,'NDWI / MNDWI : contour de la surface en eau.');
+  h+=drow('Traitement','Estimation du volume',R,'Surface + relief, écart affiché vs vérité terrain.');
+  h+=drow('Traitement','Niveau + validation',R,'Plein / basse / à sec ; déclarée → vérifiée → reconnue.');
+  h+=drow('Traitement','Accès + pleins de CCF',R,'Camions en même temps ; volume × 80 % ÷ 4 m³.');
+  h+=drow('Sortie','Carte et fiches',R,'Niveaux, accès, jauge, courbe, historique.');
+  h+=drow('Sortie','Mode feu',R,'Points triés, besoin en eau, pleins de CCF.');
+  h+=drow('Sortie','Alertes SMS',SI,'« Ne vous déplacez pas » ; réponses 1 / 2 / 3 / STOP.');
+  h+=drow('Sortie','Exports SDIS',R,'GeoJSON, CSV, Afigéo PEI, GeoPackage.');
+  h+=drow('Sortie','Bilan Département',R,'PDF ; chiffres simulés.');
+  h+=drow('Sortie','Interconnexion',P,'REMOcRA / SIG : branchement prévu en production.');
+  h+='</tbody></table></section>';
+  return h;
+}
 var mermaidState=0; // 0 none, 1 loading, 2 ready
 function loadMermaid(cb){
   if(mermaidState===2){ cb(); return; }
@@ -1863,6 +1899,7 @@ function openGuide(kind){
 }
 function closeGuide(){ var m=document.getElementById('gmodal'); if(m) m.hidden=true; document.body.classList.remove('gmodal-open'); }
 document.getElementById('db-parcours').addEventListener('click',function(){ openGuide('parcours'); });
+document.getElementById('db-data').addEventListener('click',function(){ openGuide('data'); });
 document.getElementById('gclose').addEventListener('click',closeGuide);
 document.getElementById('gmodal').addEventListener('click',function(e){ if(e.target===this) closeGuide(); });
 document.addEventListener('keydown',function(e){ if(e.key==='Escape' && !document.getElementById('gmodal').hidden) closeGuide(); });
