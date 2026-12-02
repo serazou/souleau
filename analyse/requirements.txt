@@ -1,3 +1,0 @@
-# Étapes 0-3 : bibliothèque standard uniquement.
-# Les dépendances satellite / LiDAR (rasterio, geopandas, pystac-client…) arriveront avec les étapes 4 et 5.
-pytest>=8

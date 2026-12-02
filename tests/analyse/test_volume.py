@@ -1,7 +1,7 @@
 import pytest
 
-from analyse import config
-from analyse.volume import (Capacite, ajuster_berges, capacite_berges, capacite_declaration,
+from souleau.analyse import config
+from souleau.analyse.volume import (Capacite, ajuster_berges, capacite_berges, capacite_declaration,
                             capacite_lidar_sec, capacite_loi_generique, meilleure_capacite,
                             volume_du_jour)
 

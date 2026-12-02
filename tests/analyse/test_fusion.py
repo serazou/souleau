@@ -2,9 +2,9 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from analyse import config
-from analyse.fusion import fusionner, obs_pompier, obs_satellite, obs_sms, sigma_vieilli
-from analyse.volume import Capacite
+from souleau.analyse import config
+from souleau.analyse.fusion import fusionner, obs_pompier, obs_satellite, obs_sms, sigma_vieilli
+from souleau.analyse.volume import Capacite
 
 T = datetime(2026, 8, 15, 12, 0)
 

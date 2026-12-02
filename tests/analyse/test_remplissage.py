@@ -1,7 +1,7 @@
 import pytest
 
-from analyse import config
-from analyse.remplissage import couleur, fourchette_taux, statut_appli, taux_remplissage
+from souleau.analyse import config
+from souleau.analyse.remplissage import couleur, fourchette_taux, statut_appli, taux_remplissage
 
 
 def test_pleine_et_vide():

@@ -2,14 +2,16 @@
 
 Estime chaque semaine, pour chaque réserve, le volume restant, le taux de remplissage et la couleur affichée sur la carte, sans mesurer la profondeur. Voir la fiche architecture du projet.
 
+Le code est dans `src/souleau/analyse/`, les tests dans `tests/analyse/`. Dépendances gérées par [uv](https://docs.astral.sh/uv/) :
+
 ```
-python3 -m pip install -r analyse/requirements.txt
-python3 -m pytest analyse
+uv sync
+uv run pytest
 ```
 
 | Étape | Module | État |
 |---|---|---|
-| 0. Socle : réglages, dépendances, tests | `config.py`, `requirements.txt` | fait |
+| 0. Socle : réglages, dépendances, tests | `config.py`, `pyproject.toml` | fait |
 | 1. Taux de remplissage et couleur | `remplissage.py` | fait |
 | 2. Courbe surface-volume | `volume.py` | fait |
 | 3. Fusion pondérée | `fusion.py` | fait |
