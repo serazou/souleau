@@ -1416,8 +1416,8 @@ function renderFiche(){
   if(p.passes && !terrain){
     var lvs=null; p.passes.forEach(function(x){ if(x.ok&&x.day<=S.day) lvs=x; });
     if(lvs){ var err=lvs.Vtrue>0? (lvs.V-lvs.Vtrue)/lvs.Vtrue*100 : 0;
-      h+='<h3 class="s">Satellite · passage du '+E.fmtLong(lvs.day)+'</h3><div class="rasters"><figure><canvas id="cv-ndwi" width="240" height="240"></canvas><figcaption>NDWI Sentinel-2 · contour jaune : eau détectée</figcaption></figure><figure><canvas id="cv-dem" width="240" height="240"></canvas><figcaption>Relief LiDAR HD · bleu : eau sous le niveau estimé</figcaption></figure></div>';
-      h+='<dl class="stats"><dt>Nuages</dt><dd>'+lvs.cloud+' %</dd><dt>Surface en eau</dt><dd>'+fmtNum(lvs.S/10000,2)+' ha</dd><dt>Volume estimé</dt><dd>'+fmtVol(lvs.V)+'</dd><dt>Vérité terrain simulée</dt><dd>'+fmtVol(lvs.Vtrue)+' · écart '+(err>=0?'+':'')+fmtNum(err,1)+' %</dd></dl>';
+      h+='<h3 class="s">Satellite · passage du '+E.fmtLong(lvs.day)+' <span class="sim sm">images simulées</span></h3><div class="rasters"><figure><canvas id="cv-ndwi" width="240" height="240"></canvas><figcaption>NDWI Sentinel-2 <span class="sim sm">simulé</span> · contour jaune : eau détectée</figcaption></figure><figure><canvas id="cv-dem" width="240" height="240"></canvas><figcaption>Relief LiDAR HD <span class="sim sm">simulé</span> · bleu : eau sous le niveau estimé</figcaption></figure></div>';
+      h+='<dl class="stats"><dt>Nuages</dt><dd>'+lvs.cloud+' %</dd><dt>Surface en eau</dt><dd>'+fmtNum(lvs.S/10000,2)+' ha</dd><dt>Volume estimé</dt><dd>'+fmtVol(lvs.V)+'</dd><dt>Vérité terrain <span class="sim sm">simulé</span></dt><dd>'+fmtVol(lvs.Vtrue)+' · écart '+(err>=0?'+':'')+fmtNum(err,1)+' %</dd></dl>';
     }
     h+='<h3 class="s">Courbe du niveau</h3>'+seriesChart(p);
   }
