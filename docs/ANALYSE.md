@@ -15,9 +15,9 @@ uv run pytest
 | 1. Taux de remplissage et couleur | `remplissage.py` | fait |
 | 2. Courbe surface-volume | `volume.py` | fait |
 | 3. Fusion pondérée | `fusion.py` | fait |
-| 4. Surface en eau Sentinel-2 | `inpe.py`, `sentinel2.py`, `surfaces.py` | fait (5 plans d'eau tests) |
+| 4. Surface en eau Sentinel-2 | `inpe.py`, `sentinel2.py`, `surfaces.py` | fait (709 plans d'eau, 2025-2026) |
 | 5. LiDAR HD IGN | à venir | |
-| 6. Branchement dans l'appli | à venir | |
+| 6. Branchement dans l'appli | `export_appli.py`, `index.html` | fait (SDIS 86) |
 
 ## Étape 1 : taux et couleur
 
@@ -163,3 +163,25 @@ Résultat sur les 709 plans d'eau :
 - En août, la couleur de 257 à 324 plans d'eau sur 703 dépend de ce critère (rouges en eau libre seule, pas avec l'eau couverte).
 - **Fait** : dans la fusion, `obs_satellite(..., part_couverte=…)` ajoute jusqu'à ±0,25 d'écart type selon la part d'eau couverte (`SIGMA_EAU_COUVERTE`), ce qui baisse la confiance ; l'état porte `eau_couverte = True` (« eau peut-être surestimée ») quand la dernière mesure satellite retenue est couverte à plus de 50 %.
 - **À faire** : la tournée de vérification de `docs/VERIFICATION_TERRAIN.md` (20 plans d'eau autour de Civaux, Queaux et Persac).
+
+## Étape 6 : branchement dans l'appli
+
+```
+uv run souleau-export 86
+```
+
+Lit `plans_tous_86.geojson`, `surfaces_tous_86.csv.gz` et `plein_bord_tous_86.csv`, et écrit deux niveaux de données (option « résumé + détail à la demande ») :
+
+| Fichier | Contenu | Taille | Chargé |
+|---|---|---|---|
+| `data/analyse/appli_86.json` | les 709 plans d'eau : contour simplifié à 4 m, plein bord, capacité, et pour chaque passage depuis le 1er avril 2026 : jour, % de remplissage, % d'eau couverte, confiance (0 haute, 1 moyenne, 2 basse) | 723 Ko (≈ 190 Ko compressé) | au démarrage |
+| `data/analyse/fiches_86/<id>.json` | attributs INPE, contour complet, plein bord, capacité et toute la série 2025-2026 (surface, eau libre, part couverte, part masquée, alerte) | 3,4 Mo au total, quelques Ko par plan d'eau | à l'ouverture de la fiche |
+
+Dans l'appli (`index.html`), si `appli_<code>.json` existe, les plans d'eau réels remplacent les réserves naturelles simulées du département :
+- couleur, niveau et volume du jour viennent du dernier passage Sentinel-2 avant la date simulée (jour 0 = 1er juin 2026) ;
+- la fiche ajoute une section « Satellite Sentinel-2 » : niveau, capacité et sa source, plein bord observé contre contour INPE, part d'eau sous la végétation (message d'attention au-delà de 50 %, points creux sur la courbe), confiance ;
+- le graphique « Saisons 2025 et 2026 » se charge à l'ouverture de la fiche.
+
+Capacité : volume INPE quand il existe (23 plans d'eau, `capacite_inpe`, ±25 %), sinon loi générique (686). Sur ces 23 volumes, la loi générique surestime de 12 % en médiane (de 0,64 à 2,64 fois) ; un ajustement sur l'INPE donnerait V = 1,32·A^1,045 (×/÷ 1,44). Les coefficients `LOI_A` / `LOI_B` sont gardés tels quels en attendant le LiDAR (étape 5).
+
+Restent simulés dans l'appli : accès, propriétaires, SMS, relevés pompiers, et les autres départements.

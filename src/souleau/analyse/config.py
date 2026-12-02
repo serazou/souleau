@@ -22,6 +22,7 @@ INCERTITUDE = {
     'sms': 0.25,
     'berges': 0.30,
     'loi_generique': 0.35,
+    'inpe': 0.25,          # volume de l'INPE (champ vol_ou_cla), connu pour 23 plans d'eau sur 709
 }
 
 # --- Loi générique V = a * A ** b (étape 2) ----------------------------------
@@ -30,6 +31,9 @@ INCERTITUDE = {
 # (2021) une fois l'article relu, puis à recalibrer au pilote.
 LOI_A = 0.198
 LOI_B = 1.234
+# Contrôle sur les 23 volumes INPE du Sud-Vienne (6 000 à 290 000 m²) : cette loi les
+# surestime de 12 % en médiane (0,64 à 2,64 fois) ; un ajustement direct donne
+# V = 1,32 * A ** 1,045, dispersion d'un facteur 1,44 (cohérent avec ±35 %).
 
 # --- Ajustement des berges A = c * (z - z_fond) ** m (étape 2) --------------
 BERGES_POINTS_MIN = 4        # nombre minimal de couples (altitude, surface)

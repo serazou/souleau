@@ -140,6 +140,13 @@ def capacite_loi_generique(surface_pleine: float) -> Capacite:
     return Capacite(v, config.INCERTITUDE['loi_generique'], 'loi_generique')
 
 
+def capacite_inpe(volume_m3: float) -> Capacite:
+    """Volume donné par l'Inventaire national des plans d'eau (champ vol_ou_cla)."""
+    if volume_m3 is None or volume_m3 <= 0:
+        raise ValueError('volume INPE absent ou nul')
+    return Capacite(float(volume_m3), config.INCERTITUDE['inpe'], 'inpe')
+
+
 # --- Choix et volume du jour -------------------------------------------------
 
 def meilleure_capacite(capacites: Sequence[Capacite]) -> Capacite:

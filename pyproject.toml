@@ -15,6 +15,7 @@ dependencies = [
 [project.scripts]
 souleau = "souleau:main"
 souleau-surfaces = "souleau.analyse.surfaces:main"
+souleau-export = "souleau.analyse.export_appli:main"
 
 [build-system]
 requires = ["uv_build>=0.12.15,<0.13.0"]

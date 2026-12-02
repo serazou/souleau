@@ -81,7 +81,7 @@ Effectifs d'un feu : estimation de départ selon la surface et le vent (1 groupe
 La démo est honnête sur ses données : chaque élément simulé est étiqueté « simulé » à l'écran, et le détail est dans `docs/DONNEES.md` (réel / simulé / prévu).
 
 - **Images Sentinel-2 et relief LiDAR HD** : reconstitués pour la démo (`synthS2`, `buildDEM`). Le calcul Sentinel hebdomadaire réel reste à brancher.
-- **Niveaux d'eau et vérité terrain** : simulés. Les algorithmes (détection d'eau NDWI/MNDWI, estimation de volume, classement) tournent pour de vrai sur ces données.
+- **Niveaux d'eau et vérité terrain** : simulés, sauf pour le **SDIS 86** (Sud-Vienne) où les 709 plans d'eau INPE ont leurs niveaux Sentinel-2 réels 2025-2026 (voir `docs/ANALYSE.md`, étape 6). Les algorithmes (détection d'eau NDWI/MNDWI, estimation de volume, classement) tournent pour de vrai sur ces données.
 - **Déclarations d'agriculteurs** : exemples simulés ; la photo d'exemple et la description « proposée par l'IA » sont des stubs modifiables (la vraie description par IA reste à brancher).
 - **SMS** : tous simulés dans la démo (cadre de téléphone, étiquette « SMS simulé »). En production, envoi via Twilio (la spécification prévoit OVHcloud et un hébergement en France).
 - **Comptes (B0)** : pas de comptes ; en production un code d'accès protège l'envoi de SMS et le journal partagé.
