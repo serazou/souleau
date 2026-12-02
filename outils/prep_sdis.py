@@ -137,26 +137,19 @@ def build(code):
     inzone = lambda la, lo: Z[0] <= la <= Z[2] and Z[1] <= lo <= Z[3]
 
     print('   bornes OpenStreetMap…', flush=True)
-    pei = overpass(f'[out:json][timeout:180];area["ref:INSEE"="{code}"]["admin_level"="6"]->.a;(node["emergency"~"^(fire_hydrant|suction_point|water_tank)$"](area.a););out body;')['elements']
+    pei = overpass(f'[out:json][timeout:180];area["ref:INSEE"="{code}"]["admin_level"="6"]->.a;(nwr["emergency"~"^(fire_hydrant|suction_point|water_tank|fire_water_pond)$"](area.a););out center tags;')['elements']
+    for e in pei:  # citernes et réserves dessinées en surface : on garde leur centre
+        if 'center' in e: e['lat'], e['lon'] = e['center']['lat'], e['center']['lon']
+    pei = [e for e in pei if 'lat' in e]
     print(f'   {len(pei)} points d\'eau ; étangs et fermes de la zone pilote…', flush=True)
     zone = overpass(f'[out:json][timeout:180][bbox:{Z[0]},{Z[1]},{Z[2]},{Z[3]}];(way["natural"="water"]["water"~"^(pond|reservoir|basin|lake)$"];way["landuse"="reservoir"];);out geom tags;way["landuse"="farmyard"];out center tags;')['elements']
 
-    # Réserves déclarées par SMS : citernes réelles de la zone, sinon cours de ferme
-    tanks = [{'pt': (e['lat'], e['lon']), 'e': e} for e in pei if e['tags'].get('emergency') == 'water_tank' and inzone(e['lat'], e['lon'])]
-    farms = [{'pt': (e['center']['lat'], e['center']['lon']), 'e': e, 'farm': True} for e in zone if e['tags'].get('landuse') == 'farmyard' and 'center' in e]
-    sms = spread(tanks, 8, key=lambda c: c['e']['tags'].get('water_tank:type') == 'flexible')
-    if len(sms) < 8: sms += spread(farms, 8 - len(sms), key=lambda c: 0)
-    sms_ids = {c['e']['id'] for c in sms if not c.get('farm')}
-    SMS = []
-    for c in sms:
-        t = c['e']['tags']; vol = t.get('water_tank:volume', ''); cap = None
-        try:
-            v = float(''.join(ch for ch in vol if ch.isdigit() or ch == '.'))
-            cap = v / 1000 if v > 2000 else v
-            if cap < 20: cap = None
-        except ValueError: pass
-        SMS.append({'lat': round(c['pt'][0], 5), 'lon': round(c['pt'][1], 5), 'ci': commune_of(*c['pt']), 'cap': cap, 'ref': t.get('ref'),
-                    'flex': t.get('water_tank:type') == 'flexible', 'farm': bool(c.get('farm'))})
+    # Réserves privées fictives de la démo SMS : placées dans de vraies cours de ferme.
+    # Les vraies citernes d'OpenStreetMap restent des points d'eau officiels, jamais transformées en réserves fictives.
+    farms = [{'pt': (e['center']['lat'], e['center']['lon']), 'e': e} for e in zone if e['tags'].get('landuse') == 'farmyard' and 'center' in e]
+    SMS = [{'lat': round(c['pt'][0], 5), 'lon': round(c['pt'][1], 5), 'ci': commune_of(*c['pt']), 'cap': None, 'ref': None, 'flex': i % 3 != 0, 'farm': False}
+           for i, c in enumerate(spread(farms, 8, key=lambda c: 0))]
+    sms_ids = set()
 
     # Bornes des mairies (tout le département)
     TYPE = {'pillar': 'PI', 'underground': 'BI', 'pipe': 'PA'}
@@ -211,7 +204,10 @@ def build(code):
     os.makedirs(OUT, exist_ok=True)
     with open(os.path.join(OUT, f'{code}.json'), 'w', encoding='utf-8') as f:
         json.dump(data, f, ensure_ascii=False, separators=(',', ':'))
-    print(f'   OK : {len(H)} bornes, {len(P)} étangs, {len(SMS)} réserves SMS, démo près de {fire["nom"]}', flush=True)
+    sys.path.insert(0, HERE)
+    import ajouter_bornes
+    added = ajouter_bornes.merge(code, verbose=False)
+    print(f'   OK : {len(H)} bornes OpenStreetMap{f" + {added} ajoutées" if added else ""}, {len(P)} étangs, {len(SMS)} réserves SMS, démo près de {fire["nom"]}', flush=True)
     return {'code': code, 'nom': nom, 'bornes': len(H)}
 
 if __name__ == '__main__':
