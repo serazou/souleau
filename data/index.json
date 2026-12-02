@@ -15,8 +15,18 @@
   "bornes": 3802
  },
  {
+  "code": "40",
+  "nom": "Landes",
+  "bornes": 4459
+ },
+ {
   "code": "86",
   "nom": "Vienne",
   "bornes": 9767
+ },
+ {
+  "code": "87",
+  "nom": "Haute-Vienne",
+  "bornes": 976
  }
 ]
