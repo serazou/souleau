@@ -160,4 +160,6 @@ Résultat sur les 709 plans d'eau :
 **Limites à vérifier avant usage** :
 - L'eau couverte représente en médiane 57 % des pixels d'eau : la mesure repose beaucoup sur ce seuil, calé sur 8 plans d'eau et un seul cas à sec.
 - Une vase encore humide, une roselière ou un bord ombragé peuvent passer sous 0,12 et compter comme de l'eau : risque de **surestimer** l'eau restante (Usson-du-Poitou, presque vide en eau libre en août 2026, ressort à environ 40 %). C'est l'erreur la plus dangereuse pour les pompiers.
-- À faire : vérifier sur le terrain ou sur des orthophotos datées quelques plans d'eau vidés, et baisser la confiance des mesures surtout faites d'eau couverte.
+- En août, la couleur de 257 à 324 plans d'eau sur 703 dépend de ce critère (rouges en eau libre seule, pas avec l'eau couverte).
+- **Fait** : dans la fusion, `obs_satellite(..., part_couverte=…)` ajoute jusqu'à ±0,25 d'écart type selon la part d'eau couverte (`SIGMA_EAU_COUVERTE`), ce qui baisse la confiance ; l'état porte `eau_couverte = True` (« eau peut-être surestimée ») quand la dernière mesure satellite retenue est couverte à plus de 50 %.
+- **À faire** : la tournée de vérification de `docs/VERIFICATION_TERRAIN.md` (20 plans d'eau autour de Civaux, Queaux et Persac).
