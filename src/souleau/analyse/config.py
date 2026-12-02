@@ -89,6 +89,13 @@ S2_NUAGES_MAX = 80        # % de nuages sur la dalle entière : au-delà, on ne 
 # NDWI = (vert - PIR) / (vert + PIR) ; MNDWI = (vert - MIR) / (vert + MIR).
 SEUIL_NDWI = 0.0
 SEUIL_MNDWI = 0.0
+# Eau couverte : sous un tapis de végétation flottante ou d'algues (eaux eutrophes,
+# très fréquentes ici), NDWI et MNDWI ne voient plus l'eau, mais le moyen infrarouge
+# (B11) reste très bas car l'eau dessous l'absorbe. Mesuré en avril 2026 : 0,06 à 0,10
+# sur 8 plans d'eau couverts (en eau sur l'orthophoto), contre 0,155 sur une retenue
+# vraiment à sec en août et 0,17 à 0,21 sur les sols alentour.
+SEUIL_MIR_EAU_COUVERTE = 0.12
+COMPTER_EAU_COUVERTE = True
 # Classes SCL (scene classification) considérées comme masquées :
 # 0 sans donnée, 1 saturé, 3 ombre de nuage, 8 et 9 nuages, 10 cirrus, 11 neige.
 SCL_MASQUE = (0, 1, 3, 8, 9, 10, 11)

@@ -110,3 +110,18 @@ def test_plan_inpe_sans_altitude():
     p = _plan(f)
     assert p['geometry']['coordinates'][0][0][0] == [0.6, 46.1]
     assert p['properties']['commune'] == 'Le Vigeant' and p['id'] == 'PLANINPE1'
+
+
+def test_eau_couverte():
+    # Eau libre ; eau sous végétation flottante (PIR haut, MIR bas) ; prairie ; vase sèche.
+    vert = np.array([0.06, 0.05, 0.08, 0.10], dtype='float32')
+    pir = np.array([0.02, 0.20, 0.35, 0.18], dtype='float32')
+    mir = np.array([0.01, 0.07, 0.20, 0.16], dtype='float32')
+    assert s2.masque_eau(vert, pir, mir).tolist() == [True, False, False, False]
+    assert s2.masque_eau_couverte(vert, pir, mir).tolist() == [False, True, False, False]
+
+
+def test_part_couverte():
+    m = s2.Mesure('P', T, 'x', 10, 0, 8, 6)
+    assert m.part_couverte == pytest.approx(0.75)
+    assert s2.Mesure('P', T, 'x', 10, 0, 0).part_couverte == 0.0

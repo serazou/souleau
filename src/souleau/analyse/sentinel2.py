@@ -105,8 +105,14 @@ def indice(a: np.ndarray, b: np.ndarray) -> np.ndarray:
 
 
 def masque_eau(vert, pir, mir) -> np.ndarray:
+    """Eau libre : NDWI et MNDWI au-dessus des seuils."""
     ndwi, mndwi = indice(vert, pir), indice(vert, mir)
     return (ndwi > config.SEUIL_NDWI) & (mndwi > config.SEUIL_MNDWI)
+
+
+def masque_eau_couverte(vert, pir, mir) -> np.ndarray:
+    """Eau couverte (végétation flottante, algues) : pas d'eau libre, mais moyen infrarouge très bas."""
+    return ~masque_eau(vert, pir, mir) & (mir < config.SEUIL_MIR_EAU_COUVERTE)
 
 
 @dataclass(frozen=True)
@@ -116,7 +122,12 @@ class Mesure:
     produit: str
     pixels_contour: int
     pixels_masques: int
-    pixels_eau: int
+    pixels_eau: int          # eau libre + eau couverte (si COMPTER_EAU_COUVERTE)
+    pixels_couverts: int = 0  # dont eau couverte
+
+    @property
+    def part_couverte(self) -> float:
+        return self.pixels_couverts / self.pixels_eau if self.pixels_eau else 0.0
 
     @property
     def part_masquee(self) -> float:
@@ -168,7 +179,9 @@ def _compter_plans(produit: Produit, brut, transform, geoms) -> List[Mesure]:
     from rasterio.windows import from_bounds
     v, p, m = (reflectance(brut[k], produit.echelle[k], produit.decalage[k]) for k in ('vert', 'pir', 'mir'))
     masque = np.isin(brut['scl'], config.SCL_MASQUE) | np.isnan(v) | np.isnan(p) | np.isnan(m)
-    eau = masque_eau(v, p, m)
+    libre = masque_eau(v, p, m)
+    couverte = masque_eau_couverte(v, p, m) if config.COMPTER_EAU_COUVERTE else np.zeros_like(libre)
+    eau = libre | couverte
     hauteur, largeur = eau.shape
     out = []
     for pid, g, (x0, y0, x1, y1) in geoms:
@@ -180,7 +193,8 @@ def _compter_plans(produit: Produit, brut, transform, geoms) -> List[Mesure]:
         sous = transform * transform.translation(c0, r0)
         contour = rasterize([g], out_shape=(r1 - r0, c1 - c0), transform=sous, fill=0, default_value=1, dtype='uint8')
         n, nm, ne = compter(contour, eau[r0:r1, c0:c1], masque[r0:r1, c0:c1])
-        out.append(Mesure(pid, produit.date, produit.nom, n, nm, ne))
+        _, _, nc = compter(contour, couverte[r0:r1, c0:c1], masque[r0:r1, c0:c1])
+        out.append(Mesure(pid, produit.date, produit.nom, n, nm, ne, nc))
     return out
 
 

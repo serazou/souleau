@@ -67,7 +67,7 @@ def ecrire_surfaces(mesures: List[s2.Mesure], plans: Dict[str, Dict], fichier: P
     with ouvrir(fichier, 'wt', newline='') as fh:
         w = csv.writer(fh)
         w.writerow(['plan_id', 'date', 'produit', 'superficie_inpe_m2', 'pixels_contour',
-                    'pixels_masques', 'pixels_eau', 'part_masquee', 'surface_eau_m2', 'aberrante'])
+                    'pixels_masques', 'pixels_eau', 'pixels_eau_couverte', 'part_masquee', 'surface_eau_m2', 'aberrante'])
         for pid, ms in par_plan.items():
             ref = plans[pid]['properties']['superficie']
             ab = s2.aberrantes([m.surface_eau_m2 for m in ms], ref)
@@ -76,7 +76,7 @@ def ecrire_surfaces(mesures: List[s2.Mesure], plans: Dict[str, Dict], fichier: P
                 if s is not None and not a:
                     propres[pid].append(s)
                 w.writerow([m.plan_id, m.date.date().isoformat(), m.produit, ref, m.pixels_contour,
-                            m.pixels_masques, m.pixels_eau, round(m.part_masquee, 3),
+                            m.pixels_masques, m.pixels_eau, m.pixels_couverts, round(m.part_masquee, 3),
                             '' if s is None else round(s), int(a)])
     return propres
 
