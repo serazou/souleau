@@ -68,7 +68,8 @@ Toutes les valeurs (écarts types, vieillissement, seuils de confiance) sont dan
 ## Étape 4 : surface en eau Sentinel-2
 
 ```
-uv run souleau-surfaces 86 --annee 2026 --mois 4-10
+uv run souleau-surfaces 86            # 5 plans d'eau tests, saisons 2025 et 2026 (avril-octobre)
+uv run souleau-surfaces 86 --tous     # tous les plans d'eau mesurables
 ```
 
 1. **Contours** : les 5 462 plans d'eau INPE de la zone d'étude Sud-Vienne, par le WFS de la Géoplateforme (`INPE:inpe`), mis en cache dans `data/cache/` (non versionné).
@@ -76,7 +77,11 @@ uv run souleau-surfaces 86 --annee 2026 --mois 4-10
 3. **Images** : Sentinel-2 L2A au format COG du bucket public AWS d'Element 84, listées directement dans le bucket (pas besoin du catalogue STAC ni de compte). Seule la fenêtre autour de chaque plan d'eau est lue. Les dalles à plus de 80 % de nuages sont ignorées.
 4. **Mesure** : réflectance = valeur × 0,0001. **Le décalage de −0,1 annoncé dans la fiche n'est pas appliqué** : les COG l'ont déjà retiré (l'eau sombre vaut 200 à 300 en proche infrarouge), et l'appliquer rendait les réflectances négatives. Pixel en eau si NDWI > 0 et MNDWI > 0. Nuages, ombres, cirrus et absences de données masqués par la couche SCL ; date inutilisable si plus de 20 % du contour est masqué ; sinon la part masquée est supposée en eau dans la même proportion que la part visible.
 5. **Nettoyage** : une mesure par plan d'eau et par jour (la moins masquée), puis filtre dans le temps : une mesure à plus de 15 points de la médiane de ses 3 voisines de chaque côté est marquée `aberrante` (ombres et voiles que SCL classe « non classé »).
-6. **Sortie** : `data/analyse/surfaces_86.csv`, une ligne par plan d'eau et par jour.
+6. **Plans d'eau mesurables** (`--tous`) : au moins 3 000 m² (30 pixels) et vus en eau par le satellite d'après l'INPE. En Sud-Vienne : 791 plans d'eau sur 5 462, mais 81 % de la surface en eau (709 dans la dalle 31TCM). Les autres restent gris et dépendent du terrain (SMS, pompiers).
+7. **Surface plein bord** (`plein_bord.py`) : 95e centile des surfaces propres sur toutes les saisons, plafonné à la surface INPE ; avec moins de 10 mesures, `surf_20` INPE, sinon le contour INPE.
+8. **Sorties** dans `data/analyse/` (`<sel>` = `tests` ou `tous`) : `plans_<sel>_86.geojson`, `surfaces_<sel>_86.csv` (une ligne par plan d'eau et par jour), `plein_bord_<sel>_86.csv`.
+
+Pour traiter beaucoup de plans d'eau, chaque image est lue une seule fois sur une fenêtre qui les couvre tous (environ 13 s par image pour 709 plans d'eau), au lieu d'une petite fenêtre par plan d'eau.
 
 ### Résultats sur avril-octobre 2026 (94 images, 77 jours)
 
@@ -92,7 +97,17 @@ Médiane mensuelle de la surface en eau, en % de la surface INPE, mesures aberra
 
 ### Limites constatées
 
-- **Contour INPE ≠ surface plein bord** : à Adriers, même en avril, 40 % du contour est classé en végétation (roselière, berges). Utiliser la surface INPE comme surface plein bord sous-estime le taux. À l'étape 6, la surface plein bord devra plutôt être la surface en eau maximale observée (sur plusieurs années).
+- **Contour INPE ≠ surface plein bord** : même plein, un plan d'eau ne montre que 52 à 86 % de son contour INPE en eau libre (roselières, berges, pixels mixtes). D'où la surface plein bord observée : avec elle, les plans d'eau fiables sont à 85-100 % en avril, contre 38-81 % avec la surface INPE.
+
+| Plan d'eau test | Surface INPE | Plein bord observé | Part du contour |
+|---|---|---|---|
+| Lathus-Saint-Rémy | 2 145 m² | 450 m² | 21 % |
+| Mauprévoir | 5 705 m² | 4 400 m² | 77 % |
+| Usson-du-Poitou | 14 017 m² | 9 025 m² | 64 % |
+| Mauprévoir | 26 760 m² | 23 041 m² | 86 % |
+| Adriers | 69 720 m² | 36 540 m² | 52 % |
+
+- **Adriers à 0 % en mai-juin, deux années de suite (2025 et 2026)** : ce n'est pas une ombre mais probablement une végétation flottante saisonnière (nénuphars, algues) qui cache l'eau au satellite. Ces plans d'eau devront être repérés et signalés comme peu fiables à cette saison.
 - **Ombres non détectées** : plusieurs dates de suite à Adriers (mai-juin) sont sombres dans toutes les bandes et classées « non classé » par SCL ; le filtre dans le temps ne les détecte pas quand elles se suivent.
 - **Petits plans d'eau** : sous environ 3 000 m² (30 pixels), la mesure est trop bruitée.
 - Une seule dalle (31TCM) : l'ouest de la zone (longitude < 0,4°) est sur la grille UTM 30 et n'est pas encore traité.
