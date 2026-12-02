@@ -40,6 +40,22 @@ BERGES_PAS_M = 0.02
 BERGES_M_MIN = 1 / (K_MAX - 1)
 BERGES_M_MAX = 1 / (K_MIN - 1)
 
+# --- Fusion (étape 3) ---------------------------------------------------------
+# Les observations sont fusionnées sur le taux de remplissage (0 à 1).
+# Écart type de départ, en points de taux (0,25 = ±25 points) :
+SIGMA_TAUX = {
+    'pompier': 0.10,   # relevé visuel d'un chef d'agrès
+    'sms': 0.25,       # réponse 1 / 2 / 3, classes larges
+}
+SIGMA_TAUX_MIN = 0.05          # plancher, même pour une très bonne mesure
+SURFACE_INCERTITUDE = 0.10     # erreur relative sur la surface en eau Sentinel-2 (pixels de 10 m)
+VIEILLISSEMENT_PAR_JOUR = 0.01 # le niveau bouge d'environ 1 point par jour en été
+REPONSES_SMS = {1: 1.00, 2: 0.50, 3: 0.10}
+
+# Confiance affichée selon l'écart type final sur le taux.
+CONFIANCE_HAUTE = 0.10
+CONFIANCE_MOYENNE = 0.20
+
 # --- Priorités terrain (étape 3) -------------------------------------------
 SMS_PRIORITAIRE_JOURS = 15
 RELEVE_POMPIER_PRIORITAIRE_HEURES = 48
