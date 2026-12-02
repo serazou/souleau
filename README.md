@@ -1,14 +1,26 @@
-# SAOUL'EAU · prototype
+# SAOUL'EAU · démo (pilote SDIS 11 · Aude)
 
-Montre aux pompiers où est l'eau, comment y accéder et combien il en reste. Une seule appli web, trois espaces :
+Montre aux pompiers où est l'eau, comment y accéder et combien il en reste. Une seule appli web. Cette version est une **démo** pour le pilote avec le **SDIS de l'Aude (11)** : tout est simulé et affiché comme tel (bandeau « DÉMO · données simulées » sur chaque écran). Elle ouvre sur un accueil où l'on choisit un des quatre profils.
 
 | Espace | Adresse | Écrans de la spécification |
 |---|---|---|
-| Bureau (SDIS prévision) | `/#86-bureau` | B1 tableau de bord, B2 carte, B3 fiche, B4 validations, B6 alertes, exports |
-| Terrain (CODIS, chef d'agrès) | `/#86-terrain` | C1 feu en cours, C2 placer le feu, C3 mode feu, C4 fiche simplifiée |
-| Agriculteur (lien reçu par SMS) | `/#86-declarer` | A1 à A5 |
+| Accueil (choix du profil) | `/#11-accueil` | Écran d'entrée, 4 profils |
+| Agriculteur (lien reçu par SMS) | `/#11-declarer` | A1 à A5 + « Mes réserves » |
+| Bureau (SDIS prévision) | `/#11-bureau` | B1 tableau de bord, B2 carte, B3 fiche, Validations, Tournées, alertes, exports |
+| Terrain (CODIS, chef d'agrès) | `/#11-terrain` | C1 feu en cours, C2 placer le feu, C3 mode feu, C4 fiche, Tournée |
+| Département (lecture seule) | `/#11-departement` | Bilan départemental, PDF |
 
-Le code du SDIS se choisit en haut à gauche (fichiers `data/<code>.json`).
+La démo est verrouillée sur le SDIS 11. Les autres départements existent toujours comme données (`data/<code>.json`) mais ne sont pas proposés dans l'interface de démo.
+
+## La démo
+
+- **Accueil** : quatre cartes de profil (Agriculteur, SDIS bureau, SDIS terrain, Département). Un clic simule une connexion pré-remplie puis ouvre l'espace. Un bandeau fixe « DÉMO · données simulées » reste sur tous les écrans, avec **Changer de profil** et **Réinitialiser la démo** (remise à zéro en un clic).
+- **Validation à 3 niveaux** : *déclarée* (contour pointillé) → *vérifiée à distance* par le bureau (contour plein) → *reconnue sur place* par le terrain (contour plein + étoile). Les points officiels restent pleins. Une réserve signalée vide ou inaccessible repasse en *déclarée*.
+- **Bureau** : onglet **Validations** (4 vues côte à côte + 4 points à cocher), onglet **Tournées** (affectation + SMS « passage demain »), exports GeoJSON / CSV / **Afigéo PEI** / **GeoPackage**.
+- **Terrain** : onglet **Tournée** (fiche de reconnaissance → niveau 3), mode feu avec bandeau **SIMULATION**, besoin en eau et pleins de CCF disponibles.
+- **Agriculteur** : téléphone pré-rempli, **photo d'exemple** + description **proposée par l'IA** (simulé, modifiable), écran **Mes réserves** (voir / modifier / supprimer).
+- **Deux schémas** dans le bandeau démo : **Parcours** (les 6 parcours utilisateurs) et **Comment ça marche** (le parcours des données, réel / simulé / prévu). Voir `docs/PARCOURS.md` et `docs/DONNEES.md`.
+- **Charte graphique** appliquée (bleu marine / bleu ciel / rouge feu, polices Barlow) : voir `docs/CHARTE.md`. Logos dans `assets/`.
 
 ## Ajouter un SDIS
 
@@ -47,7 +59,7 @@ réserves retirées, alertes traitées, SMS et réponses, signalements terrain, 
 Chaque changement est une opération ajoutée au journal `saouleau:ops:<code SDIS>` (`api/ops.js`) ; chaque poste rejoue le même journal dans le même ordre.
 Sans code, le navigateur garde ses propres données (mode démo).
 
-Les réserves déclarées par les agriculteurs sont validées d'office : le SDIS peut seulement en retirer une (erreur, doublon).
+Les réserves déclarées par les agriculteurs passent par une validation à 3 niveaux (déclarée → vérifiée à distance → reconnue sur place). Le SDIS peut aussi en retirer une (erreur, doublon) ; une réserve signalée vide ou inaccessible repasse en « déclarée ».
 
 Effectifs d'un feu : estimation de départ selon la surface et le vent (1 groupe feux de forêts = 4 CCF = 18 sapeurs-pompiers), que le COS peut remplacer.
 
@@ -60,14 +72,18 @@ Effectifs d'un feu : estimation de départ selon la surface et le vent (1 groupe
 | `POST /api/sms-incoming` | Webhook Twilio : 1, 2, 3, MODIF, STOP, aide (signature vérifiée) |
 | `GET /api/inbox` | Réponses reçues (code d'accès obligatoire) |
 | `POST /api/declarations` | Déclaration d'un agriculteur (consentement obligatoire) |
-| `GET /api/declarations?sdis=86` | Déclarations du département (code d'accès obligatoire) |
-| `GET/POST /api/ops?sdis=86` | Journal partagé des changements (code d'accès obligatoire) |
+| `GET /api/declarations?sdis=11` | Déclarations du département (code d'accès obligatoire) |
+| `GET/POST /api/ops?sdis=11` | Journal partagé des changements (code d'accès obligatoire) |
 
-## Écarts avec la spécification
+## Ce qui reste simulé (et à brancher en production)
 
-- Pas de comptes (B0) : un code d'accès protège l'envoi de SMS.
-- Description de la photo par IA : remplacée par des suggestions à toucher.
-- Niveaux satellite simulés (le calcul Sentinel hebdomadaire reste à brancher).
-- SMS via Twilio ; la spécification prévoit OVHcloud et un hébergement en France.
+La démo est honnête sur ses données : chaque élément simulé est étiqueté « simulé » à l'écran, et le détail est dans `docs/DONNEES.md` (réel / simulé / prévu).
+
+- **Images Sentinel-2 et relief LiDAR HD** : reconstitués pour la démo (`synthS2`, `buildDEM`). Le calcul Sentinel hebdomadaire réel reste à brancher.
+- **Niveaux d'eau et vérité terrain** : simulés. Les algorithmes (détection d'eau NDWI/MNDWI, estimation de volume, classement) tournent pour de vrai sur ces données.
+- **Déclarations d'agriculteurs** : exemples simulés ; la photo d'exemple et la description « proposée par l'IA » sont des stubs modifiables (la vraie description par IA reste à brancher).
+- **SMS** : tous simulés dans la démo (cadre de téléphone, étiquette « SMS simulé »). En production, envoi via Twilio (la spécification prévoit OVHcloud et un hébergement en France).
+- **Comptes (B0)** : pas de comptes ; en production un code d'accès protège l'envoi de SMS et le journal partagé.
+- **Interconnexion REMOcRA / SIG** : exports présents (GeoJSON, CSV, Afigéo PEI, GeoPackage, fichiers simulés) ; le branchement live reste à faire.
 - Pas encore de cache hors ligne, de déclenchement VigiEau automatique ni de Météo des forêts.
-- Données : bornes et plans d'eau OpenStreetMap (ODbL) ; niveaux, débits, contrôles et propriétaires simulés. Fond IGN Géoplateforme.
+- **Données réelles** : positions des bornes et plans d'eau OpenStreetMap (ODbL), fond et images aériennes IGN Géoplateforme.
