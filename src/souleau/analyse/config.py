@@ -59,3 +59,40 @@ CONFIANCE_MOYENNE = 0.20
 # --- Priorités terrain (étape 3) -------------------------------------------
 SMS_PRIORITAIRE_JOURS = 15
 RELEVE_POMPIER_PRIORITAIRE_HEURES = 48
+
+# --- Données d'entrée (étape 4) -----------------------------------------------
+# Zones pilotes (lat_min, lon_min, lat_max, lon_max), comme dans outils/prep_sdis.py.
+ZONES = {
+    '86': ('Sud-Vienne', (46.15, 0.30, 46.55, 0.95)),
+}
+WFS_GEOPF = 'https://data.geopf.fr/wfs/ows'
+COUCHE_INPE = 'INPE:inpe'
+SURFACE_MIN_M2 = 500  # plus petit : moins de 5 pixels Sentinel-2, non mesurable
+
+# --- Sentinel-2 (étape 4) -------------------------------------------------------
+# Images L2A au format COG sur AWS (bucket public, Element 84), sans compte.
+S2_BUCKET = 'https://sentinel-cogs.s3.us-west-2.amazonaws.com'
+S2_PREFIXE = 'sentinel-s2-l2a-cogs'
+# Dalles qui couvrent chaque zone pilote (grille MGRS).
+TUILES = {'86': ['31TCM']}
+# La fiche des images annonce un décalage de -0,1 (traitement 04.00 et suivants),
+# mais les COG de ce dépôt l'ont déjà retiré : l'eau sombre y vaut 200 à 300 en
+# proche infrarouge, impossible si +1 000 était inclus. L'appliquer une seconde
+# fois rend les réflectances négatives et fausse NDWI et MNDWI.
+S2_APPLIQUER_DECALAGE = False
+S2_NUAGES_MAX = 80        # % de nuages sur la dalle entière : au-delà, on ne lit pas l'image
+# Détection de l'eau : pixel en eau si NDWI > seuil ET MNDWI > seuil.
+# NDWI = (vert - PIR) / (vert + PIR) ; MNDWI = (vert - MIR) / (vert + MIR).
+SEUIL_NDWI = 0.0
+SEUIL_MNDWI = 0.0
+# Classes SCL (scene classification) considérées comme masquées :
+# 0 sans donnée, 1 saturé, 3 ombre de nuage, 8 et 9 nuages, 10 cirrus, 11 neige.
+SCL_MASQUE = (0, 1, 3, 8, 9, 10, 11)
+PART_MASQUEE_MAX = 0.20   # au-delà, la date est inutilisable pour ce plan d'eau
+MARGE_M = 30              # marge lue autour du contour, en mètres
+
+# Filtre des mesures aberrantes (ombres et voiles non détectés par SCL) :
+# une mesure s'écartant de plus de ECART_MAX (en part de la surface INPE) de la
+# médiane de ses voisines (VOISINES de chaque côté) est écartée.
+FILTRE_VOISINES = 3
+FILTRE_ECART_MAX = 0.15

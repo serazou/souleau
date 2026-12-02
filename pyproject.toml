@@ -7,10 +7,14 @@ authors = [
     { name = "exauceh", email = "houeglaex@gmail.com" }
 ]
 requires-python = ">=3.14"
-dependencies = []
+dependencies = [
+    "numpy>=2.5.5",
+    "rasterio>=1.5.2",
+]
 
 [project.scripts]
 souleau = "souleau:main"
+souleau-surfaces = "souleau.analyse.surfaces:main"
 
 [build-system]
 requires = ["uv_build>=0.12.15,<0.13.0"]

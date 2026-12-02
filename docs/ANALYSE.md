@@ -15,7 +15,7 @@ uv run pytest
 | 1. Taux de remplissage et couleur | `remplissage.py` | fait |
 | 2. Courbe surface-volume | `volume.py` | fait |
 | 3. Fusion pondérée | `fusion.py` | fait |
-| 4. Surface en eau Sentinel-2 | à venir | |
+| 4. Surface en eau Sentinel-2 | `inpe.py`, `sentinel2.py`, `surfaces.py` | fait (5 pilotes) |
 | 5. LiDAR HD IGN | à venir | |
 | 6. Branchement dans l'appli | à venir | |
 
@@ -64,3 +64,35 @@ Toutes les observations deviennent un taux de remplissage (0 à 1) avec un écar
 Exemple : un satellite « plein » d'hier et un SMS « presque vide » d'il y a 20 jours donnent 79 %. Le SMS n'est plus prioritaire, mais il compte encore pour environ un quart.
 
 Toutes les valeurs (écarts types, vieillissement, seuils de confiance) sont dans `config.py`.
+
+## Étape 4 : surface en eau Sentinel-2
+
+```
+uv run souleau-surfaces 86 --annee 2026 --mois 4-10
+```
+
+1. **Contours** : les 5 462 plans d'eau INPE de la zone pilote Sud-Vienne, par le WFS de la Géoplateforme (`INPE:inpe`), mis en cache dans `data/cache/` (non versionné).
+2. **Pilotes** : un plan d'eau par classe de taille (1 000-3 000, 3 000-10 000, 10 000-20 000, 20 000-50 000, 50 000-300 000 m²), retenue ou mare, entièrement dans la dalle 31TCM et visible par le satellite (`surf_20` INPE ≥ 50 % de la surface ; `surf_20` semble être la surface en eau au moins 20 % du temps sur 2017-2022). Liste dans `data/analyse/pilotes_86.geojson`.
+3. **Images** : Sentinel-2 L2A au format COG du bucket public AWS d'Element 84, listées directement dans le bucket (pas besoin du catalogue STAC ni de compte). Seule la fenêtre autour de chaque plan d'eau est lue. Les dalles à plus de 80 % de nuages sont ignorées.
+4. **Mesure** : réflectance = valeur × 0,0001. **Le décalage de −0,1 annoncé dans la fiche n'est pas appliqué** : les COG l'ont déjà retiré (l'eau sombre vaut 200 à 300 en proche infrarouge), et l'appliquer rendait les réflectances négatives. Pixel en eau si NDWI > 0 et MNDWI > 0. Nuages, ombres, cirrus et absences de données masqués par la couche SCL ; date inutilisable si plus de 20 % du contour est masqué ; sinon la part masquée est supposée en eau dans la même proportion que la part visible.
+5. **Nettoyage** : une mesure par plan d'eau et par jour (la moins masquée), puis filtre dans le temps : une mesure à plus de 15 points de la médiane de ses 3 voisines de chaque côté est marquée `aberrante` (ombres et voiles que SCL classe « non classé »).
+6. **Sortie** : `data/analyse/surfaces_86.csv`, une ligne par plan d'eau et par jour.
+
+### Résultats sur avril-octobre 2026 (94 images, 77 jours)
+
+Médiane mensuelle de la surface en eau, en % de la surface INPE, mesures aberrantes retirées :
+
+| Pilote | Surface INPE | Avr | Mai | Juin | Juil | Août | Sept | Oct | Verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| Lathus-Saint-Rémy | 2 145 m² (21 px) | 14 | 0 | 19 | 0 | 0 | 0 | 0 | trop petit |
+| Mauprévoir | 5 705 m² | 70 | 72 | 70 | 72 | 63 | 56 | 42 | cohérent |
+| Usson-du-Poitou | 14 017 m² | 58 | 55 | 43 | 34 | 2 | 16 | 16 | cohérent (presque à sec en août) |
+| Mauprévoir | 26 760 m² | 89 | 64 | 53 | 58 | 57 | 51 | 54 | cohérent |
+| Adriers | 69 720 m² | 40 | 8 | 0 | 35 | 32 | 32 | 27 | peu fiable |
+
+### Limites constatées
+
+- **Contour INPE ≠ surface plein bord** : à Adriers, même en avril, 40 % du contour est classé en végétation (roselière, berges). Utiliser la surface INPE comme surface plein bord sous-estime le taux. À l'étape 6, la surface plein bord devra plutôt être la surface en eau maximale observée (sur plusieurs années).
+- **Ombres non détectées** : plusieurs dates de suite à Adriers (mai-juin) sont sombres dans toutes les bandes et classées « non classé » par SCL ; le filtre dans le temps ne les détecte pas quand elles se suivent.
+- **Petits plans d'eau** : sous environ 3 000 m² (30 pixels), la mesure est trop bruitée.
+- Une seule dalle (31TCM) : l'ouest de la zone (longitude < 0,4°) est sur la grille UTM 30 et n'est pas encore traité.
