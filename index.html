@@ -130,6 +130,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .pill.recon{background:var(--ok-bg);color:var(--ok)} .pill.verif{background:var(--accent-soft);color:var(--accent)}
 .sel-ring{width:52px;height:52px;border-radius:50%;border:3px solid var(--m-sel);box-shadow:0 0 0 2px rgba(0,0,0,.45);animation:selp 1.5s ease-out infinite}
 @keyframes selp{0%{transform:scale(.75);opacity:1}100%{transform:scale(1.2);opacity:.35}}
+.sel-ring.flash{animation:selfl .5s ease-in-out 0s 4;border-color:var(--m-sel);box-shadow:0 0 0 3px var(--m-sel),0 0 0 6px rgba(0,0,0,.45)}
+@keyframes selfl{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.45);opacity:.1}}
 .flame{width:36px;height:36px;display:grid;place-items:center}
 .flame svg{width:32px;height:32px;fill:var(--m-fire);stroke:var(--m-halo);stroke-width:1.5;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}
 .pin-s,.pin-m,.pin-l{display:grid;place-items:center}
@@ -150,7 +152,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .me{width:18px;height:18px;border-radius:50%;background:var(--m-sel);border:3px solid var(--m-halo);box-shadow:0 0 0 6px rgba(0,194,255,.3)}
 .leaflet-tooltip.sel-tip{font-weight:700;font-size:13px}
 .tip{display:flex;gap:8px;align-items:center;max-width:260px;white-space:normal}
-@media (prefers-reduced-motion: reduce){.sel-ring{animation:none}}
+@media (prefers-reduced-motion: reduce){.sel-ring,.sel-ring.flash{animation:none}}
 
 .legend{position:absolute;left:10px;bottom:10px;z-index:1000;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:12px;box-shadow:0 4px 14px -8px var(--shadow);max-width:calc(100% - 20px)}
 .legend summary{cursor:pointer;font-weight:600}
@@ -236,6 +238,8 @@ h3.s{font-size:12.5px;font-weight:600;letter-spacing:0;color:var(--muted);margin
 .fold-b{padding:2px 2px 14px}
 .fold-b>:first-child{margin-top:0}
 .card.line{grid-template-columns:auto minmax(0,1fr) auto;align-items:center}
+.card.row-open{cursor:pointer}
+.card.row-open:hover{border-color:var(--m-sel);background:rgba(0,0,0,.02)}
 .card.line .acts{grid-column:auto}
 .cardlink{border:0;background:none;padding:0;text-align:left;cursor:pointer;min-width:0}
 .cardlink:hover h4{color:var(--accent)}
@@ -1562,8 +1566,26 @@ lay3.addEventListener('change',function(e){
 var toastT=null;
 function toTop(){ panelEl.scrollTop=0; pbody.scrollTop=0; }
 function toast(msg){ var el=document.getElementById('toast'); if(!msg) return; el.textContent=msg; el.hidden=false; clearTimeout(toastT); toastT=setTimeout(function(){ el.hidden=true; },3800); }
+// Fait clignoter 2 s l'anneau de sélection sur la carte (2D et 3D), pour « retrouver » la réserve.
+function flashSel(){
+  if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  setTimeout(function(){ document.querySelectorAll('.pin-sel .sel-ring').forEach(function(el){
+    el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+    setTimeout(function(){ el.classList.remove('flash'); },2000);
+  }); },40);
+}
+// Ouvre une réserve dans l'onglet Validations : fiche de contrôle, vol vers elle, anneau clignotant.
+function openVal(id,fromMap){
+  var p=BY[id]; if(!p || !toVerify(p)) return false;
+  S.valOpen=id; S.valChecks=Object.assign({}, vrec(p).checks||{}); S.refusing=null; S.sel=id; S.tab='validations';
+  if(PHONE.matches && sheet()==='peek') setSheet('half');
+  if(!fromMap) flyTo(p);
+  renderTabs(); renderPanel(); drawSel(); flashSel(); toTop();
+  return true;
+}
 function select(id,fromMap){
   var p=BY[id]; if(!p) return;
+  if(fromMap && S.tab==='validations' && toVerify(p)){ openVal(id,true); return; }
   S.sel=id; S.tab='fiche'; if(p.kind!=='pei') S.thread=id; else S.commune=p.ci;
   if(PHONE.matches && sheet()==='peek') setSheet('half');
   if(!fromMap) flyTo(p);
@@ -1756,7 +1778,7 @@ function renderValidations(){
   var h=cf+'<h2 class="sr">Validations</h2>';
   if(!list.length) return h+'<div class="empty"><b>Rien à vérifier</b></div>';
   h+='<ul class="cards">'+list.map(function(p){ var lv=levelOf(p), v=vrec(p);
-    return '<li class="card line">'+vgauge(lv,p)+'<div><h4>'+esc(p.name)+'</h4><p>'+esc(p.commune)+' · '+esc(ago((v.v1&&v.v1.day)||lv.day))+'</p></div><div class="acts"><button class="btn primary" type="button" data-act="val-open" data-id="'+p.id+'">Examiner</button></div></li>';
+    return '<li class="card line row-open" data-act="val-open" data-id="'+p.id+'">'+vgauge(lv,p)+'<div><h4>'+esc(p.name)+'</h4><p>'+esc(p.commune)+' · '+esc(ago((v.v1&&v.v1.day)||lv.day))+'</p></div><div class="acts"><button class="btn primary" type="button" data-act="val-open" data-id="'+p.id+'">Examiner</button></div></li>';
   }).join('')+'</ul>';
   return h;
 }
@@ -2206,7 +2228,7 @@ pbody.addEventListener('click',function(e){
   else if(act==='tile'){ var t=b.getAttribute('data-t'); if(t==='dep'){ if(!map.hasLayer(gDep)) map.addLayer(gDep); S.depOn=true; drawDep(); S.wf='all'; renderHeader(); camFit(dept.getBounds()); toast('Zones bleu clair : seule de l\'eau potable à moins de 2 km'); } else { S.listFilter=t; S.tab='liste'; renderPanel(); } }
   else if(act==='gotab'){ S.tab=b.getAttribute('data-t'); renderTabs(); renderPanel(); }
   else if(act==='lf'){ S.listFilter=b.getAttribute('data-f'); renderPanel(); }
-  else if(act==='val-open'){ S.valOpen=id; S.valChecks=Object.assign({}, vrec(p).checks||{}); S.refusing=null; renderPanel(); }
+  else if(act==='val-open'){ openVal(id); }
   else if(act==='val-back'){ S.valOpen=null; S.refusing=null; renderPanel(); }
   else if(act==='val-check'){ return; }
   else if(act==='val-ok'){ commit({t:'valid', id:id, v:{level:2, tour:false, checks:Object.assign({},S.valChecks), v2:{day:S.day, who:'prevision@sdis11.fr'}}}); S.valOpen=null; S.valChecks=null; refreshAll(); toast('Réserve vérifiée à distance (niveau 2) : contour plein'); }
