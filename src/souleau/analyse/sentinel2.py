@@ -21,8 +21,6 @@ BANDES = {'vert': 'green', 'pir': 'nir', 'mir': 'swir16', 'scl': 'scl'}
 PIXEL_M2 = 100.0
 
 
-# --- Trouver les images -----------------------------------------------------------
-
 def _prefixe(tuile: str, annee: int, mois: int) -> str:
     z, b, c = tuile[:2], tuile[2], tuile[3:]
     return f'{config.S2_PREFIXE}/{int(z)}/{b}/{c}/{annee}/{mois}/'
@@ -90,8 +88,6 @@ def produits_saison(tuile: str, annee: int, mois: Iterable[int], fils: int = 4) 
         out = [p for p in ex.map(fiche, dossiers) if p and p.nuages <= config.S2_NUAGES_MAX]
     return sorted(out, key=lambda p: p.date)
 
-
-# --- Mesurer l'eau ------------------------------------------------------------------
 
 def reflectance(brut: np.ndarray, echelle: float, decalage: float) -> np.ndarray:
     r = brut.astype('float32') * echelle + decalage

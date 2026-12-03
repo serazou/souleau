@@ -26,8 +26,6 @@ from .reseau import json_distant, telecharger
 RES = 0.5  # m, pas du MNT LiDAR HD
 
 
-# --- Dalles et dates de vol --------------------------------------------------
-
 def url_dalles(bbox: Tuple[float, float, float, float], depart: int) -> str:
     s, w, n, e = bbox
     return (f'{config.WFS_GEOPF}?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature'
@@ -68,8 +66,6 @@ def nom_dalle(x: float, y: float) -> str:
     """Nom IGN de la dalle de 1 km qui contient le point (Lambert-93) : coin nord-ouest en km."""
     return f'{int(x // 1000):04d}-{int(y // 1000) + 1:04d}'
 
-
-# --- MNT d'un plan d'eau -----------------------------------------------------
 
 def emprise_l93(geom_l93: Dict, marge: float) -> Tuple[float, float, float, float]:
     xs, ys = [], []
@@ -116,8 +112,6 @@ def geom_l93(geom_wgs84: Dict) -> Dict:
     from rasterio.warp import transform_geom
     return transform_geom('EPSG:4326', 'EPSG:2154', geom_wgs84)
 
-
-# --- Analyse de la cuvette ---------------------------------------------------
 
 @dataclass
 class Cuvette:
@@ -206,8 +200,6 @@ def analyser(plan_id: str, mnt: np.ndarray, transform, geom: Dict) -> Cuvette:
     return Cuvette(plan_id, round(z_eau, 3), float(eau.sum() * px), courbe, z_debord,
                    None if z_bas is None else round(z_bas, 3), part_valide)
 
-
-# --- Capacité tirée du LiDAR ---------------------------------------------------
 
 def capacite_lidar(c: Cuvette, surface_pleine: float):
     """Capacité (volume plein bord) d'après la cuvette LiDAR, ou None si le LiDAR ne dit rien.

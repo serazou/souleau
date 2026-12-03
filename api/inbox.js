@@ -1,4 +1,3 @@
-// GET /api/inbox?since=N : réponses des propriétaires reçues après la N-ième. Ouvert sans code d'accès.
 const { kv, redis } = require('./_lib');
 
 module.exports = async (req, res) => {

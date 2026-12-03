@@ -1,4 +1,3 @@
-// POST /api/sms {to, body} : envoie un SMS au propriétaire via Twilio. Réservé aux opérateurs (code d'accès).
 const { env, twilioConfigured, checkCode, readBody } = require('./_lib');
 
 module.exports = async (req, res) => {

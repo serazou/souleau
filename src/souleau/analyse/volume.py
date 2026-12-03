@@ -38,8 +38,6 @@ def _m_depuis_k(k: float) -> float:
     return 1 / (k - 1)
 
 
-# --- Les quatre méthodes ----------------------------------------------------
-
 def capacite_lidar_sec(altitudes: Sequence[float], surfaces: Sequence[float]) -> Capacite:
     """Capacité depuis la courbe surface-altitude complète d'une mare vue à sec.
 
@@ -146,8 +144,6 @@ def capacite_inpe(volume_m3: float) -> Capacite:
         raise ValueError('volume INPE absent ou nul')
     return Capacite(float(volume_m3), config.INCERTITUDE['inpe'], 'inpe')
 
-
-# --- Choix et volume du jour -------------------------------------------------
 
 def meilleure_capacite(capacites: Sequence[Capacite]) -> Capacite:
     """La capacité la plus précise (incertitude la plus faible)."""

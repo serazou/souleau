@@ -11,7 +11,6 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,600&family=Barlow+Condensed:ital,wght@0,600;0,700;1,700&display=swap">
 <style>
-/* Layout: one responsive web app, three spaces (Bureau / Terrain / Agriculteur). Map + panel for the SDIS, single-column flow for the farmer. */
 :root{
   /* Charte SAOUL'EAU — thème clair. Règle 60 / 30 / 10 :
      60 % neutres (blanc + gris-bleu pâle, texte anthracite) · 30 % bleu marine #003798 (structure) ·
@@ -117,6 +116,21 @@ button,input,select,textarea{font:inherit;color:inherit}
 @keyframes selp{0%{transform:scale(.75);opacity:1}100%{transform:scale(1.2);opacity:.35}}
 .flame{width:36px;height:36px;display:grid;place-items:center}
 .flame svg{width:32px;height:32px;fill:var(--m-fire);stroke:var(--m-halo);stroke-width:1.5;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}
+.pin-s,.pin-m,.pin-l{display:grid;place-items:center}
+.pin-s .ic{width:10px;height:10px;border:0;background:var(--c)}
+.pin-s .ic.decl{border:2.5px solid var(--c);background:#fff}
+.pin-s .ic-square{border-radius:2px}
+.pin-s .ic i,.pin-s .ic.rep::after{display:none}
+.pin-m .ic{width:16px;height:16px;border-width:2.5px}
+.pin-m .ic-square{border-radius:3px}
+.pin-m .ic.rep::after{font-size:11px}
+.pin-m .ic-pot,.pin-m .ic-pot svg{width:18px;height:18px}
+.pin-l .ic{width:24px;height:24px;border-width:3px}
+.pin-l .ic.rep::after{font-size:14px}
+.pin-l .ic-pot,.pin-l .ic-pot svg{width:24px;height:24px}
+.pin-l .ic-l{top:27px}
+.pin-l .ic-star{top:-8px;right:-7px;font-size:13px}
+.pin-sel .sel-ring{width:38px;height:38px}
 .me{width:18px;height:18px;border-radius:50%;background:var(--m-sel);border:3px solid var(--m-halo);box-shadow:0 0 0 6px rgba(0,194,255,.3)}
 .leaflet-tooltip.sel-tip{font-weight:700;font-size:13px}
 .tip{display:flex;gap:8px;align-items:center;max-width:260px;white-space:normal}
@@ -164,7 +178,6 @@ h3.s{font-size:12.5px;font-weight:600;letter-spacing:0;color:var(--muted);margin
 .rname span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rvol{display:flex;flex-direction:column;align-items:flex-end;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 
-/* Gauges: vertical bar filled to the level, in the level colour */
 .vg{position:relative;display:inline-block;flex:none;width:16px;height:36px;border:2.5px solid var(--c);border-radius:4px;background:var(--surface-2);overflow:hidden;vertical-align:middle}
 .vg.decl{border-style:dashed}
 .vg i{position:absolute;left:0;right:0;bottom:0;background:var(--c)}
@@ -295,7 +308,6 @@ h3.s{font-size:12.5px;font-weight:600;letter-spacing:0;color:var(--muted);margin
 .divider{font-size:12.5px;letter-spacing:0;color:var(--muted);margin:12px 4px 6px;font-weight:600}
 .firelist{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
 
-/* Validations (4 vues côte à côte + 4 cases) */
 .vgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:4px 0}
 .vv{margin:0;display:grid;gap:4px}
 .vv-b{position:relative;aspect-ratio:1;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--surface-2);display:grid;place-items:center}
@@ -313,13 +325,11 @@ h3.s{font-size:12.5px;font-weight:600;letter-spacing:0;color:var(--muted);margin
 .simbanner{background:var(--fire);color:#fff;font-family:var(--f-head);font-weight:700;letter-spacing:.06em;text-align:center;padding:9px 12px;border-radius:6px;margin:0 0 12px;font-size:15px;text-transform:uppercase}
 @media (max-width:520px){ .vgrid{grid-template-columns:1fr} }
 
-/* Terrain: tablet in full sun, with gloves: bigger targets and text */
 body.terrain{font-size:16px}
 body.terrain .btn{padding:11px 16px;font-size:16px}
 body.terrain .tabs button{padding:14px 8px;font-size:16px}
 body.terrain .main{grid-template-columns:minmax(0,1fr) 480px}
 
-/* Farmer flow (smartphone, no account) */
 .farmer{min-height:100%;background:var(--bg);display:flex;justify-content:center;padding:calc(16px + var(--demobar-h)) max(16px,env(safe-area-inset-right)) 32px max(16px,env(safe-area-inset-left))}
 .dwrap{width:100%;max-width:520px;display:grid;gap:14px;align-content:start}
 .dhead{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -370,7 +380,6 @@ body.terrain .main{grid-template-columns:minmax(0,1fr) 480px}
 }
 @media (max-width:520px){ .legend .lgs{grid-template-columns:1fr} .wf button{padding:7px 8px;font-size:12.5px} }
 
-/* ===== Demo banner (fixed on every screen) ===== */
 #demobar{position:fixed;top:0;left:0;right:0;height:var(--demobar-h);z-index:7000;display:flex;align-items:center;gap:10px;
   padding:0 max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));
   background:var(--demo-bg);color:var(--demo);border-bottom:1px solid var(--demo-line);font-weight:600;font-size:13px}
@@ -384,7 +393,6 @@ body.terrain .main{grid-template-columns:minmax(0,1fr) 480px}
 #demobar .db-btn .ls{display:none}
 @media (max-width:620px){ #demobar{font-size:12px;gap:7px} #demobar .db-sim{display:none} #demobar .db-actions{gap:6px} #demobar .db-btn{padding:5px 8px} #demobar .db-btn .lf{display:none} #demobar .db-btn .ls{display:inline} }
 @media (max-width:360px){ #demobar .db-tag b{font-size:12px} #demobar .db-tag .db-sim{display:none} }
-/* Guide modal (Parcours · Comment ça marche) */
 .gmodal{position:fixed;inset:0;z-index:9000;background:rgba(12,20,30,.55);display:flex;align-items:flex-start;justify-content:center;padding:max(16px,calc(var(--demobar-h) + 10px)) 14px 20px;overflow:auto}
 .gmodal-box{background:var(--surface);color:var(--ink);border-radius:6px;max-width:1000px;width:100%;box-shadow:0 24px 60px -16px rgba(0,0,0,.5);display:flex;flex-direction:column;max-height:calc(100vh - var(--demobar-h) - 30px);overflow:hidden}
 .gmodal-head{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface)}
@@ -409,7 +417,6 @@ body.terrain .main{grid-template-columns:minmax(0,1fr) 480px}
 .gtag.reel{background:var(--ok-bg);color:var(--ok)} .gtag.sim{background:var(--demo-bg);color:var(--demo)} .gtag.prevu{background:var(--accent-soft);color:var(--accent)}
 @media (max-width:640px){ .gcols{grid-template-columns:1fr} }
 
-/* ===== Home: demo profile picker + fake login ===== */
 .home{min-height:100%;background:var(--bg);display:flex;justify-content:center;align-items:flex-start;padding:calc(24px + var(--demobar-h)) max(16px,env(safe-area-inset-right)) 40px max(16px,env(safe-area-inset-left))}
 .hwrap{width:100%;max-width:860px;display:grid;gap:22px;align-content:start}
 .hhead{display:grid;gap:10px;justify-items:center;text-align:center}
@@ -417,7 +424,6 @@ body.terrain .main{grid-template-columns:minmax(0,1fr) 480px}
 .hhead h1{font-family:var(--f-head);font-size:28px;line-height:1.1;margin:0;text-wrap:balance}
 .hsdis{font-size:14px}
 .hhead p{margin:0;color:var(--muted);font-size:15px;max-width:60ch}
-/* Charte : titres en Barlow Condensed bleu marine, texte en anthracite */
 .hhead h1,.dcard h1,.dcard h2,.dept-head h1,.dept-card h2,.login h2,h2.t{color:var(--accent)}
 .profiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .pcard{text-align:left;border:1px solid var(--line);border-radius:6px;padding:16px 18px;background:var(--surface);cursor:pointer;display:grid;gap:3px;align-content:start}
@@ -436,12 +442,10 @@ body.terrain .main{grid-template-columns:minmax(0,1fr) 480px}
 .login .lnav .btn{flex:1}
 @media (max-width:680px){ .profiles{grid-template-columns:1fr} .hhead h1{font-size:25px} }
 
-/* ===== Simulated tag (used throughout) ===== */
 .sim{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;letter-spacing:0;padding:1px 7px;border-radius:99px;background:var(--surface-2);color:var(--muted);border:1px solid var(--line);vertical-align:middle;white-space:nowrap}
 .sim::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.75}
 .sim.sm{font-size:9.5px;padding:0 5px}
 
-/* ===== Département (read-only dashboard) ===== */
 .dept{min-height:100%;background:var(--bg);overflow:auto;padding:calc(20px + var(--demobar-h)) max(16px,env(safe-area-inset-right)) 40px max(16px,env(safe-area-inset-left))}
 .dwrap2{width:100%;max-width:960px;margin:0 auto;display:grid;gap:20px;align-content:start}
 .dept-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
@@ -526,7 +530,7 @@ body.terrain .main{grid-template-columns:minmax(0,1fr) 480px}
     <aside class="panel" id="panel">
       <nav class="tabs" role="tablist" id="tabs"></nav>
       <div class="pbody" id="pbody"></div>
-      <p class="foot-note">Prototype. Positions des bornes, citernes et étangs : OpenStreetMap (ODbL). Niveaux, débits, contrôles et propriétaires sont simulés. Fond : IGN Géoplateforme.</p>
+      <p class="foot-note">Prototype. Positions des bornes, citernes et étangs : OpenStreetMap (ODbL). Niveaux, débits, contrôles et propriétaires sont simulés. Fonds de carte : IGN Géoplateforme, Mapbox.</p>
     </aside>
   </main>
 </div>
@@ -546,7 +550,6 @@ body.terrain .main{grid-template-columns:minmax(0,1fr) 480px}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
 <script id="engine">
-// ===== Core engine: pure functions, no DOM (testable on its own) =====
 var Engine = (function(){
   var DAY0=Date.UTC(2026,5,1), LAST_DAY=91;
   var MONTHS=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
@@ -629,7 +632,6 @@ var Engine = (function(){
   var T_FULL=60, T_LOW=25;
   function status(pct){ if(pct==null || isNaN(pct)) return 'unk'; if(pct>=T_FULL) return 'full'; if(pct>=T_LOW) return 'low'; return 'dry'; }
 
-  // ---- SMS replies: 1, 2, 3, MODIF, STOP, anything else = help ----
   function norm(s){ return String(s||'').normalize('NFKD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[’'`]/g,' ').replace(/\s+/g,' ').trim(); }
   var LEVELS={'1':[100,'pleine'],'2':[50,'à moitié'],'3':[10,'presque vide']};
   function parseSms(text){
@@ -641,7 +643,6 @@ var Engine = (function(){
     return {kind:'help'};
   }
 
-  // ---- Town hall CSV (one row per hydrant) ----
   function parseCSV(text){
     text=String(text||'').replace(/^﻿/,'');
     var first=text.split(/\r?\n/)[0]||'', sep=first.split(';').length>=first.split(',').length? ';' : ',';
@@ -682,7 +683,6 @@ var Engine = (function(){
 
 <script id="app">
 function saouleauStart(DATA, LIST, VIEW){
-// Choix du département : liste data/index.json, le changement recharge la page sur le nouveau SDIS.
 function sdisOptions(){ return (LIST||[{code:DATA.code,nom:DATA.nom}]).map(function(x){ return '<option value="'+x.code+'"'+(x.code===DATA.code?' selected':'')+'>'+x.code+' · '+x.nom+'</option>'; }).join(''); }
 Array.prototype.forEach.call(document.querySelectorAll('select.sdis-pick'),function(s){ s.innerHTML=sdisOptions(); });
 document.addEventListener('change',function(e){ var s=e.target; if(!s.classList || !s.classList.contains('sdis-pick') || s.value===DATA.code) return; try{ localStorage.setItem('saouleau-sdis',s.value); }catch(er){} location.hash=s.value+'-'+((S&&S.view)||'accueil'); });
@@ -711,7 +711,6 @@ function fmtDist(k){ return k<1? Math.round(k*1000)+' m' : fmtNum(k,1)+' km'; }
 function ago(d){ if(d==null) return ''; var a=S.day-d; return a<=0? "aujourd'hui" : a===1? 'il y a 1 j' : a<60? 'il y a '+a+' j' : a<730? 'il y a '+Math.round(a/30.4)+' mois' : 'il y a '+fmtNum(a/365.25,1)+' ans'; }
 function coord(r){ return fmtNum(r.lat,5)+' , '+fmtNum(r.lon,5); }
 
-// ===== Points of the department =====
 var COMMUNES=DATA.communes.map(function(c,i){ return {i:i, nom:c[0], lat:c[1], lon:c[2], code:c[3]}; });
 function nearestCommune(lat,lon){ var best=COMMUNES[0], bd=1e9; COMMUNES.forEach(function(c){ var d=(c.lat-lat)*(c.lat-lat)+(c.lon-lon)*(c.lon-lon)*0.5; if(d<bd){ bd=d; best=c; } }); return best; }
 var OWNERS=[
@@ -732,7 +731,7 @@ function add(p){ ALL.push(p); BY[p.id]=p; return p; }
 // Chaque passage satellite propre devient un « pass » au même format que la simulation : la priorité
 // SMS / satellite / déclaration et les couleurs de levelOf s'appliquent sans changement.
 var REEL=!!(DATA.reel && DATA.reel.plans && DATA.reel.plans.length);
-if(REEL){ var fnote=document.querySelector('.foot-note'); if(fnote) fnote.textContent="Prototype. Plans d'eau : INPE (IGN), niveaux Sentinel-2 2025-2026 réels (Contains modified Copernicus Sentinel data). Bornes et citernes : OpenStreetMap (ODbL). Propriétaires des plans d'eau : cadastre IGN et fichier DGFiP des personnes morales 2024. Débits et contrôles sont simulés. Fond : IGN Géoplateforme."; }
+if(REEL){ var fnote=document.querySelector('.foot-note'); if(fnote) fnote.textContent="Prototype. Plans d'eau : INPE (IGN), niveaux Sentinel-2 2025-2026 réels (Contains modified Copernicus Sentinel data). Bornes et citernes : OpenStreetMap (ODbL). Propriétaires des plans d'eau : cadastre IGN et fichier DGFiP des personnes morales 2024. Débits et contrôles sont simulés. Fonds de carte : IGN Géoplateforme, Mapbox."; }
 if(REEL) DATA.reel.plans.forEach(function(q,i){
   var a=q.Sp||q.A, com=q.commune||nearestCommune(q.lat,q.lon).nom;
   var p=add({id:q.id, kind:'pond', cat:'naturelle', type:q.nature, name:q.nom, commune:com, lat:q.lat, lon:q.lon, poly:q.poly, area:a, reel:true, inpe:q.inpe, A:q.A, Sp:q.Sp, cap:q.cap, capSrc:q.capSrc, seed:i+1,
@@ -769,14 +768,12 @@ var BASE_PEI=PEI.length;
 function RES(){ return ALL.filter(function(p){ return p.kind!=='pei'; }); }
 var COMM_PEI=(function(){ var s={}; PEI.forEach(function(h){ s[h.ci]=1; }); return Object.keys(s).map(Number).sort(function(a,b){ return COMMUNES[a].nom.localeCompare(COMMUNES[b].nom,'fr'); }); })();
 
-// ===== State (per SDIS, kept in this browser) =====
 var STORE_KEY='saouleau-'+DATA.code+'-v3';
 var S={day:72, view:VIEW, login:null, tab:'dash', listFilter:'nouvelles', inboxSince:0, sel:null, wf:'all', depOn:false, fireMode:false, fires:[], activeFire:null, fireR:5, fireEng:'tous', fireAll:false,
   events:{}, threads:{}, valid:{}, reports:{}, notes:{}, treated:{}, places:{}, hupd:{}, added:[], phones:{}, optout:{}, inbox:{since:0}, invites:[], commune:DATA.defaultCommune||0, thread:null, lastImport:null, refusing:null, valOpen:null, valChecks:null, reconOpen:null};
 var pendingPhoto=null, reconPhoto=null;
 
-// ===== Validation à 3 niveaux (remplace « validée d'office ») =====
-// 1 déclarée (pointillés) · 2 vérifiée à distance (plein) · 3 reconnue sur place (plein + étoile)
+// Niveaux de validation : 1 déclarée (pointillés) · 2 vérifiée à distance (plein) · 3 reconnue sur place (plein + étoile)
 var VLBL={1:'Déclarée',2:'Vérifiée à distance',3:'Reconnue sur place'};
 var VSUB={1:'à vérifier',2:'contrôlée sur photo et satellite',3:'tournée de reconnaissance faite'};
 var CHECKS=[['eau',"L'eau est bien là"],['taille','La taille colle avec le volume déclaré'],['chemin',"Un chemin arrive près de l'eau"],['acces',"L'accès camions calculé est plausible"]];
@@ -797,13 +794,11 @@ function foncierLbl(p){ if(!p.foncier) return 'Statut inconnu'; return FONCIER[p
 function isNewDecl(p){ return (S.events[p.id]||[]).some(function(e){ return e.src==='decl' && e.day<=S.day && S.day-e.day<=7; }); }
 function places(p){ return S.places[p.id]!=null? S.places[p.id] : p.placesDefault; }
 function phoneOf(p){ return S.phones[p.id]||''; }
-// ===== Camions et pleins possibles (valeurs démo) =====
 var USABLE=0.8, CCF_CAP=4; // part utilisable 80 %, capacité d'un CCF 4 m³
 function fillsCCF(vol){ if(vol==null||isNaN(vol)) return ''; return Math.max(0,Math.round(vol*USABLE/CCF_CAP)); }
 function fillsLabel(vol){ var n=fillsCCF(vol); return n===''? '–' : '≈ '+fmtNum(n,0)+' plein'+(n>1?'s':'')+' de CCF'; }
 function placesSrc(p){ if(horsValid(p)) return 'calculé'; var l=vLevel(p); return l>=3?'vérifié sur place':l>=2?'vérifié':'calculé'; }
 
-// ===== Level shown (which source wins), per the spec =====
 function peiState(h){
   var st={debit:h.base.debit, pression:h.base.pression, dispo:h.base.dispo, motif:h.base.motif, day:h.base.day, src:h.base.src, time:null};
   (S.hupd[h.id]||[]).forEach(function(u){ if(u.day<=S.day && u.day>=st.day) st={debit:u.debit, pression:u.pression, dispo:u.dispo, motif:u.motif||'', day:u.day, src:u.src, time:u.time}; });
@@ -842,7 +837,6 @@ function levelLine(lv){
 function vgauge(lv,p,big){ var h=lv.st==='unk'||lv.pct==null? 0 : Math.max(3,Math.min(100,lv.pct)); return '<span class="vg'+(big?' big':'')+' st-'+lv.st+(p&&!isValidated(p)?' decl':'')+'" role="img" aria-label="'+(lv.pct!=null? Math.round(lv.pct)+' %' : LBL[lv.st])+'"><i style="height:'+h+'%"></i></span>'; }
 function symbol(p,lv){ return p.cat==='potable'? '<span class="dropmini'+(lv.st==='hs'?' hs':'')+'">'+TAP+'</span>' : vgauge(lv,p); }
 
-// ===== Messages =====
 function linkDeclare(){ return location.origin+location.pathname+'#'+DATA.code+'-declarer'; }
 function txtRelance(p){ return "SAOUL'EAU – Votre "+p.type.toLowerCase()+" à "+p.commune+" : 1 = pleine, 2 = à moitié, 3 = vide. Répondez 1, 2 ou 3."; }
 function txtFire(d){ return "SAOUL'EAU – Feu à "+fmtNum(d,0)+" km. Les pompiers peuvent utiliser votre réserve. Ne vous déplacez pas."; }
@@ -854,7 +848,6 @@ var TXT_STOP="SAOUL'EAU – C'est noté : vous ne recevrez plus de SMS, sauf en 
 function txtModif(){ return "SAOUL'EAU – Pour modifier votre réserve : "+linkDeclare(); }
 function txtAck(t){ return "SAOUL'EAU – Merci, c'est noté : réserve "+t.label+"."; }
 
-// ===== Real SMS (Vercel + Twilio) or the phone's Messages app =====
 var API={ok:false, sms:false, inbox:false, code:''};
 try{ API.code=localStorage.getItem('saouleau-code')||''; }catch(e){}
 function normPhone(s){ var t=String(s||'').replace(/[\s.\-()\/]/g,''); if(/^00\d+$/.test(t)) t='+'+t.slice(2); if(/^0\d{9}$/.test(t)) t='+33'+t.slice(1); if(/^33\d{9}$/.test(t)) t='+'+t; return /^\+\d{8,15}$/.test(t)? t : null; }
@@ -899,7 +892,7 @@ function processReply(id,text,day,time,real){
 }
 function checkApi(){
   if(location.protocol==='file:') return;
-  fetch('api/status',{cache:'no-store'}).then(function(r){ return r.ok? r.json() : null; }).then(function(j){ if(!j) return; API.ok=true; API.sms=!!j.sms; API.inbox=!!j.inbox; API.ops=!!j.ops; startInbox(); startSync(); syncDecls(); setSyncBadge(); if(S.view!=='declarer') renderPanel(); }).catch(function(){});
+  fetch('api/status',{cache:'no-store'}).then(function(r){ return r.ok? r.json() : null; }).then(function(j){ if(!j) return; API.ok=true; API.sms=!!j.sms; API.inbox=!!j.inbox; API.ops=!!j.ops; addMapbox(j.mapbox); startInbox(); startSync(); syncDecls(); setSyncBadge(); if(S.view!=='declarer') renderPanel(); }).catch(function(){});
 }
 var inboxT=null;
 function startInbox(){ if(inboxT || !API.inbox) return; pollInbox(); inboxT=setInterval(pollInbox,10000); }
@@ -918,7 +911,6 @@ function handleIncoming(m){
   toast('SMS de '+p.contact+(t.kind==='level'? ' : '+t.label : ''));
 }
 
-// ===== Declarations from farmers =====
 function localDecls(){ try{ return JSON.parse(localStorage.getItem('saouleau-decl-'+DATA.code)||'[]'); }catch(e){ return []; } }
 function saveLocalDecl(d){ var l=localDecls().filter(function(x){ return x.id!==d.id; }); l.push(d); try{ localStorage.setItem('saouleau-decl-'+DATA.code, JSON.stringify(l)); }catch(e){ try{ d.photo=null; l[l.length-1]=d; localStorage.setItem('saouleau-decl-'+DATA.code, JSON.stringify(l)); }catch(er){} } }
 function delLocalDecl(id){ try{ localStorage.setItem('saouleau-decl-'+DATA.code, JSON.stringify(localDecls().filter(function(x){ return x.id!==id; }))); }catch(e){} delete DECLS[id]; for(var i=0;i<ALL.length;i++){ if(ALL[i].id===id){ var p=ALL[i]; try{ if(p.m) gRes.removeLayer(p.m); if(p.pl) gPoly.removeLayer(p.pl); }catch(er){} ALL.splice(i,1); delete BY[id]; break; } } delete S.events[id]; delete S.threads[id]; depCache=null; }
@@ -946,7 +938,6 @@ function syncDecls(){
   if(API.inbox) apiFetch('api/declarations?sdis='+encodeURIComponent(DATA.code),{method:'GET'}).then(function(j){ if(j.ok){ (j.items||[]).forEach(makeDecl); if(S.view!=='declarer') refreshAll(); } }).catch(function(){});
 }
 
-// ===== Seed (demo history) and storage =====
 function seed(){
   S.events={}; S.threads={}; S.valid={}; S.reports={}; S.notes={}; S.treated={}; S.places={}; S.hupd={}; S.added=[]; S.fires=[]; S.activeFire=null; S.invites=[]; S.lastImport=null;
   var allChecks={eau:true,taille:true,chemin:true,acces:true};
@@ -966,7 +957,6 @@ function seed(){
   var SEED=[[57,58,'1'],[65,66,'2'],[39,40,'2'],[62,63,'3'],[68,69,'1'],[34,35,'2'],[60,61,'1'],[49,50,'3',70]];
   RES().filter(function(p){ return p.kind==='farm'; }).forEach(function(f,i){ var s=SEED[i%SEED.length]; pushOut(f.id,'relance',txtRelance(f),s[0],'09:00'); processReply(f.id,s[2],s[1],'10:12',false); if(s[3]) pushOut(f.id,'relance',txtRelance(f),s[3],'09:00'); });
 }
-// ===== Shared journal =====
 // Every change is an operation. State = demo base + server journal (shared by all posts) + this post's unsent changes.
 // Every post replays the same journal in the same order, so everyone sees the same reserves, SMS, fires and staffing.
 var SHARED=['events','threads','valid','reports','notes','treated','places','hupd','added','phones','optout','invites','fires'];
@@ -1049,7 +1039,6 @@ function syncNow(first, dropped){
   }).catch(function(){}).then(function(){ SYNC.busy=false; setSyncBadge(); });
 }
 
-// ===== Map =====
 var map=null;
 var mapEl=document.getElementById('map');
 map=L.map(mapEl,{minZoom:7, maxZoom:20});
@@ -1063,18 +1052,43 @@ var cvs=L.canvas({padding:0.4, tolerance:6}), cvsZ=L.canvas({pane:'zones', paddi
 var gDots=L.layerGroup(), gIcons=L.layerGroup().addTo(map), gPoly=L.layerGroup().addTo(map), gRes=L.layerGroup().addTo(map), gCov=L.layerGroup(), gDep=L.layerGroup(), gFire=L.layerGroup().addTo(map), gSel=L.layerGroup().addTo(map), gMe=L.layerGroup().addTo(map);
 var layersCtl=L.control.layers({'Vue satellite (IGN)':ortho, 'Plan (IGN)':plan},{"Zones dépendantes de l'eau potable":gDep, 'Zones couvertes (200 m / 400 m)':gCov, 'Limite du département':dept},{collapsed:true}).addTo(map);
 L.control.scale({imperial:false, position:'bottomright'}).addTo(map);
+var mapboxOn=false;
+function addMapbox(token){
+  if(mapboxOn || !token) return; mapboxOn=true;
+  var link=document.createElement('link'); link.rel='stylesheet'; link.href='https://api.mapbox.com/mapbox-gl-js/v3.9.0/mapbox-gl.css'; document.head.appendChild(link);
+  var att='© <a href="https://www.mapbox.com/about/maps/" target="_blank" rel="noopener">Mapbox</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> © <a href="https://www.maxar.com/" target="_blank" rel="noopener">Maxar</a> <a href="https://apps.mapbox.com/feedback/" target="_blank" rel="noopener"><b>Améliorer cette carte</b></a>';
+  // Le logo est imposé par les conditions d'utilisation de Mapbox.
+  var logo=L.control({position:'bottomright'});
+  logo.onAdd=function(){ var a=L.DomUtil.create('a','mapboxgl-ctrl-logo'); a.href='https://www.mapbox.com/'; a.target='_blank'; a.rel='noopener'; a.setAttribute('aria-label','Mapbox'); return a; };
+  var layers=[], loaded=false, errors=0;
+  function base(style,name){
+    var l=L.tileLayer('https://api.mapbox.com/styles/v1/mapbox/'+style+'/tiles/512/{z}/{x}/{y}{r}?access_token='+encodeURIComponent(token),{tileSize:512, zoomOffset:-1, maxZoom:20, attribution:att});
+    l.on('add',function(){ logo.addTo(map); }).on('remove',function(){ logo.remove(); });
+    l.on('tileload',function(){ loaded=true; }).on('tileerror',function(){ if(!loaded && ++errors===3) giveUp(); });
+    layers.push(l); layersCtl.addBaseLayer(l,name); return l;
+  }
+  // Jeton refusé ou quota dépassé : la carte doit rester lisible, on revient au fond IGN.
+  function giveUp(){
+    layers.forEach(function(l){ map.removeLayer(l); layersCtl.removeLayer(l); });
+    if(!map.hasLayer(ortho) && !map.hasLayer(plan)) ortho.addTo(map);
+    toast('Mapbox ne répond pas : retour au fond IGN');
+  }
+  var sat=base('satellite-streets-v12','Satellite et routes (Mapbox)'); base('outdoors-v12','Relief et chemins (Mapbox)');
+  if(map.hasLayer(ortho)){ map.removeLayer(ortho); sat.addTo(map); }
+}
 map.on('overlayadd',function(e){ if(e.layer===gDep){ S.depOn=true; drawDep(); } if(e.layer===gCov) covWanted=true; });
 map.on('overlayremove',function(e){ if(e.layer===gDep) S.depOn=false; if(e.layer===gCov) covWanted=false; });
 var covWanted=true;
 function wfOk(p){ return S.wf==='all' || (S.wf==='pot'? p.cat==='potable' : p.cat!=='potable'); }
 function dotR(){ var z=map.getZoom(); return z>=13?5.5:z>=11?4:z>=9?3:2.2; }
-function iconHtml(p,lv){
+function pinSize(){ var z=map.getZoom(); return z>=15? {k:'l',px:24} : z>=13? {k:'m',px:18} : {k:'s',px:18}; }
+function iconHtml(p,lv,big){
   if(p.cat==='potable') return '<div class="ic-pot'+(lv.st==='hs'?' hs':'')+'">'+TAP+'</div>';
   var shape=p.cat==='naturelle'?'round':'square', h=(lv.st==='unk'||lv.pct==null)? 0 : Math.max(6,Math.min(100,lv.pct));
   var lab= lv.report? lv.report.type : lv.st==='unk'? '?' : lv.pct!=null? Math.round(lv.pct)+' %' : '';
-  return '<div class="ic ic-'+shape+' st-'+lv.st+(isValidated(p)?'':' decl')+(lv.report?' rep':'')+'"><i style="height:'+h+'%"></i></div>'+(isRecon(p)?'<b class="ic-star" aria-hidden="true">★</b>':'')+(lab?'<b class="ic-l">'+esc(lab)+'</b>':'');
+  return '<div class="ic ic-'+shape+' st-'+lv.st+(isValidated(p)?'':' decl')+(lv.report?' rep':'')+'"><i style="height:'+h+'%"></i></div>'+(big&&isRecon(p)?'<b class="ic-star" aria-hidden="true">★</b>':'')+(big&&lab?'<b class="ic-l">'+esc(lab)+'</b>':'');
 }
-function mkIcon(p,lv){ return L.divIcon({className:'pin-wrap', html:iconHtml(p,lv), iconSize:[32,32], iconAnchor:[16,16]}); }
+function mkIcon(p,lv){ var s=pinSize(); return L.divIcon({className:'pin-wrap pin-'+s.k, html:iconHtml(p,lv,s.k==='l'), iconSize:[s.px,s.px], iconAnchor:[s.px/2,s.px/2]}); }
 function tipHtml(p){ var lv=levelOf(p); return '<div class="tip">'+symbol(p,lv)+'<div><b>'+esc(p.name)+'</b><br>'+LBL[lv.st]+(lv.pct!=null&&p.cat!=='potable'?' · '+Math.round(lv.pct)+' %':'')+'<br><span style="opacity:.8">'+esc(levelLine(lv))+'</span></div></div>'; }
 function onFeature(id,ll){ if(S.fireMode){ placeFire(ll.lat,ll.lng); return; } select(id,true); }
 function addPeiMarkers(h){
@@ -1086,7 +1100,7 @@ function addPeiMarkers(h){
 function addResMarker(p){
   if(p.poly){ p.pl=L.polygon(p.poly,{renderer:p.reel? cvs : undefined, weight:2.5, fillOpacity:0.25}).on('click',function(e){ L.DomEvent.stopPropagation(e); onFeature(p.id,e.latlng); }); }
   p.m=L.marker([p.lat,p.lon],{riseOnHover:true, keyboard:true, title:p.name}).on('click',function(e){ L.DomEvent.stopPropagation(e); onFeature(p.id,e.latlng); });
-  p.m.bindTooltip(function(){ return tipHtml(p); },{direction:'top', offset:[0,-18]});
+  p.m.bindTooltip(function(){ return tipHtml(p); },{direction:'top', offset:[0,-12]});
   p.cov=L.circle([p.lat,p.lon],{renderer:cvsZ, radius:400, interactive:false});
 }
 function refreshMap(){
@@ -1111,14 +1125,13 @@ function refreshMap(){
   if(S.depOn) drawDep();
   drawFire(); drawSel();
 }
-// 32 px symbols for official water points once zoomed in (only those on screen, to stay fast)
 function drawPeiIcons(){
   gIcons.clearLayers(); if(map.getZoom()<14) return;
   var b=map.getBounds().pad(0.2), n=0;
   PEI.forEach(function(h){
     if(n>500 || !wfOk(h) || !b.contains([h.lat,h.lon])) return; n++;
     var lv=levelOf(h), m=L.marker([h.lat,h.lon],{icon:mkIcon(h,lv), title:h.name});
-    m.bindTooltip(function(){ return tipHtml(h); },{direction:'top', offset:[0,-18]});
+    m.bindTooltip(function(){ return tipHtml(h); },{direction:'top', offset:[0,-12]});
     m.on('click',function(e){ L.DomEvent.stopPropagation(e); onFeature(h.id,e.latlng); });
     gIcons.addLayer(m);
   });
@@ -1154,8 +1167,8 @@ function drawDep(){
 }
 function drawSel(){
   gSel.clearLayers(); var p=BY[S.sel]; if(!p) return;
-  var mk=L.marker([p.lat,p.lon],{icon:L.divIcon({className:'pin-wrap', html:'<div class="sel-ring"></div>', iconSize:[52,52], iconAnchor:[26,26]}), interactive:false, keyboard:false, zIndexOffset:-100});
-  mk.bindTooltip(esc(p.kind==='pei'? p.ref : p.name),{permanent:true, direction:'right', offset:[24,0], className:'sel-tip'});
+  var mk=L.marker([p.lat,p.lon],{icon:L.divIcon({className:'pin-wrap pin-sel', html:'<div class="sel-ring"></div>', iconSize:[38,38], iconAnchor:[19,19]}), interactive:false, keyboard:false, zIndexOffset:-100});
+  mk.bindTooltip(esc(p.kind==='pei'? p.ref : p.name),{permanent:true, direction:'right', offset:[18,0], className:'sel-tip'});
   gSel.addLayer(mk);
 }
 function activeFire(){ return S.fires.filter(function(f){ return f.id===S.activeFire && f.open; })[0]||null; }
@@ -1167,7 +1180,6 @@ function drawFire(){
 }
 function flyTo(p,z){ map.flyTo([p.lat,p.lon], z||(p.kind==='pei'? 19 : 17), {duration:0.8}); }
 
-// ===== Actions =====
 var toastT=null;
 function toast(msg){ var el=document.getElementById('toast'); if(!msg) return; el.textContent=msg; el.hidden=false; clearTimeout(toastT); toastT=setTimeout(function(){ el.hidden=true; },3800); }
 function select(id,fromMap){
@@ -1228,7 +1240,6 @@ function refuse(id,motif){ commit({t:'valid', id:id, v:{state:'refusee', rday:S.
 function addNote(id,text,by){ commit({t:'note', id:id, n:{day:S.day, time:nowTime(), text:text, by:by}}); }
 function report(id,type){ commit({t:'report', id:id, r:{day:S.day, time:nowTime(), type:type}}); var pp=BY[id]; if(pp && pp.kind!=='pei') commit({t:'valid', id:id, v:{level:1, tour:false, rday:S.day, motif:'signalée '+type}}); addNote(id,'Signalée '+type+' par le terrain','terrain'); refreshAll(); toast('Signalement envoyé : la réserve repasse en « déclarée » et en rouge pour tous, le bureau est alerté'); }
 
-// ===== Town hall CSV =====
 var CSV_HEAD=['ref','type','debit_m3h','pression_bar','disponibilite','date_controle','motif','latitude','longitude'];
 function csvLine(a){ return a.map(function(v){ v=v==null?'':String(v); return /[;"\n]/.test(v)? '"'+v.replace(/"/g,'""')+'"' : v; }).join(';'); }
 function download(name,text,type){
@@ -1280,7 +1291,6 @@ function exportReserves(fmt){
   }
 }
 
-// ===== Panel =====
 var pbody=document.getElementById('pbody');
 function pill(st,txt){ return '<span class="pill '+st+'">'+(txt||LBL[st])+'</span>'; }
 function TABS(){
@@ -1326,7 +1336,6 @@ function renderListe(){
   return h;
 }
 
-// ===== Vue aérienne IGN centrée (WMS GetMap) =====
 function orthoImg(lat,lon,m){
   var dLat=m/111320, dLon=m/(111320*Math.cos(lat*Math.PI/180));
   var bbox=[(lat-dLat).toFixed(6),(lon-dLon).toFixed(6),(lat+dLat).toFixed(6),(lon+dLon).toFixed(6)].join(',');
@@ -1336,7 +1345,6 @@ function declVol(p){ var dcl=null; (S.events[p.id]||[]).forEach(function(e){ if(
 function txtTour(p){ return "SAOUL'EAU – Bonjour, le SDIS passera demain reconnaître votre réserve à "+p.commune+". Vous n'avez rien à faire, nous vous recontactons si besoin."; }
 function resComs(){ var s={}; RES().forEach(function(p){ if(!isRefused(p)) s[p.commune]=1; }); return Object.keys(s).sort(function(a,b){ return a.localeCompare(b,'fr'); }); }
 
-// ===== Validations (SDIS bureau) =====
 function renderValidations(){
   var list=RES().filter(toVerify), cf=needCode()? codeForm() : '';
   if(S.valOpen && (!BY[S.valOpen] || !toVerify(BY[S.valOpen]))) S.valOpen=null;
@@ -1382,7 +1390,6 @@ function drawValRaster(p){
   g.stroke();
 }
 
-// ===== Tournées (SDIS bureau) =====
 function renderTournees(){
   var list=RES().filter(inTour), cf=needCode()? codeForm() : '', coms=resComs();
   var h=cf+'<h2 class="t">Tournées</h2><p class="muted" style="margin:4px 0 12px">Réserves à aller voir sur place. Affectez-les à une tournée et prévenez le propriétaire. Elles sont entourées sur la carte.</p>';
@@ -1396,7 +1403,6 @@ function renderTournees(){
   return h;
 }
 
-// ===== Tournée de reconnaissance (SDIS terrain) =====
 function renderTournee(){
   var list=RES().filter(inTour);
   var h='<h2 class="t">Tournée de reconnaissance</h2><p class="muted" style="margin:4px 0 12px">Réserves à reconnaître sur place. À l\'envoi de la fiche, la réserve passe en « reconnue sur place » (étoile).</p>';
@@ -1460,7 +1466,6 @@ function renderFiche(){
   h+='<div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div><h2 class="t">'+esc(p.name)+'</h2><p class="muted" style="margin:3px 0 0">'+esc(p.type)+' · '+esc(p.commune)+(p.cat==='potable'?' · eau potable':' · non potable')+'</p></div><button class="btn small ghost" type="button" data-act="close" aria-label="Fermer la fiche">✕</button></div>';
   h+='<div class="pills">'+pill(lv.st)+(p.kind==='pei'? '<span class="pill full">'+({osm:'Source : OpenStreetMap', ajout:'Source : liste mairie / SDIS', import:'Source : import CSV mairie'}[p.src]||'Point officiel')+'</span>' : levelPill(p))+(inTour(p)?'<span class="pill acc">À voir sur place</span>':'')+(S.optout[p.id]?'<span class="pill line">STOP SMS</span>':'')+'</div>';
   h+=bigGauge(p,lv);
-  // Access
   var ph=phoneOf(p);
   h+='<div class="acts"><a class="btn go'+(terrain?' big':'')+'" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+p.lat+','+p.lon+'">Y aller</a>'+(ph&&p.kind!=='pei'? '<a class="btn'+(terrain?' big':'')+'" href="tel:'+esc(ph)+'">Appeler '+esc(p.contact)+'</a>' : '')+'<button class="btn" type="button" data-act="fly" data-id="'+p.id+'">Repérer sur la carte</button></div>';
   if(p.photo && /^data:image\//.test(p.photo)) h+='<img class="photo-big" src="'+p.photo+'" alt="Photo de l\'accès envoyée par le propriétaire">';
@@ -1470,11 +1475,9 @@ function renderFiche(){
      (p.reel? '<dt>Statut</dt><dd>'+esc(FONCIER[p.foncier]||'inconnu')+'</dd><dt>Propriétaire</dt><dd>'+esc(p.owner)+(p.foncier==='particulier'? ' · contact via la mairie de '+esc(p.commune) : '')+'</dd>' :
       p.kind!=='pei' && !terrain? '<dt>Propriétaire</dt><dd>'+esc(p.owner||'–')+' · '+esc(fmtPhone(ph))+'</dd>' : '')+
      '<dt>Réf.</dt><dd class="num">'+esc(p.ref)+'</dd><dt>Position</dt><dd class="num">'+coord(p)+'</dd></dl>';
-  // Field actions (C4)
   if(terrain){
     h+='<h3 class="s">Signaler depuis le terrain</h3><div class="acts" style="margin-top:0">'+(p.cat==='potable'? '<button class="btn no big" type="button" data-act="report" data-t="hors service" data-id="'+p.id+'">Hors service</button>' : '<button class="btn no big" type="button" data-act="report" data-t="vide" data-id="'+p.id+'">Vide</button><button class="btn no big" type="button" data-act="report" data-t="inaccessible" data-id="'+p.id+'">Inaccessible</button>')+'</div>';
   }
-  // Office actions (B3)
   if(!terrain && p.kind!=='pei'){
     h+='<div class="acts">'+(p.reel? '' : '<button class="btn" type="button" data-act="relance" data-id="'+p.id+'">Demander une confirmation par SMS</button>')+'<button class="btn ghost" type="button" data-act="refuse" data-id="'+p.id+'">Retirer de la carte</button></div>';
     if(S.refusing===p.id) h+='<form class="inline" id="refuse-form" data-id="'+p.id+'" style="margin-top:8px"><select id="ref-motif" aria-label="Motif du refus">'+REFUS.map(function(m){ return '<option>'+esc(m)+'</option>'; }).join('')+'</select><button class="btn no" type="submit">Retirer de la carte</button></form>';
@@ -1485,9 +1488,7 @@ function renderFiche(){
     var s=lv.pei;
     h+='<h3 class="s">Saisir un contrôle (mairie)</h3><form class="form" id="ctrl-form" data-id="'+p.id+'"><label>Débit sous 1 bar (m³/h)<input type="number" id="c-debit" min="0" max="400" value="'+(s.debit!=null?s.debit:'')+'"></label><label>Pression (bar)<input type="number" id="c-pres" min="0" max="16" step="0.1" value="'+(s.pression!=null?s.pression:'')+'"></label><label>État<select id="c-dispo"><option value="1"'+(s.dispo?' selected':'')+'>Disponible</option><option value="0"'+(!s.dispo?' selected':'')+'>Hors service</option></select></label><label>Motif<select id="c-motif"><option value="">–</option>'+MOTIFS.map(function(m){ return '<option'+(m===s.motif?' selected':'')+'>'+m+'</option>'; }).join('')+'</select></label><button class="btn primary full" type="submit">Enregistrer le contrôle du '+E.fmtLong(S.day)+'</button></form>';
   }
-  // Note (office and field)
   h+='<form class="inline" id="note-form" data-id="'+p.id+'" style="margin-top:12px"><input type="text" id="note-in" placeholder="Ajouter une note (ex. portail ouvert)" aria-label="Note sur ce point d\'eau"><button class="btn" type="submit">Ajouter</button></form>';
-  // Satellite (plans d'eau réels : Sentinel-2)
   if(p.reel && !terrain){
     var lr=null; p.passes.forEach(function(x){ if(x.day<=S.day) lr=x; });
     if(lr){
@@ -1499,7 +1500,6 @@ function renderFiche(){
     h+='<h3 class="s">Courbe du niveau</h3>'+seriesChart(p);
     h+='<h3 class="s">Saisons 2025 et 2026</h3><div id="hist-reel" data-id="'+p.id+'"><p class="muted">Chargement…</p></div>';
   }
-  // Satellite (ponds)
   if(p.passes && p.dem && !terrain){
     var lvs=null; p.passes.forEach(function(x){ if(x.ok&&x.day<=S.day) lvs=x; });
     if(lvs){ var err=lvs.Vtrue>0? (lvs.V-lvs.Vtrue)/lvs.Vtrue*100 : 0;
@@ -1508,7 +1508,6 @@ function renderFiche(){
     }
     h+='<h3 class="s">Courbe du niveau</h3>'+seriesChart(p);
   }
-  // History
   var hist=[];
   if(p.kind!=='pei' && !p.reel){
     var v=vrec(p), declDay=v.v1&&v.v1.day!=null? v.v1.day : null, declWho=v.v1&&v.v1.who? v.v1.who : 'Déclaration agriculteur';
@@ -1525,7 +1524,7 @@ function renderFiche(){
   if(hist.length) h+='<h3 class="s">Historique</h3><ul class="hist">'+hist.slice(0,12).map(function(x){ return '<li><time>'+(x[0]<0? E.fmtDate(x[0]).slice(3) : E.fmtShort(x[0]))+'</time><span>'+esc(x[1])+'</span><b class="num">'+esc(x[2])+'</b></li>'; }).join('')+'</ul>';
   return h;
 }
-// Origine de la capacité des plans d'eau réels (étapes 2 et 5).
+// Origine de la capacité des plans d'eau réels.
 var CAPSRC={lidar_sec:'LiDAR IGN, cuvette vue à sec (±10 %)', lidar_partiel:'LiDAR IGN, fond en partie découvert (±25 %)', lidar_digue:'LiDAR IGN, hauteur de digue (±30 %)', inpe:'volume INPE (±25 %)', loi_generique:'loi générique, provisoire (±35 %)'};
 // Détail d'un plan d'eau réel (contour complet, série 2025-2026), chargé seulement à l'ouverture de sa fiche.
 function loadDetailReel(p){
@@ -1561,7 +1560,7 @@ function foncierBloc(d){
   s+='<p class="muted" style="font-size:12.5px;margin:6px 0 0">Plan d\'eau repéré par l\'IGN, non déclaré : pas de validation à faire. '+(f.statut==='public'? 'Convention DECI à voir avec la collectivité propriétaire.' : f.statut==='prive_pm'? 'Convention DECI à proposer au propriétaire.' : 'Contact du propriétaire à obtenir via la mairie.')+' Sources : Parcellaire Express (IGN), fichier des parcelles des personnes morales 2024 (DGFiP).</p>';
   return s;
 }
-// Ce que dit le LiDAR HD IGN de la cuvette (étape 5).
+// Ce que dit le LiDAR HD IGN de la cuvette.
 function lidarBloc(d){
   var l=d.lidar; if(!l) return '';
   var dv=l.date_vol? l.date_vol.split('-').reverse().join('/') : '?', cap=d.capacite||{}, s='<h3 class="s">Relief LiDAR HD IGN · vol du '+dv+'</h3><dl class="stats">';
@@ -1628,7 +1627,6 @@ function renderFeux(){
   var N=fireNeeds(f), up=f.upd? 'Mis à jour à '+esc(f.upd.time)+(f.upd.by===CLIENT?' par ce poste':' par un autre poste') : 'Estimation de départ';
   h+='<h3 class="s">Effectifs</h3><div class="need"><div><b>'+N.need+'</b><small>nécessaires'+(N.forced?' (fixé par le COS)':'')+'</small></div><div><b>'+N.engaged+'</b><small>engagés</small></div><div class="'+(N.gap?'gap':'ok')+'"><b>'+(N.gap? N.gap : '✓')+'</b><small>'+(N.gap?'manquants':'au complet')+'</small></div></div>';
   h+='<p class="needs-meta">Estimation : '+N.est.groupes+' groupe'+(N.est.groupes>1?'s':'')+' feux de forêts · '+N.est.ccf+' CCF · '+up+(SYNC.on?' · partagé en direct':' · ce navigateur seulement')+'</p>';
-  // Section 5 : ligne « Eau » sous les effectifs
   var fw=fireWater(f);
   h+='<h3 class="s">Eau</h3><div class="need"><div><b>'+fmtNum(N.est.eau,0)+'</b><small>m³/h · besoin estimé <span class="sim sm">simulé</span></small></div><div class="'+(fw.pleins*CCF_CAP>=N.est.eau?'ok':'gap')+'"><b>≈ '+fmtNum(fw.pleins,0)+'</b><small>pleins de CCF · à moins de '+S.fireR+' km <span class="sim sm">simulé</span></small></div></div>';
   h+='<p class="needs-meta">Besoin ≈ '+fmtNum(N.est.eau,0)+' m³/h · Disponible à moins de '+S.fireR+' km : '+fillsLabel(fw.vol)+' ('+fmtNum(fw.n,0)+' réserve'+(fw.n>1?'s':'')+' utilisable'+(fw.n>1?'s':'')+'). Estimation simulée (part utilisable 80 %, CCF 4 m³).</p>';
@@ -1657,7 +1655,6 @@ function renderHeader(){
 }
 function refreshAll(){ renderHeader(); refreshMap(); renderPanel(); }
 
-// ===== Views =====
 var appEl=document.getElementById('app'), declEl=document.getElementById('decl'), homeEl=document.getElementById('home'), deptEl=document.getElementById('dept');
 function applyView(){
   var v=S.view;
@@ -1680,7 +1677,6 @@ window.__saouleauView=function(v){ if(VIEWS.indexOf(v)>=0){ S.view=v; S.login=nu
 document.querySelector('.wf').addEventListener('click',function(e){ var b=e.target.closest('button[data-wf]'); if(!b) return; S.wf=b.getAttribute('data-wf'); save(); renderHeader(); refreshMap(); });
 document.title="SAOUL'EAU · SDIS "+DATA.code+" (démo)";
 
-// ===== Home: demo profile picker + simulated login =====
 var P_LEAF='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 3s-9-1-13 3-3 11-3 11 1 .3 3-1c0 0-1.5-4 2-7.5 2.6-2.6 6-3 6-3s-3 .8-5 3c-1.6 1.7-2 4-2 4C14 15 20 11 20 3z"/></svg>';
 var P_DESK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v12H3V4zm2 2v8h14V6H5zM2 18h20v2H2v-2z"/></svg>';
 var P_TRUCK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h11v9H3V5zm12 3h4l3 3v3h-7V8zM6.5 15.5a2 2 0 100 4 2 2 0 000-4zm11 0a2 2 0 100 4 2 2 0 000-4z"/></svg>';
@@ -1731,7 +1727,6 @@ homeEl.addEventListener('click',function(e){
   else if(act==='login-go'){ var k=S.login; S.login=null; if(k==='declarer'){ newDecl(); D.phone=DEMO_FARMER_PHONE; } S.view=k; applyView(); window.scrollTo(0,0); }
 });
 
-// ===== Département (read-only dashboard) =====
 function deptStats(){
   var res=RES().filter(function(p){ return !isRefused(p); });
   var volCap=0, volNow=0;
@@ -1757,7 +1752,7 @@ function renderDept(){
   h+='<div class="dept-card"><h2>Réserves ajoutées cette saison</h2><p class="muted" style="margin-top:0">'+s.addedTot+' réserve(s) déclarée(s) par les agriculteurs, par niveau de validation :</p><dl class="stats"><dt><span class="pill dash">Déclarées · à vérifier</span></dt><dd>'+(s.added[1]||0)+'</dd><dt><span class="pill verif">Vérifiées à distance</span></dt><dd>'+(s.added[2]||0)+'</dd><dt><span class="pill recon">★ Reconnues sur place</span></dt><dd>'+(s.added[3]||0)+'</dd></dl></div>';
   h+='<div class="dept-card"><h2>Communes dépendantes de l\'eau potable</h2><p class="muted">'+s.dep.communes+' communes où la seule ressource à moins de 2 km est une borne du réseau d\'eau potable. Secteurs prioritaires pour de nouvelles réserves non potables.</p></div>';
   h+='</div>';
-  h+='<p class="hnote">Lecture seule. Niveaux, volumes et contrôles sont simulés. Positions des bornes et plans d\'eau : OpenStreetMap (ODbL). Fond : IGN Géoplateforme.</p>';
+  h+='<p class="hnote">Lecture seule. Niveaux, volumes et contrôles sont simulés. Positions des bornes et plans d\'eau : OpenStreetMap (ODbL). Fonds de carte : IGN Géoplateforme, Mapbox.</p>';
   h+='</div>'; deptEl.innerHTML=h;
 }
 // Minimal real PDF (so the simulated "bilan" opens), ASCII-only text.
@@ -1796,7 +1791,6 @@ function downloadBilan(){
 }
 deptEl.addEventListener('click',function(e){ var b=e.target.closest('[data-dp]'); if(!b) return; if(b.getAttribute('data-dp')==='pdf'){ downloadBilan(); toast('Bilan PDF simulé téléchargé'); } });
 
-// ===== Panel events =====
 document.getElementById('tabs').addEventListener('click',function(e){ var b=e.target.closest('button[data-tab]'); if(!b) return; S.tab=b.getAttribute('data-tab'); renderPanel(); });
 pbody.addEventListener('click',function(e){
   var b=e.target.closest('[data-act]'); if(!b) return;
@@ -1889,7 +1883,6 @@ pbody.addEventListener('submit',function(e){
   else if(f.id==='fire-com'){ var nm=E.norm(document.getElementById('fire-com-in').value), c=COMMUNES.filter(function(x){ return E.norm(x.nom)===nm; })[0]||COMMUNES.filter(function(x){ return E.norm(x.nom).indexOf(nm)===0; })[0]; if(!c){ toast('Commune introuvable dans ce département'); return; } placeFire(c.lat,c.lon); }
 });
 
-// ===== Search =====
 var qIn=document.getElementById('q'), qRes=document.getElementById('q-res'), qItems=[], qOn=0;
 function searchItems(q){
   var nq=E.norm(q), n=nq.replace(/\s+/g,''), out=[]; if(nq.length<2) return out;
@@ -1908,7 +1901,6 @@ qIn.addEventListener('keydown',function(e){ if(e.key==='ArrowDown'){ e.preventDe
 qRes.addEventListener('mousedown',function(e){ var b=e.target.closest('button[data-i]'); if(b){ e.preventDefault(); pick(+b.getAttribute('data-i')); } });
 qIn.addEventListener('blur',function(){ setTimeout(function(){ qRes.hidden=true; },150); });
 
-// ===== Header events =====
 document.getElementById('day').addEventListener('input',function(e){ S.day=parseInt(e.target.value,10); refreshAll(); });
 document.getElementById('day').addEventListener('change',save);
 document.getElementById('fire-cancel').addEventListener('click',function(){ S.fireMode=false; renderHeader(); renderPanel(); });
@@ -1922,7 +1914,6 @@ document.getElementById('btn-locate').addEventListener('click',function(){
 });
 document.getElementById('db-switch').addEventListener('click',function(){ S.view='accueil'; S.login=null; S.sel=null; applyView(); window.scrollTo(0,0); });
 
-// ===== Guide modal : Parcours (12) et Comment ça marche (13), schémas Mermaid =====
 var PARCOURS=[
   {t:'1. Agriculteur · déclarer sa réserve', d:'flowchart TD\n  A["Reçoit un SMS<br/>avec un lien"] --> B["Ouvre SAOUL\'EAU<br/>sans compte ni appli"]\n  B --> C["Place sa réserve<br/>sur la carte"]\n  C --> D["Photo + description<br/>proposée par l\'IA (simulé)"]\n  D --> E["Type, volume,<br/>niveau, accès"]\n  E --> F["Envoie"]\n  F --> G["Réserve déclarée<br/>à vérifier"]\n  G --> H["Mes réserves :<br/>voir / modifier / supprimer"]'},
   {t:'2. Agriculteur · alerté pendant un feu', d:'flowchart TD\n  A["Feu à proximité"] --> B["SMS SAOUL\'EAU (simulé)<br/>ne vous déplacez pas"]\n  B --> C{"Répond"}\n  C -->|1| D["Pleine"]\n  C -->|2| E["À moitié"]\n  C -->|3| F["Basse"]\n  C -->|STOP| G["Se désinscrit"]\n  D --> H["Niveau mis à jour<br/>pour les pompiers"]\n  E --> H\n  F --> H'},
@@ -2009,7 +2000,6 @@ document.getElementById('db-reset').addEventListener('click',function(e){
   map.fitBounds([[DATA.zone[0],DATA.zone[1]],[DATA.zone[2],DATA.zone[3]]]); save(); applyView(); toast(SYNC.on? 'Démo réinitialisée pour toute l\'équipe' : 'Démo réinitialisée');
 });
 
-// ===== Farmer flow: A1 home, A2 where, A3 access photo, A4 the reserve, A5 confirmation =====
 var D={step:1}, dmap=null, dmarker=null;
 function examplePhoto(){
   var c=document.createElement('canvas'); c.width=480; c.height=320; var g=c.getContext('2d');
@@ -2137,7 +2127,6 @@ declEl.addEventListener('change',function(e){
   img.src=url;
 });
 
-// ===== Boot =====
 seed(); BASE=clone(SHARED.reduce(function(o,k){ o[k]=S[k]; return o; },{}));
 load();
 PEI.forEach(addPeiMarkers); RES().forEach(addResMarker); MAP_READY=true;

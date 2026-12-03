@@ -28,8 +28,6 @@ class Observation:
     part_couverte: float = 0.0  # satellite : part de l'eau vue seulement par le critère « eau couverte »
 
 
-# --- Fabriquer les observations ----------------------------------------------
-
 def obs_satellite(date: datetime, surface_jour: float, surface_pleine: float,
                   k: Optional[float] = None, part_couverte: float = 0.0) -> Observation:
     """Taux déduit de la surface en eau Sentinel-2.
@@ -67,8 +65,6 @@ def obs_pompier(date: datetime, taux: float) -> Observation:
         raise ValueError('taux hors de 0 à 1')
     return Observation(date, taux, config.SIGMA_TAUX['pompier'], 'pompier')
 
-
-# --- Fusion -------------------------------------------------------------------
 
 def _age_jours(obs: Observation, maintenant: datetime) -> float:
     return (maintenant - obs.date).total_seconds() / 86400

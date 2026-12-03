@@ -44,8 +44,6 @@ def sigma_robuste(ecarts: Sequence[float]) -> float:
     return float(1.4826 * np.median(np.abs(d - np.median(d))) / math.sqrt(2))
 
 
-# --- 1. Répétabilité ------------------------------------------------------------
-
 def paires(lignes: List[Dict], plein: float, k: float, jours_max: int = 2) -> List[Dict]:
     """Paires de mesures consécutives à `jours_max` jours au plus, avec l'écart de taux."""
     out = []
@@ -85,8 +83,6 @@ def repetabilite(ps: List[Dict]) -> Dict:
     }
 
 
-# --- 2. INPE surf_20 / surf_80 ----------------------------------------------------
-
 def coherence_inpe(surfaces: Dict[str, List[float]], inpe: Dict[str, Dict],
                    libres: Dict[str, List[float]] = None, n_min: int = 20) -> Dict:
     """Écart (en part du contour) entre nos centiles et les surfaces en eau INPE 2017-2022.
@@ -114,8 +110,6 @@ def coherence_inpe(surfaces: Dict[str, List[float]], inpe: Dict[str, Dict],
     return out
 
 
-# --- 3. Hauteur de digue ---------------------------------------------------------------
-
 def digues(lidar: Dict[str, Dict], inpe: Dict[str, Dict]) -> Dict:
     couples = [(p['h_digba'], float(lidar[pid]['hauteur_digue_m']))
                for pid, p in inpe.items()
@@ -128,8 +122,6 @@ def digues(lidar: Dict[str, Dict], inpe: Dict[str, Dict]) -> Dict:
             'ecart_moyen_abs_m': round(float(np.mean(np.abs(d))), 2),
             'correlation': round(float(np.corrcoef(a.T)[0, 1]), 2)}
 
-
-# --- 4. Sécheresse : réseau ONDE ---------------------------------------------------------
 
 def telecharger_onde(code: str, annees=(2025, 2026), mois=range(4, 11)) -> List[Dict]:
     f = CACHE / f'onde_{code}.json'
@@ -175,8 +167,6 @@ def secheresse(obs: List[Dict], series: Dict[str, list], bbox, n_min: int = 100)
             'correlation_sec_rouge': round(float(np.corrcoef(x[:, 0], x[:, 2])[0, 1]), 2)}
 
 
-# --- Relevés terrain (tournée de vérification) -----------------------------------------
-
 def terrain(releves: List[Dict]) -> Dict:
     """Note l'appli sur des relevés : chaque relevé porte 'pct_appli' et 'pct_terrain' (0-100).
 
@@ -199,8 +189,6 @@ def terrain(releves: List[Dict]) -> Dict:
             'erreur_absolue_moyenne_pts': round(float(np.mean(np.abs(err))), 1) if n else None,
             'faux_verts': round(m['vert']['rouge'] / verts, 2) if verts else None}
 
-
-# --- Programme ------------------------------------------------------------------------
 
 def charger_inpe_extra(code: str) -> Dict[str, Dict]:
     """Champs INPE non gardés à l'étape 4 (h_digba, surf_20, surf_80), mis en cache."""

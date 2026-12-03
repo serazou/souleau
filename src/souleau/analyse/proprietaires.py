@@ -38,8 +38,6 @@ GROUPES_PUBLICS = {'1', '2', '3', '4', '9'}
 STATUTS = ('public', 'prive_pm', 'particulier')
 
 
-# --- Fichier DGFiP ------------------------------------------------------------
-
 def fichier_pm(code: str) -> Path:
     """CSV DGFiP du département, téléchargé et extrait au premier appel."""
     dossier = CACHE / 'dgfip'
@@ -73,8 +71,6 @@ def charger_pm(fichier: Path) -> Dict[str, Tuple[str, str, str]]:
                 pm[cle] = val
     return pm
 
-
-# --- Cadastre -----------------------------------------------------------------
 
 def url_parcelles(bbox: Tuple[float, float, float, float]) -> str:
     s, w, n, e = bbox
@@ -118,8 +114,6 @@ def parts_par_parcelle(contour_l93: Dict, parcelles_l93: List[Tuple[str, Dict]],
             parts[cle] = parts.get(cle, 0.0) + comptes[i + 1] / total
     return parts
 
-
-# --- Statut d'un plan d'eau ---------------------------------------------------
 
 def categorie(proprio: Optional[Tuple[str, str, str]]) -> str:
     if proprio is None:

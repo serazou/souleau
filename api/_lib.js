@@ -7,7 +7,6 @@ function twilioConfigured() {
   return Boolean(env('TWILIO_ACCOUNT_SID') && env('TWILIO_AUTH_TOKEN') && (env('TWILIO_FROM') || env('TWILIO_MESSAGING_SERVICE_SID')));
 }
 
-// Stockage des réponses : Upstash Redis (intégration Vercel), via son API REST.
 function kv() {
   const url = env('KV_REST_API_URL') || env('UPSTASH_REDIS_REST_URL');
   const token = env('KV_REST_API_TOKEN') || env('UPSTASH_REDIS_REST_TOKEN');
@@ -33,7 +32,6 @@ function safeEqual(a, b) {
   return x.length === y.length && crypto.timingSafeEqual(x, y);
 }
 
-// Seuls les opérateurs qui connaissent ACCESS_CODE peuvent envoyer des SMS ou lire les réponses.
 function checkCode(req) {
   const code = env('ACCESS_CODE');
   if (!code) return { ok: false, status: 503, error: 'ACCESS_CODE non défini dans les variables Vercel' };
@@ -41,7 +39,6 @@ function checkCode(req) {
   return { ok: true };
 }
 
-// Vérifie que la requête vient bien de Twilio (en-tête X-Twilio-Signature).
 function validTwilioSignature(req, params) {
   const token = env('TWILIO_AUTH_TOKEN');
   const sig = req.headers['x-twilio-signature'];
