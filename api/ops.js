@@ -6,7 +6,7 @@ const { kv, redis, readBody } = require('./_lib');
 const MAX_OPS = 50000;
 const MAX_BATCH = 500;
 const MAX_OP_SIZE = 20000;
-const TYPES = ['msg', 'msgst', 'inv', 'reply', 'valid', 'report', 'note', 'treated', 'places', 'phone', 'optin', 'event', 'hupd', 'addpei', 'fire', 'fireupd', 'fireclose', 'reset'];
+const TYPES = ['msg', 'msgst', 'inv', 'reply', 'valid', 'report', 'note', 'treated', 'rhs', 'places', 'phone', 'optin', 'event', 'hupd', 'addpei', 'fire', 'fireupd', 'fireclose', 'reset'];
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');

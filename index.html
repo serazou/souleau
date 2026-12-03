@@ -215,6 +215,18 @@ h3.s{font-size:12.5px;font-weight:600;letter-spacing:0;color:var(--muted);margin
 .zonetag b{font-weight:700}
 .zonetag .zx{margin-left:auto;border:0;background:none;color:inherit;font-weight:700;font-size:14px;cursor:pointer;padding:2px 6px;border-radius:4px}
 .zonetag .zx:hover{background:rgba(0,0,0,.08)}
+.hsbanner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 0;padding:8px 12px;border:1px solid var(--bad);background:var(--fire-bg);color:var(--ink);border-radius:6px;font-weight:600;font-size:13px}
+.hsbanner .btn{margin-left:auto}
+.sms-types{margin:0 0 10px;border:1px solid var(--line);border-radius:6px;padding:8px 10px;background:var(--surface-2)}
+.sms-types p{margin:0;font-size:12.5px;line-height:1.5;color:var(--ink)}
+.sms-types p+p{margin-top:3px}
+.smstab{width:100%;border-collapse:collapse;font-size:12.5px}
+.smstab th{text-align:left;color:var(--muted);font-weight:600;padding:4px 6px;border-bottom:1px solid var(--line)}
+.smstab td{padding:6px;border-bottom:1px solid var(--line);vertical-align:top}
+.smstab td small{display:block;color:var(--muted)}
+.smsrow{cursor:pointer}
+.smsrow:hover{background:var(--surface-2)}
+.ktag{display:inline-block;font-size:11px;font-weight:600;padding:1px 6px;border-radius:99px;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
 .rlist{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .row{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;background:transparent;border:0;border-radius:6px;padding:7px 6px;cursor:pointer}
 .row:hover,.row.sel{background:var(--surface-2)}
@@ -892,6 +904,7 @@ var DTYPE={mare:'Mare', etang:'Étang', citerne:'Citerne', bache:'Bâche souple'
 var FILL={pleine:100, moitie:50, vide:10};
 var ACCESS_LBL={libre:'Accès libre', portail:'Portail fermé (code ou clé)', appel:'Il faut appeler le propriétaire'};
 var MOTIFS=['Capot cassé','Fuite au pied','Vanne bloquée','Accès obstrué','Volant manquant'];
+var RMOTIFS=['À sec','Envasée (curage)','Accès impraticable','Travaux en cours','Propriétaire indisponible','Eau impropre'];
 var REFUS=['Doublon','Pas d\'accès pour les camions','Eau inutilisable','Position fausse','Autre'];
 function pad(n){ return String(n).padStart(3,'0'); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
@@ -970,7 +983,7 @@ var COMM_PEI=(function(){ var s={}; PEI.forEach(function(h){ s[h.ci]=1; }); retu
 
 var STORE_KEY='saouleau-'+DATA.code+'-v3';
 var S={day:72, view:VIEW, login:null, tab:'dash', listFilter:'nouvelles', inboxSince:0, sel:null, wf:'all', depOn:false, fireMode:false, fires:[], activeFire:null, fireR:5, fireEng:'tous', fireAll:false,
-  events:{}, threads:{}, valid:{}, reports:{}, notes:{}, treated:{}, places:{}, hupd:{}, added:[], phones:{}, optout:{}, inbox:{since:0}, invites:[], commune:DATA.defaultCommune||0, thread:null, lastImport:null, refusing:null, valOpen:null, valChecks:null, reconOpen:null, filt:{st:'all',type:'all'}, mapFilt:null, zone:null, zoneMenu:false, drawZone:false};
+  events:{}, threads:{}, valid:{}, reports:{}, notes:{}, treated:{}, places:{}, hupd:{}, added:[], phones:{}, optout:{}, inbox:{since:0}, invites:[], commune:DATA.defaultCommune||0, thread:null, lastImport:null, refusing:null, valOpen:null, valChecks:null, reconOpen:null, filt:{st:'all',type:'all'}, mapFilt:null, zone:null, zoneMenu:false, drawZone:false, rhs:{}};
 var pendingPhoto=null, reconPhoto=null;
 
 // Niveaux de validation : 1 déclarée (pointillés) · 2 vérifiée à distance (plein) · 3 reconnue sur place (plein + étoile)
@@ -1005,6 +1018,7 @@ function peiState(h){
   return st;
 }
 function recentReport(p){ var r=S.reports[p.id]; return r && r.day<=S.day && S.day-r.day<=2 ? r : null; }
+function rhsActive(p){ var r=S.rhs[p.id]; return r && r.day<=S.day ? r : null; }
 function levelOf(p){
   var D=S.day, rep=recentReport(p);
   if(p.kind==='pei'){
@@ -1014,6 +1028,7 @@ function levelOf(p){
     if(D-s.day<=30) return s.dispo? {st:'full', pct:100, vol:p.vol, day:s.day, src:'contrôle mairie', pei:s} : {st:'dry', pct:0, vol:0, day:s.day, src:'contrôle mairie', pei:s};
     return {st:'unk', pct:null, vol:null, day:s.day, src:'contrôle mairie', pei:s};
   }
+  var hs=rhsActive(p); if(hs) return {st:'hs', pct:null, vol:null, day:hs.day, src:'bureau', motif:hs.motif||'', hs:true};
   if(rep) return {st:'dry', pct:rep.type==='vide'?0:null, vol:rep.type==='vide'?0:null, day:rep.day, src:'terrain', report:rep};
   var best=null, last=null, dcl=null;
   (S.events[p.id]||[]).forEach(function(e){
@@ -1042,7 +1057,7 @@ function txtRelance(p){ return "SAOUL'EAU – Votre "+p.type.toLowerCase()+" à 
 function txtFire(d){ return "SAOUL'EAU – Feu à "+fmtNum(Math.max(1,d),0)+" km. Le SDIS cherche des volontaires (tonne à eau, déchaumage). Répondez OUI ou NON. N'allez pas sur le feu."; }
 function txtRdv(lieu){ return "SAOUL'EAU – Point de regroupement des volontaires : "+lieu+". N'allez pas sur le feu, un pompier vous guidera sur place."; }
 var TXT_OUI="SAOUL'EAU – Merci ! Restez où vous êtes : le SDIS va vous envoyer le point de regroupement. N'allez pas sur le feu.";
-var TXT_NON="SAOUL'EAU – C'est noté, merci de votre réponse. Ne vous déplacez pas.";
+var TXT_NON="SAOUL'EAU – C'est noté, merci de votre réponse.";
 var TXT_VALID="SAOUL'EAU – Votre réserve a été validée par le SDIS. Merci !";
 function txtRefus(m){ return "SAOUL'EAU – Votre réserve n'a pas été retenue par le SDIS : "+m+"."; }
 function txtInvite(){ return "SAOUL'EAU – Pompiers de "+DATA.nom+" : vous avez une mare, un étang ou une citerne ? Déclarez-la en 2 min pour aider les pompiers : "+linkDeclare(); }
@@ -1144,7 +1159,7 @@ function syncDecls(){
 }
 
 function seed(){
-  S.events={}; S.threads={}; S.valid={}; S.reports={}; S.notes={}; S.treated={}; S.places={}; S.hupd={}; S.added=[]; S.fires=[]; S.activeFire=null; S.invites=[]; S.lastImport=null;
+  S.events={}; S.threads={}; S.valid={}; S.reports={}; S.notes={}; S.treated={}; S.rhs={}; S.places={}; S.hupd={}; S.added=[]; S.fires=[]; S.activeFire=null; S.invites=[]; S.lastImport=null;
   var allChecks={eau:true,taille:true,chemin:true,acces:true};
   var iv=0;
   RES().forEach(function(p){
@@ -1164,7 +1179,7 @@ function seed(){
 }
 // Every change is an operation. State = demo base + server journal (shared by all posts) + this post's unsent changes.
 // Every post replays the same journal in the same order, so everyone sees the same reserves, SMS, fires and staffing.
-var SHARED=['events','threads','valid','reports','notes','treated','places','hupd','added','phones','optout','invites','fires'];
+var SHARED=['events','threads','valid','reports','notes','treated','rhs','places','hupd','added','phones','optout','invites','fires'];
 var BASE=null, LOG=[], PENDING=[], SEEN_INBOX={}, MAP_READY=false, CLIENT='';
 try{ CLIENT=localStorage.getItem('saouleau-client')||''; if(!CLIENT){ CLIENT='p'+Math.random().toString(36).slice(2,8); localStorage.setItem('saouleau-client',CLIENT); } }catch(e){ CLIENT='p'+Math.random().toString(36).slice(2,8); }
 function newUid(){ return CLIENT+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7); }
@@ -1178,6 +1193,7 @@ var OPS={
   report:function(o){ S.reports[o.id]=clone(o.r); },
   note:function(o){ (S.notes[o.id]=S.notes[o.id]||[]).push(clone(o.n)); },
   treated:function(o){ if(o.v) S.treated[o.id]=clone(o.v); else delete S.treated[o.id]; },
+  rhs:function(o){ if(o.v) S.rhs[o.id]=clone(o.v); else delete S.rhs[o.id]; },
   places:function(o){ S.places[o.id]=o.v; },
   phone:function(o){ if(o.v) S.phones[o.id]=o.v; else delete S.phones[o.id]; },
   optin:function(o){ delete S.optout[o.id]; },
@@ -1826,7 +1842,7 @@ function renderDash(){
 function levelPill(p){ if(p.reel) return '<span class="pill line">'+esc(foncierLbl(p))+'</span>'; if(isRefused(p)) return '<span class="pill line">Retirée</span>'; var l=vLevel(p); return '<span class="pill '+(l>=3?'recon':l>=2?'verif':'dash')+'">'+(l>=3?'★ ':'')+VLBL[l]+'</span>'; }
 function resRow(p,lv){ return '<li><button type="button" class="row'+(S.sel===p.id?' sel':'')+'" data-act="select" data-id="'+p.id+'">'+symbol(p,lv)+'<span class="rname"><span>'+esc(p.name)+'</span><small>'+esc(p.commune)+(lv.report? ' · '+esc(levelLine(lv)) : lv.day!=null? ' · '+ago(lv.day) : '')+'</small></span><span class="rvol">'+(lv.pct!=null&&p.cat!=='potable'? Math.round(lv.pct)+' %' : LBL[lv.st])+'<small>'+(p.reel? (p.foncier? (p.foncier==='public'? 'public' : 'privé') : 'statut inconnu') : statutOf(p))+'</small></span></button></li>'; }
 // ---- Filtre partagé (onglets Réserves et Validations) : état + type ----
-var ST_FILT=[['all','Toutes'],['full','Pleines'],['low','Basses'],['dry','À sec'],['unk','Inconnues']];
+var ST_FILT=[['all','Toutes'],['full','Pleines'],['low','Basses'],['dry','À sec'],['unk','Inconnues'],['hs','Hors service']];
 function filtApply(rows){ var fl=S.filt; return rows.filter(function(o){ return (fl.st==='all'||o.lv.st===fl.st) && (fl.type==='all'||o.p.type===fl.type); }); }
 // ---- Zone (périmètre d'étude) : commune ou rectangle. Limite carte, listes et compteurs. ----
 function inZone(p){ var z=S.zone; if(!z) return true; if(z.type==='commune') return p.commune===z.name; return p.lat>=z.bounds[0][0] && p.lat<=z.bounds[1][0] && p.lon>=z.bounds[0][1] && p.lon<=z.bounds[1][1]; }
@@ -1885,12 +1901,18 @@ function renderListe(){
       }).join('')+'</ul>';
     }
   } else {
-    var base=RES().filter(function(p){ return !isRefused(p); }).map(function(p){ return {p:p, lv:levelOf(p)}; });
+    var base=RES().filter(function(p){ return !isRefused(p) && inZone(p); }).map(function(p){ return {p:p, lv:levelOf(p)}; });
     h+=filterBar(base);
-    var rows=filtApply(base), ord={dry:0,low:1,unk:2,full:3};
+    var rows=filtApply(base), ord={dry:0,low:1,unk:2,full:3,hs:4};
     rows.sort(function(a,b){ return (ord[a.lv.st]-ord[b.lv.st]) || ((a.lv.pct||0)-(b.lv.pct||0)); });
     if(!rows.length) return h+'<div class="empty"><b>Aucune réserve pour ce filtre</b></div>';
-    h+='<ul class="rlist">'+rows.map(function(o){ return resRow(o.p,o.lv); }).join('')+'</ul>';
+    if(S.filt.st==='hs'){
+      h+='<ul class="cards">'+rows.map(function(o){ var p=o.p, r=S.rhs[p.id]||{};
+        return '<li class="card line">'+vgauge(o.lv,p)+'<button type="button" class="cardlink" data-act="select" data-id="'+p.id+'"><h4>'+esc(p.name)+'</h4><p>'+esc(p.commune)+(r.motif?' · '+esc(r.motif):'')+(r.day!=null?' · '+ago(r.day):'')+'</p></button><div class="acts"><button class="btn small" type="button" data-act="rhs-on" data-id="'+p.id+'">Remettre en service</button></div></li>';
+      }).join('')+'</ul>';
+    } else {
+      h+='<ul class="rlist">'+rows.map(function(o){ return resRow(o.p,o.lv); }).join('')+'</ul>';
+    }
   }
   return h;
 }
@@ -1905,7 +1927,7 @@ function txtTour(p){ return "SAOUL'EAU – Bonjour, le SDIS passera demain recon
 function resComs(){ var s={}; RES().forEach(function(p){ if(!isRefused(p)) s[p.commune]=1; }); return Object.keys(s).sort(function(a,b){ return a.localeCompare(b,'fr'); }); }
 
 function renderValidations(){
-  var list=RES().filter(toVerify), cf=needCode()? codeForm() : '';
+  var list=RES().filter(function(p){ return toVerify(p) && inZone(p); }), cf=needCode()? codeForm() : '';
   if(S.valOpen && (!BY[S.valOpen] || !toVerify(BY[S.valOpen]))) S.valOpen=null;
   if(S.valOpen) return cf+renderValDetail(BY[S.valOpen]);
   var h=cf+'<h2 class="sr">Validations</h2>';
@@ -2027,6 +2049,8 @@ function renderFiche(){
   var lv=levelOf(p), terrain=S.view==='terrain', h='';
   h+='<div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div><h2 class="t">'+esc(p.name)+'</h2><p class="muted" style="margin:3px 0 0">'+esc(p.type)+' · '+esc(p.commune)+(p.cat==='potable'?' · eau potable':' · non potable')+'</p></div><button class="btn small ghost" type="button" data-act="close" aria-label="Fermer la fiche">✕</button></div>';
   h+='<div class="pills">'+(p.cat==='potable'? pill(lv.st) : '')+(p.kind==='pei'? '<span class="pill full">'+({osm:'Source : OpenStreetMap', ajout:'Source : liste mairie / SDIS', import:'Source : import CSV mairie'}[p.src]||'Point officiel')+'</span>' : levelPill(p))+(inTour(p)?'<span class="pill acc">À voir sur place</span>':'')+(S.optout[p.id]?'<span class="pill line">STOP SMS</span>':'')+'</div>';
+  var hsNow=(p.kind==='farm'||p.kind==='decl') && rhsActive(p);
+  if(hsNow && !terrain) h+='<div class="hsbanner">Hors service'+(hsNow.motif? ' · '+esc(hsNow.motif) : '')+'<button class="btn small" type="button" data-act="rhs-on" data-id="'+p.id+'">Remettre en service</button></div>';
   h+=bigGauge(p,lv);
   var ph=phoneOf(p);
   h+='<div class="acts"><a class="btn go'+(terrain?' big':'')+'" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+p.lat+','+p.lon+'">Y aller</a>'+(ph&&p.kind!=='pei'? '<a class="btn'+(terrain?' big':'')+'" href="tel:'+esc(ph)+'">Appeler '+esc(p.contact)+'</a>' : '')+'<button class="btn" type="button" data-act="fly" data-id="'+p.id+'">'+(terrain? 'Repérer sur la carte' : 'Carte')+'</button>'+(!terrain && p.kind!=='pei' && !p.reel? '<button class="btn" type="button" data-act="relance" data-id="'+p.id+'">Demander le niveau</button>' : '')+'</div>';
@@ -2045,7 +2069,11 @@ function renderFiche(){
     var ret='<div class="acts"><button class="btn ghost" type="button" data-act="refuse" data-id="'+p.id+'">Retirer de la carte</button></div>';
     if(S.refusing===p.id) ret='<form class="inline" id="refuse-form" data-id="'+p.id+'" style="margin-top:8px"><select id="ref-motif" aria-label="Motif du refus">'+REFUS.map(function(m){ return '<option>'+esc(m)+'</option>'; }).join('')+'</select><button class="btn no" type="submit">Retirer de la carte</button></form>';
     var dp=lv.pct!=null? Math.round(lv.pct) : 50;
-    mod='<form class="form" id="fix-form" data-id="'+p.id+'"><label>Niveau constaté <output id="fix-out">'+dp+' %</output><input type="range" id="fix-pct" min="0" max="100" step="5" value="'+dp+'"></label><label>Camions en même temps<input type="number" id="fix-places" min="1" max="10" value="'+places(p)+'"></label><label class="full">Téléphone du propriétaire<input type="tel" id="fix-ph" value="'+esc(ph)+'" placeholder="06 12 34 56 78"></label><button class="btn full" type="submit">Enregistrer</button></form>'+ret;
+    mod='<form class="form" id="fix-form" data-id="'+p.id+'"><label>Niveau constaté <output id="fix-out">'+dp+' %</output><input type="range" id="fix-pct" min="0" max="100" step="5" value="'+dp+'"></label><label>Camions en même temps<input type="number" id="fix-places" min="1" max="10" value="'+places(p)+'"></label><label class="full">Téléphone du propriétaire<input type="tel" id="fix-ph" value="'+esc(ph)+'" placeholder="06 12 34 56 78"></label><button class="btn full" type="submit">Enregistrer</button></form>';
+    if(p.kind==='farm'||p.kind==='decl'){ var hsR=rhsActive(p);
+      mod+='<form class="form" id="rhs-form" data-id="'+p.id+'" style="margin-top:8px"><label>État de la réserve<select id="rhs-dispo"><option value="1"'+(hsR?'':' selected')+'>Disponible</option><option value="0"'+(hsR?' selected':'')+'>Hors service</option></select></label><label>Motif (si hors service)<select id="rhs-motif"><option value="">–</option>'+RMOTIFS.map(function(m){ return '<option'+(hsR&&hsR.motif===m?' selected':'')+'>'+esc(m)+'</option>'; }).join('')+'</select></label><button class="btn full" type="submit">Enregistrer l\'état</button></form>';
+    }
+    mod+=ret;
   }
   if(!terrain && p.kind==='pei'){
     var s=lv.pei;
@@ -2152,6 +2180,19 @@ function drawRasters(r){
   for(j=0;j<N;j++) for(i=0;i<N;i++){ var z=dem.z[j*N+i], tt=Math.max(0,Math.min(1,(z-zmin)/(zmax-zmin))); h.fillStyle=mix([92,112,86],[226,218,190],tt); h.fillRect(i*q,j*q,q+0.5,q+0.5);
     if(Lv!=null && z<Lv){ h.fillStyle='rgba(36,108,200,'+(0.4+0.5*Math.min(1,(Lv-z)/dem.depth)).toFixed(2)+')'; h.fillRect(i*q,j*q,q+0.5,q+0.5); } }
 }
+var SMS_KIND={relance:'Niveau 1/2/3', alert:'Alerte feu', tour:'Tournée', rdv:'Regroupement', refus:'Refus'};
+function smsReplyLabel(m){ if(!m) return '—'; var t=E.parseSms(m.text); var lbl= t.kind==='level'? t.label : t.kind==='vol'? (t.yes?'volontaire':'ne vient pas') : t.kind==='stop'? 'désinscription' : t.kind==='modif'? 'demande une modif' : ''; return esc(m.text)+(lbl? ' · '+esc(lbl):''); }
+function smsOverview(){
+  var rows=[];
+  RES().forEach(function(p){
+    var th=(S.threads[p.id]||[]).filter(function(m){ return m.day<=S.day; });
+    var outs=th.filter(function(m){ return m.dir==='out' && SMS_KIND[m.kind]; }); if(!outs.length) return;
+    var kinds={}; outs.forEach(function(m){ kinds[m.kind]=1; });
+    var ins=th.filter(function(m){ return m.dir==='in'; });
+    rows.push({p:p, kinds:Object.keys(kinds), last:ins[ins.length-1]||null, out:outs[outs.length-1]});
+  });
+  return rows.sort(function(a,b){ return (b.out.day-a.out.day); });
+}
 function renderSMS(){
   var res=RES().filter(function(p){ return !isRefused(p); });
   if(!S.thread || !BY[S.thread]) S.thread=(res.filter(function(p){ return p.kind==='farm'; })[0]||res[0]||{}).id;
@@ -2165,7 +2206,13 @@ function renderSMS(){
   }).join('') : '<p class="m-empty">Aucun message à cette date.</p>';
   var mode= needCode()? codeForm() : API.sms ? '<p class="mode ok">Envoi réel par SMS'+(API.inbox?' · réponses reçues automatiquement':'')+'</p>'
     : '';
-  return '<h2 class="sr">SMS</h2>'+mode+'<div class="field"><select id="thread-sel" aria-label="Conversation">'+opts+'</select></div>'+
+  var types='<div class="sms-types"><p><b>Invitation</b> — lien pour déclarer sa réserve en 2 min, envoyé aux agriculteurs.</p><p><b>Alerte feu « Restez disponible »</b> — appel à volontaires près d\'un feu : répondre OUI ou NON, puis point de regroupement.</p><p><b>Niveau 1 / 2 / 3</b> — état de la réserve : 1 pleine · 2 à moitié · 3 vide.</p></div>';
+  var ov=smsOverview(), ninv=(S.invites||[]).filter(function(m){ return m.day<=S.day; }).length;
+  var tab= ov.length? '<table class="smstab"><thead><tr><th>Destinataire</th><th>SMS reçus</th><th>A répondu</th></tr></thead><tbody>'+ov.map(function(r){
+      return '<tr class="smsrow" data-act="sms-open" data-id="'+r.p.id+'"><td><b>'+esc(r.p.contact||r.p.owner||'—')+'</b><small>'+esc(r.p.commune)+'</small></td><td>'+r.kinds.map(function(k){ return '<span class="ktag">'+SMS_KIND[k]+'</span>'; }).join(' ')+'</td><td>'+smsReplyLabel(r.last)+'</td></tr>';
+    }).join('')+'</tbody></table>' : '<p class="muted" style="margin:0">Aucun SMS envoyé pour l\'instant.</p>';
+  tab+='<p class="muted" style="margin:8px 0 0">Invitations envoyées : '+ninv+'</p>';
+  return '<h2 class="sr">SMS</h2>'+mode+types+'<div class="folds" style="margin:0 0 12px"><details class="fold" data-k="smsqui"'+(OPEN.smsqui?' open':'')+'><summary>Qui a reçu quoi et ce qu\'il a répondu</summary><div class="fold-b">'+tab+'</div></details></div>'+'<div class="field"><select id="thread-sel" aria-label="Conversation">'+opts+'</select></div>'+
     '<div class="phone"><div class="phone-top"><span class="ph-name">SAOUL\'EAU <span class="sim sm">SMS simulé</span></span><span class="ph-to">avec '+esc(p.contact||p.owner)+' · '+esc(fmtPhone(phoneOf(p)))+(S.optout[p.id]?' · STOP':'')+'</span></div><div class="msgs" id="msgs">'+mh+'</div>'+
     '<p class="sim-note">Simuler une réponse</p><div class="quick">'+['1','2','3','OUI','NON','MODIF','STOP'].map(function(q){ return '<button type="button" class="chip" data-act="reply" data-text="'+q+'">'+q+'</button>'; }).join('')+'</div></div>'+
     '<div class="acts"><button class="btn" type="button" data-act="relance" data-id="'+p.id+'">Demander le niveau</button><button class="btn ghost" type="button" data-act="select" data-id="'+p.id+'">Fiche</button></div>';
@@ -2401,6 +2448,8 @@ pbody.addEventListener('click',function(e){
   else if(act==='export') exportReserves(b.getAttribute('data-f'));
   else if(act==='reply'){ var rtx=b.getAttribute('data-text'), t=E.parseSms(rtx); commit({t:'reply', id:S.thread, text:rtx, day:S.day, time:nowTime(), real:false}); refreshAll(); toast(t.kind==='level'? 'Niveau lu : '+t.label+' · carte mise à jour' : t.kind==='stop'? 'Désinscrit' : t.kind==='vol'? (t.yes? 'Volontaire enregistré' : 'Réponse enregistrée') : t.kind==='modif'? 'Lien de modification envoyé' : 'Message d\'aide envoyé'); }
   else if(act==='report') report(id,b.getAttribute('data-t'));
+  else if(act==='rhs-on'){ commit({t:'rhs', id:id, v:null}); refreshAll(); toast('Réserve remise en service'); }
+  else if(act==='sms-open'){ S.thread=id; renderPanel(); }
   else if(act==='tpl'){ var x=PEI.filter(function(h){ return h.ci===S.commune; })[0]||PEI[0]; download('modele-bornes-mairie.csv',[csvLine(CSV_HEAD),csvLine([x.ref,x.type,'72','3,5','disponible','10/08/2026','','','']),csvLine(['NOUVELLE-001','PI','76','3,2','disponible','10/08/2026','Nouvelle borne',String(x.lat).replace('.',','),String(x.lon).replace('.',',')])].join('\n')); }
   else if(act==='exp-commune'){ var lines=[csvLine(CSV_HEAD)]; PEI.filter(function(h){ return h.ci===S.commune; }).forEach(function(h){ var s=peiState(h); lines.push(csvLine([h.ref,h.type,s.debit,s.pression!=null?String(s.pression).replace('.',','):'',s.dispo?'disponible':'indisponible',E.fmtDate(s.day),s.motif,String(h.lat).replace('.',','),String(h.lon).replace('.',',')])); }); download('bornes-'+E.norm(COMMUNES[S.commune].nom).replace(/[^a-z0-9]+/g,'-')+'.csv',lines.join('\n')); }
   else if(act==='fit-commune'){ var hs=PEI.filter(function(h){ return h.ci===S.commune; }); if(hs.length) camFit(L.latLngBounds(hs.map(function(h){ return [h.lat,h.lon]; })).pad(0.3),16); }
@@ -2440,6 +2489,11 @@ pbody.addEventListener('submit',function(e){
     if(pl>=1 && pl!==places(p)) commit({t:'places', id:id, v:pl});
     if(pn && pn!==phoneOf(p)) commit({t:'phone', id:id, v:pn}); else if(!raw.trim() && phoneOf(p)) commit({t:'phone', id:id, v:null});
     refreshAll(); toast('Fiche enregistrée');
+  }
+  else if(f.id==='rhs-form'){
+    var disp=document.getElementById('rhs-dispo').value==='1', mt=document.getElementById('rhs-motif').value;
+    if(disp){ commit({t:'rhs', id:id, v:null}); refreshAll(); toast('Réserve remise en service'); }
+    else { commit({t:'rhs', id:id, v:{day:S.day, time:nowTime(), motif:mt||'Non précisé', who:'CODIS'}}); refreshAll(); toast('Réserve passée hors service'+(mt?' · '+mt:'')); }
   }
   else if(f.id==='ctrl-form'){
     var dv=document.getElementById('c-debit').value, pv=document.getElementById('c-pres').value, dispo=document.getElementById('c-dispo').value==='1', mot=document.getElementById('c-motif').value;
@@ -2536,7 +2590,7 @@ document.getElementById('db-switch').addEventListener('click',function(){ S.view
 
 var PARCOURS=[
   {t:'1. Agriculteur · déclarer sa réserve', d:'flowchart TD\n  A["Reçoit un SMS<br/>avec un lien"] --> B["Ouvre SAOUL\'EAU<br/>et crée son compte"]\n  B --> C["Place sa réserve<br/>sur la carte"]\n  C --> D["Photo + description<br/>proposée par l\'IA (simulé)"]\n  D --> E["Type, volume,<br/>niveau, accès"]\n  E --> F["Envoie"]\n  F --> G["Réserve déclarée<br/>à vérifier"]\n  G --> H["Mes réserves :<br/>voir / modifier / supprimer"]'},
-  {t:'2. Agriculteur · alerté pendant un feu', d:'flowchart TD\n  A["Feu à proximité"] --> B["SMS SAOUL\'EAU (simulé)<br/>appel à volontaires"]\n  B --> C{"Répond"}\n  C -->|OUI| D["Compté par le SDIS"]\n  C -->|NON| E["Ne se déplace pas"]\n  C -->|STOP| G["Se désinscrit"]\n  D --> H["Reçoit le point<br/>de regroupement"]'},
+  {t:'2. Agriculteur · alerté pendant un feu', d:'flowchart TD\n  A["Feu à proximité"] --> B["SMS SAOUL\'EAU (simulé)<br/>« Restez disponible »"]\n  B --> C{"Répond"}\n  C -->|OUI| D["Compté par le SDIS<br/>reste disponible"]\n  C -->|NON| E["Décline l\'appel"]\n  C -->|STOP| G["Se désinscrit"]\n  D --> H["Reçoit le point<br/>de regroupement"]'},
   {t:'3. SDIS bureau · vérification à distance', d:'flowchart TD\n  A["Déclaration à vérifier<br/>niveau 1"] --> B["Ouvre les 4 vues :<br/>photo, IGN, satellite, volume"]\n  B --> C["Coche les 4 points"]\n  C --> D{"Décision"}\n  D -->|Valider| E["Vérifiée à distance<br/>niveau 2"]\n  D -->|À voir sur place| F["Ajoutée à une tournée"]\n  D -->|Refuser| G["Retirée + SMS motif"]'},
   {t:'4. SDIS bureau · préparer une tournée', d:'flowchart TD\n  A["Réserves à voir<br/>sur place"] --> B["Affecte à la tournée<br/>d\'un chef de secteur"]\n  B --> C["SMS au propriétaire (simulé) :<br/>le SDIS passera demain"]\n  C --> D["Transmise à l\'équipe terrain"]'},
   {t:'5. SDIS terrain · reconnaissance sur place', d:'flowchart TD\n  A["Tournée du jour"] --> B["Formulaire sur place :<br/>accès, aspiration, camions, photo"]\n  B --> C{"Accès confirmé ?"}\n  C -->|Oui| D["Reconnue sur place<br/>niveau 3 (étoile)"]\n  C -->|Non| E["Signalée inaccessible<br/>retour niveau 1 + rouge"]'},
