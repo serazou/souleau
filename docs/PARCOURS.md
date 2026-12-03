@@ -6,7 +6,7 @@ Les six parcours de la démo, un par rôle et par moment clé. Tout est simulé.
 
 ```mermaid
 flowchart TD
-  A["Reçoit un SMS<br/>avec un lien"] --> B["Ouvre SAOUL'EAU<br/>sans compte ni appli"]
+  A["Reçoit un SMS<br/>avec un lien"] --> B["Ouvre SAOUL'EAU<br/>avec ou sans compte"]
   B --> C["Place sa réserve<br/>sur la carte"]
   C --> D["Photo + description<br/>proposée par l'IA (simulé)"]
   D --> E["Type, volume,<br/>niveau, accès"]

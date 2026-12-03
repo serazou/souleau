@@ -75,6 +75,8 @@ Effectifs d'un feu : estimation de départ selon la surface et le vent (1 groupe
 | `GET /api/inbox` | Réponses reçues |
 | `POST /api/declarations` | Déclaration d'un agriculteur (consentement obligatoire) |
 | `GET /api/declarations?sdis=11` | Déclarations du département |
+| `DELETE /api/declarations?id=…` | Supprime une réserve de son compte |
+| `GET/POST /api/compte` | Compte agriculteur : créer, connexion, déconnexion, supprimer |
 | `GET/POST /api/ops?sdis=11` | Journal partagé des changements |
 
 ## Ce qui reste simulé (et à brancher en production)
@@ -85,7 +87,7 @@ La démo est honnête sur ses données : chaque élément simulé est étiqueté
 - **Niveaux d'eau et vérité terrain** : simulés, sauf pour le **SDIS 86** (Sud-Vienne) où les 709 plans d'eau INPE ont leurs niveaux Sentinel-2 réels 2025-2026 (voir `docs/ANALYSE.md`, étape 6). Les algorithmes (détection d'eau NDWI/MNDWI, estimation de volume, classement) tournent pour de vrai sur ces données.
 - **Déclarations d'agriculteurs** : exemples simulés ; la photo d'exemple et la description « proposée par l'IA » sont des stubs modifiables (la vraie description par IA reste à brancher).
 - **SMS** : tous simulés dans la démo (cadre de téléphone, étiquette « SMS simulé »). En production, envoi via Twilio (la spécification prévoit OVHcloud et un hébergement en France).
-- **Comptes (B0)** : pas de comptes ; en production un code d'accès protège l'envoi de SMS et le journal partagé.
+- **Comptes** : les agriculteurs ont un vrai compte (téléphone + mot de passe haché, `api/compte.js`, stocké dans Upstash). Le numéro n'est pas vérifié et un mot de passe oublié n'est pas récupérable tant que l'envoi de SMS n'est pas branché. Les pompiers n'ont pas de compte : la liste des déclarations (nom, téléphone, code du portail) reste lisible sans connexion, à fermer avant tout usage réel ; en production un code d'accès protège l'envoi de SMS et le journal partagé.
 - **Interconnexion REMOcRA / SIG** : exports présents (GeoJSON, CSV, Afigéo PEI, GeoPackage, fichiers simulés) ; le branchement live reste à faire.
 - Pas encore de cache hors ligne, de déclenchement VigiEau automatique ni de Météo des forêts.
 - **Données réelles** : positions des bornes et plans d'eau OpenStreetMap (ODbL), fond et images aériennes IGN Géoplateforme.
