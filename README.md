@@ -48,7 +48,7 @@ Le mieux reste d'ajouter aussi les bornes dans OpenStreetMap, pour qu'elles prof
 1. Le dépôt GitHub `serazou/souleau` est relié au projet Vercel `saouleau` : chaque `git push` sur `main` met en ligne https://saouleau.vercel.app, et chaque autre branche reçoit une adresse de prévisualisation.
    Le dépôt doit rester **public** : l'offre gratuite de Vercel (Hobby) bloque les commits des autres membres sur un dépôt privé.
 2. Variables (Settings › Environment Variables) : `ACCESS_CODE`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` (voir `.env.example`).
-   Facultatif : `MAPBOX_TOKEN`, jeton public Mapbox (`pk.…`) limité à l'adresse du site. Il ajoute les fonds Mapbox ; sans lui, ou s'il est refusé, la carte reste sur l'IGN.
+   Facultatif : `MAPBOX_TOKEN`, jeton public Mapbox (`pk.…`) limité à l'adresse du site. Il active la carte 3D (Mapbox GL, photo IGN, relief Terrain Tiles amplifié 1,3 fois) et les fonds Mapbox en 2D ; sans lui, ou s'il est refusé, la carte reste en 2D sur l'IGN. Le bouton 2D / 3D de la carte retient le choix de chacun.
 3. Storage › **Upstash Redis** relié au projet : réponses SMS et déclarations partagées entre appareils.
 4. Twilio › votre numéro › « A message comes in » : webhook POST `https://saouleau.vercel.app/api/sms-incoming`.
 

@@ -88,6 +88,20 @@ button,input,select,textarea{font:inherit;color:inherit}
 .map-wrap{position:relative;border:1px solid var(--line);border-radius:6px;overflow:hidden;min-height:0;background:#1d2a2f}
 #map{position:absolute;inset:0}
 #map.firemode{cursor:crosshair}
+#map3d{position:absolute;inset:0;visibility:hidden}
+.map-wrap.v3 #map{visibility:hidden}
+.map-wrap.v3 #map3d{visibility:visible}
+#map3d.firemode .mapboxgl-canvas-container{cursor:crosshair}
+#map3d .mapboxgl-popup-content{padding:8px 10px;font-family:var(--f-ui);font-size:12px;color:var(--ink)}
+#map3d .pin-wrap{pointer-events:none}
+.sel-tag{font-family:var(--f-ui);position:absolute;left:44px;top:50%;transform:translateY(-50%);background:#fff;color:var(--ink);border-radius:4px;padding:3px 7px;font-size:13px;font-weight:700;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.vue-btn{position:absolute;top:64px;right:10px;z-index:1000;width:46px;height:46px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--accent);font-weight:700;font-size:15px;cursor:pointer;box-shadow:0 4px 14px -8px var(--shadow)}
+.lay3{display:none;position:absolute;top:10px;right:10px;z-index:1001;background:var(--surface);border:1px solid var(--line);border-radius:6px;font-size:13px;box-shadow:0 4px 14px -8px var(--shadow)}
+.map-wrap.v3 .lay3{display:block}
+.lay3 summary{cursor:pointer;font-weight:600;padding:12px;list-style:none}
+.lay3 summary::-webkit-details-marker{display:none}
+.lay3 div{display:grid;gap:8px;padding:0 12px 12px}
+.lay3 label{display:flex;gap:7px;align-items:center}
 .leaflet-container{font-family:var(--f-ui)}
 .boot-error{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#fff;font-weight:500;z-index:5000;background:#1d2a2f}
 .wf{position:absolute;top:10px;left:52px;z-index:1000;display:flex;background:var(--surface);border:1px solid var(--line);border-radius:6px;overflow:hidden;box-shadow:0 4px 14px -8px var(--shadow)}
@@ -497,6 +511,18 @@ body.terrain .main{grid-template-columns:minmax(0,1fr) 480px}
   <main class="main">
     <section class="map-wrap" aria-label="Carte satellite des points d'eau">
       <div id="map"></div>
+      <div id="map3d"></div>
+      <button class="vue-btn" id="vue-btn" type="button" hidden>2D</button>
+      <details class="lay3" id="lay3">
+        <summary>Calques</summary>
+        <div>
+          <label><input type="radio" name="fond3" value="satellite-streets-v12" checked>Photo aérienne et routes</label>
+          <label><input type="radio" name="fond3" value="outdoors-v12">Relief et chemins</label>
+          <label><input type="checkbox" data-l3="dep">Zones dépendantes de l'eau potable</label>
+          <label><input type="checkbox" data-l3="cov">Zones couvertes (200 m / 400 m)</label>
+          <label><input type="checkbox" data-l3="dept">Limite du département</label>
+        </div>
+      </details>
       <div class="wf" role="group" aria-label="Filtrer l'eau">
         <button type="button" data-wf="all">Tout</button>
         <button type="button" data-wf="non">Non potable</button>
@@ -1052,10 +1078,10 @@ var cvs=L.canvas({padding:0.4, tolerance:6}), cvsZ=L.canvas({pane:'zones', paddi
 var gDots=L.layerGroup(), gIcons=L.layerGroup().addTo(map), gPoly=L.layerGroup().addTo(map), gRes=L.layerGroup().addTo(map), gCov=L.layerGroup(), gDep=L.layerGroup(), gFire=L.layerGroup().addTo(map), gSel=L.layerGroup().addTo(map), gMe=L.layerGroup().addTo(map);
 var layersCtl=L.control.layers({'Vue satellite (IGN)':ortho, 'Plan (IGN)':plan},{"Zones dépendantes de l'eau potable":gDep, 'Zones couvertes (200 m / 400 m)':gCov, 'Limite du département':dept},{collapsed:true}).addTo(map);
 L.control.scale({imperial:false, position:'bottomright'}).addTo(map);
-var mapboxOn=false;
+var mapboxOn=false, GLJS='https://api.mapbox.com/mapbox-gl-js/v3.9.0/mapbox-gl', sat2d=null;
 function addMapbox(token){
   if(mapboxOn || !token) return; mapboxOn=true;
-  var link=document.createElement('link'); link.rel='stylesheet'; link.href='https://api.mapbox.com/mapbox-gl-js/v3.9.0/mapbox-gl.css'; document.head.appendChild(link);
+  var link=document.createElement('link'); link.rel='stylesheet'; link.href=GLJS+'.css'; document.head.appendChild(link);
   var att='© <a href="https://www.mapbox.com/about/maps/" target="_blank" rel="noopener">Mapbox</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> © <a href="https://www.maxar.com/" target="_blank" rel="noopener">Maxar</a> <a href="https://apps.mapbox.com/feedback/" target="_blank" rel="noopener"><b>Améliorer cette carte</b></a>';
   // Le logo est imposé par les conditions d'utilisation de Mapbox.
   var logo=L.control({position:'bottomright'});
@@ -1074,18 +1100,24 @@ function addMapbox(token){
     toast('Mapbox ne répond pas : retour au fond IGN');
   }
   var sat=base('satellite-streets-v12','Satellite et routes (Mapbox)'); base('outdoors-v12','Relief et chemins (Mapbox)');
-  if(map.hasLayer(ortho)){ map.removeLayer(ortho); sat.addTo(map); }
+  sat2d=function(){ sat2d=null; if(map.hasLayer(ortho)){ map.removeLayer(ortho); sat.addTo(map); } };
+  V3.token=token; V3.want=window.WebGL2RenderingContext? true : false;
+  try{ if(localStorage.getItem('saouleau-vue')==='2d') V3.want=false; }catch(e){}
+  vueBtn.hidden=!window.WebGL2RenderingContext;
+  if(V3.want) start3d(); else sat2d();
+  vueLabel();
 }
-map.on('overlayadd',function(e){ if(e.layer===gDep){ S.depOn=true; drawDep(); } if(e.layer===gCov) covWanted=true; });
-map.on('overlayremove',function(e){ if(e.layer===gDep) S.depOn=false; if(e.layer===gCov) covWanted=false; });
+map.on('overlayadd',function(e){ if(e.layer===gDep){ S.depOn=true; drawDep(); } if(e.layer===gCov) covWanted=true; if(V3.on) sync3d(); });
+map.on('overlayremove',function(e){ if(e.layer===gDep) S.depOn=false; if(e.layer===gCov) covWanted=false; if(V3.on) sync3d(); });
 var covWanted=true;
 function wfOk(p){ return S.wf==='all' || (S.wf==='pot'? p.cat==='potable' : p.cat!=='potable'); }
 function dotR(){ var z=map.getZoom(); return z>=13?5.5:z>=11?4:z>=9?3:2.2; }
 function pinSize(){ var z=map.getZoom(); return z>=15? {k:'l',px:24} : z>=13? {k:'m',px:18} : {k:'s',px:18}; }
+function resLabel(lv){ return lv.report? lv.report.type : lv.st==='unk'? '?' : lv.pct!=null? Math.round(lv.pct)+' %' : ''; }
 function iconHtml(p,lv,big){
   if(p.cat==='potable') return '<div class="ic-pot'+(lv.st==='hs'?' hs':'')+'">'+TAP+'</div>';
   var shape=p.cat==='naturelle'?'round':'square', h=(lv.st==='unk'||lv.pct==null)? 0 : Math.max(6,Math.min(100,lv.pct));
-  var lab= lv.report? lv.report.type : lv.st==='unk'? '?' : lv.pct!=null? Math.round(lv.pct)+' %' : '';
+  var lab=resLabel(lv);
   return '<div class="ic ic-'+shape+' st-'+lv.st+(isValidated(p)?'':' decl')+(lv.report?' rep':'')+'"><i style="height:'+h+'%"></i></div>'+(big&&isRecon(p)?'<b class="ic-star" aria-hidden="true">★</b>':'')+(big&&lab?'<b class="ic-l">'+esc(lab)+'</b>':'');
 }
 function mkIcon(p,lv){ var s=pinSize(); return L.divIcon({className:'pin-wrap pin-'+s.k, html:iconHtml(p,lv,s.k==='l'), iconSize:[s.px,s.px], iconAnchor:[s.px/2,s.px/2]}); }
@@ -1105,6 +1137,7 @@ function addResMarker(p){
 }
 function refreshMap(){
   if(!map) return;
+  if(V3.on){ sync3d(); return; }
   var r=dotR(), zoom=map.getZoom(), useIcons=zoom>=14;
   gDots.clearLayers(); gCov.clearLayers(); gRes.clearLayers(); gPoly.clearLayers();
   PEI.forEach(function(h){
@@ -1121,7 +1154,7 @@ function refreshMap(){
   });
   if(useIcons){ if(map.hasLayer(gDots)) map.removeLayer(gDots); } else if(!map.hasLayer(gDots)) map.addLayer(gDots);
   drawPeiIcons();
-  var covOn=covWanted && zoom>=12; if(covOn && !map.hasLayer(gCov)) map.addLayer(gCov); else if(!covOn && map.hasLayer(gCov)) map.removeLayer(gCov);
+  var covOn=covWanted && zoom>=12; if(covOn && !map.hasLayer(gCov)) map.addLayer(gCov); else if(!covOn && map.hasLayer(gCov)){ var cw=covWanted; map.removeLayer(gCov); covWanted=cw; }
   if(S.depOn) drawDep();
   drawFire(); drawSel();
 }
@@ -1162,10 +1195,12 @@ function computeDep(){
   return depCache;
 }
 function drawDep(){
+  if(V3.on){ dep3d(); return; }
   gDep.clearLayers(); var d=computeDep();
   d.cells.forEach(function(c){ gDep.addLayer(L.rectangle([[c[0]-d.dLa/2,c[1]-d.dLo/2],[c[0]+d.dLa/2,c[1]+d.dLo/2]],{renderer:cvsZ, stroke:false, fillColor:COL.dep, fillOpacity:0.45, interactive:false})); });
 }
 function drawSel(){
+  if(V3.on){ sel3d(); return; }
   gSel.clearLayers(); var p=BY[S.sel]; if(!p) return;
   var mk=L.marker([p.lat,p.lon],{icon:L.divIcon({className:'pin-wrap pin-sel', html:'<div class="sel-ring"></div>', iconSize:[38,38], iconAnchor:[19,19]}), interactive:false, keyboard:false, zIndexOffset:-100});
   mk.bindTooltip(esc(p.kind==='pei'? p.ref : p.name),{permanent:true, direction:'right', offset:[18,0], className:'sel-tip'});
@@ -1173,12 +1208,183 @@ function drawSel(){
 }
 function activeFire(){ return S.fires.filter(function(f){ return f.id===S.activeFire && f.open; })[0]||null; }
 function drawFire(){
+  if(V3.on){ fire3d(); return; }
   gFire.clearLayers(); var f=activeFire(); if(!f) return; var ll=[f.lat,f.lon];
   [10,5,2].forEach(function(r){ gFire.addLayer(L.circle(ll,{radius:r*1000, color:COL.fire, weight:r===S.fireR?3:1.5, dashArray:'8 6', fill:r===S.fireR, fillColor:COL.fire, fillOpacity:0.06, interactive:false})); });
   fireList(f).shown.slice(0,8).forEach(function(o){ gFire.addLayer(L.polyline([ll,[o.p.lat,o.p.lon]],{color:o.p.cat==='potable'?COL.blue:COL[o.lv.st], weight:2, opacity:0.85, interactive:false})); });
   gFire.addLayer(L.marker(ll,{icon:L.divIcon({className:'pin-wrap', html:'<div class="flame">'+FLAME+'</div>', iconSize:[36,36], iconAnchor:[18,24]}), interactive:false, zIndexOffset:1000}));
 }
-function flyTo(p,z){ map.flyTo([p.lat,p.lon], z||(p.kind==='pei'? 19 : 17), {duration:0.8}); }
+function flyTo(p,z){ camTo(p.lat,p.lon, z||(p.kind==='pei'? 19 : 17)); }
+var V3={el:document.getElementById('map3d'), token:null, want:false, on:false, gl:null, ready:false, marks:{}, me:null, cam:null};
+var vueBtn=document.getElementById('vue-btn'), wrapEl=mapEl.parentNode, lay3=document.getElementById('lay3');
+function zoneBounds(){ return L.latLngBounds([[DATA.zone[0],DATA.zone[1]],[DATA.zone[2],DATA.zone[3]]]); }
+// Un zoom Leaflet (tuiles de 256 px) vaut un zoom Mapbox GL (512 px) plus un.
+function camTo(lat,lon,z){
+  V3.cam=function(){ V3.gl.flyTo({center:[lon,lat], zoom:z-1, pitch:Math.max(50,V3.gl.getPitch()), duration:1400}); };
+  if(V3.on) V3.cam(); else map.flyTo([lat,lon],z,{duration:0.8});
+}
+function camFit(b,maxZ){
+  V3.cam=function(){ V3.gl.fitBounds([[b.getWest(),b.getSouth()],[b.getEast(),b.getNorth()]],{padding:30, maxZoom:(maxZ||20)-1, pitch:50, bearing:V3.gl.getBearing(), duration:1400}); };
+  if(V3.on) V3.cam(); else map.flyToBounds(b,{maxZoom:maxZ||20, duration:0.8});
+}
+function vueLabel(){ var v=V3.want; vueBtn.textContent=v?'2D':'3D'; vueBtn.title=v?'Passer à la carte à plat':'Passer à la carte en relief'; vueBtn.setAttribute('aria-label',vueBtn.title); }
+vueBtn.addEventListener('click',function(){
+  V3.want=!V3.want; try{ localStorage.setItem('saouleau-vue',V3.want?'3d':'2d'); }catch(e){}
+  V3.fromMap=true; vueLabel(); if(V3.want) start3d(); else show2d();
+});
+function show2d(){
+  if(V3.on){ var c=V3.gl.getCenter(), z=V3.gl.getZoom()+1; V3.on=false; wrapEl.classList.remove('v3'); map.setView([c.lat,c.lng],Math.round(z),{animate:false}); }
+  if(sat2d) sat2d(); refreshMap();
+}
+function show3d(){
+  if(V3.on || !V3.ready || !V3.want) return;
+  V3.on=true; wrapEl.classList.add('v3'); V3.gl.resize(); sync3d();
+}
+function stop3d(){
+  if(V3.gl){ try{ V3.gl.remove(); }catch(e){} }
+  V3.want=false; V3.token=null; V3.ready=false; vueBtn.hidden=true; show2d(); V3.gl=null;
+  toast('Carte 3D indisponible : affichage en 2D');
+}
+// Chaque création de carte compte dans le quota Mapbox : on n'en crée qu'une, et seulement si la carte est à l'écran.
+function start3d(){
+  if(!V3.want || !V3.token || appEl.hidden) return;
+  if(V3.gl){ if(V3.ready && !V3.on){ var c=map.getCenter(); V3.gl.jumpTo({center:[c.lng,c.lat], zoom:map.getZoom()-1}); show3d(); } return; }
+  if(V3.loading) return; V3.loading=true;
+  var s=document.createElement('script'); s.src=GLJS+'.js';
+  s.onload=create3d; s.onerror=function(){ V3.loading=false; stop3d(); };
+  document.head.appendChild(s);
+}
+function create3d(){
+  var b=zoneBounds(), gl;
+  try{
+    gl=V3.gl=new mapboxgl.Map({container:V3.el, accessToken:V3.token, style:'mapbox://styles/mapbox/satellite-streets-v12', projection:'mercator', language:'fr',
+      bounds:[[b.getWest(),b.getSouth()],[b.getEast(),b.getNorth()]], minZoom:6, maxZoom:19, maxPitch:75, logoPosition:'bottom-right', attributionControl:false});
+    gl.addControl(new mapboxgl.AttributionControl({compact:true, customAttribution:'Relief : <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a>'}),'bottom-right');
+  }catch(e){ V3.gl=null; stop3d(); return; }
+  gl.addControl(new mapboxgl.NavigationControl({visualizePitch:true}),'top-left');
+  gl.addControl(new mapboxgl.ScaleControl(),'bottom-right');
+  gl.on('styleimagemissing',function(e){ var im=img3d(e.id); if(im && !gl.hasImage(e.id)) gl.addImage(e.id,im,{pixelRatio:2}); });
+  gl.on('style.load',layers3d);
+  gl.on('load',function(){ V3.ready=true; if(V3.fromMap){ var c=map.getCenter(); gl.jumpTo({center:[c.lng,c.lat], zoom:map.getZoom()-1, pitch:55}); } show3d(); if(V3.on && !V3.fromMap){ if(V3.cam) V3.cam(); else gl.easeTo({pitch:55, duration:1400}); } });
+  // Une tuile manquante n'empêche pas d'afficher la carte ; un style refusé (jeton, quota), si.
+  var styled=false; gl.once('style.load',function(){ styled=true; });
+  gl.on('error',function(){ if(!styled) setTimeout(function(){ if(V3.gl && !styled) stop3d(); },0); });
+  gl.on('moveend',function(){ if(V3.on) cov3d(); });
+  var pop=new mapboxgl.Popup({closeButton:false, closeOnClick:false, offset:14, maxWidth:'280px'}), over=null;
+  function hit(pt,m){ var f=gl.queryRenderedFeatures([[pt.x-m,pt.y-m],[pt.x+m,pt.y+m]],{layers:['res','pei-ic','pei-dot','poly']}); return f.length? BY[f[0].properties.id] : null; }
+  gl.on('click',function(e){ if(!V3.on) return; var p=hit(e.point,6); pop.remove(); over=null; if(p) onFeature(p.id,e.lngLat); else if(S.fireMode) placeFire(e.lngLat.lat,e.lngLat.lng); });
+  gl.on('mousemove',function(e){
+    if(!V3.on || !gl.getLayer('res')) return; var p=hit(e.point,3); gl.getCanvas().style.cursor=S.fireMode?'':p?'pointer':'';
+    if(p===over) return; over=p; if(p) pop.setLngLat([p.lon,p.lat]).setHTML(tipHtml(p)).addTo(gl); else pop.remove();
+  });
+  gl.on('mouseout',function(){ over=null; pop.remove(); });
+}
+function fc(a){ return {type:'FeatureCollection', features:a}; }
+function feat(type,coords,props){ return {type:'Feature', geometry:{type:type, coordinates:coords}, properties:props||{}}; }
+function ring(r){ var o=r.map(function(q){ return [q[1],q[0]]; }), a=o[0], z=o[o.length-1]; if(a[0]!==z[0]||a[1]!==z[1]) o.push(a); return o; }
+function disc(lat,lon,m){ var o=[], n=40; for(var i=0;i<=n;i++){ var a=i%n/n*2*Math.PI; o.push([lon+m*Math.cos(a)/(111320*Math.cos(lat*Math.PI/180)), lat+m*Math.sin(a)/111320]); } return [o]; }
+function layers3d(){
+  var gl=V3.gl, col=['get','c'];
+  // Notre compte Mapbox n'a pas accès à ses tuiles satellite et relief (erreur 429, limite -1) : photo IGN et relief public à la place.
+  if(gl.getLayer('satellite')){
+    var ls=gl.getStyle().layers, after=ls[ls.map(function(l){ return l.id; }).indexOf('satellite')+1];
+    gl.removeLayer('satellite');
+    gl.addSource('ign',{type:'raster', tiles:[GPF+'&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&FORMAT=image/jpeg'], tileSize:256, maxzoom:19, attribution:'Images aériennes '+ATT});
+    gl.addLayer({id:'ign',type:'raster',source:'ign'},after&&after.id);
+  }
+  var first=(gl.getStyle().layers.filter(function(l){ return l.type==='symbol'; })[0]||{}).id;
+  gl.addSource('dem',{type:'raster-dem', tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding:'terrarium', tileSize:256, maxzoom:14});
+  gl.setTerrain({source:'dem', exaggeration:1.3});
+  ['dep','cov','dept','polys','peis','ress','fzone','fline'].forEach(function(s){ gl.addSource(s,{type:'geojson', data:fc([])}); });
+  gl.getSource('dept').setData(fc(DATA.outline.map(function(r){ return feat('LineString',ring(r)); })));
+  function add(l,before){ gl.addLayer(l,before); }
+  add({id:'dep',type:'fill',source:'dep',paint:{'fill-color':COL.dep,'fill-opacity':.45,'fill-antialias':false}},first);
+  add({id:'cov',type:'fill',source:'cov',minzoom:11,paint:{'fill-color':col,'fill-opacity':.16}},first);
+  add({id:'cov-l',type:'line',source:'cov',minzoom:11,paint:{'line-color':col,'line-width':1,'line-opacity':.7}},first);
+  add({id:'dept',type:'line',source:'dept',paint:{'line-color':COL.line,'line-width':2,'line-dasharray':[3.5,3]}},first);
+  add({id:'poly',type:'fill',source:'polys',paint:{'fill-color':col,'fill-opacity':.4}},first);
+  add({id:'poly-l',type:'line',source:'polys',filter:['!',['get','decl']],paint:{'line-color':col,'line-width':2.5}},first);
+  add({id:'poly-d',type:'line',source:'polys',filter:['get','decl'],paint:{'line-color':col,'line-width':2.5,'line-dasharray':[2.4,2]}},first);
+  add({id:'fzone',type:'fill',source:'fzone',filter:['get','sel'],paint:{'fill-color':COL.fire,'fill-opacity':.08}},first);
+  add({id:'fzone-l',type:'line',source:'fzone',paint:{'line-color':COL.fire,'line-width':['case',['get','sel'],3,1.5],'line-dasharray':[3,2]}},first);
+  add({id:'fline',type:'line',source:'fline',paint:{'line-color':col,'line-width':3,'line-opacity':.9}},first);
+  if(gl.getSource('composite')) add({id:'bat3',type:'fill-extrusion',source:'composite','source-layer':'building',filter:['==',['get','extrude'],'true'],minzoom:14,paint:{'fill-extrusion-color':'#dfe4e8','fill-extrusion-height':['get','height'],'fill-extrusion-base':['get','min_height'],'fill-extrusion-opacity':.8}},first);
+  add({id:'pei-dot',type:'circle',source:'peis',maxzoom:13,paint:{'circle-color':col,'circle-radius':['interpolate',['linear'],['zoom'],7,1.8,10,3.5,12,5],'circle-stroke-color':COL.halo,'circle-stroke-width':['interpolate',['linear'],['zoom'],7,.5,10,1.5]}});
+  add({id:'pei-ic',type:'symbol',source:'peis',minzoom:13,layout:{'icon-image':['get','im'],'icon-size':['step',['zoom'],.75,14,1],'icon-allow-overlap':true,'icon-ignore-placement':true}});
+  add({id:'res',type:'symbol',source:'ress',layout:{'icon-image':['step',['zoom'],['get','dot'],12,['get','im']],'icon-size':['step',['zoom'],1,12,.75,14,1],'icon-allow-overlap':true,'icon-ignore-placement':true,
+    'text-field':['step',['zoom'],'',14,['get','lab']],'text-font':['DIN Pro Bold','Arial Unicode MS Bold'],'text-size':12,'text-offset':[0,1.2],'text-anchor':'top','text-optional':true},paint:{'text-color':'#fff','text-halo-color':'#000','text-halo-width':1.3}});
+  if(V3.on) sync3d();
+}
+// Mêmes symboles qu'en 2D, dessinés à la demande. Identifiant : type|forme|état|remplissage|déclarée|signalée.
+function img3d(id){
+  var a=id.split('|'), k=a[0]; if(['dot','jauge','goutte'].indexOf(k)<0) return null;
+  var css=k==='dot'?14:30, n=css*2, c=document.createElement('canvas'); c.width=c.height=n; var x=c.getContext('2d'), col=COL[a[2]], m=css/2; x.scale(2,2);
+  if(k==='goutte'){
+    x.translate(3,3); x.scale(.75,.75); x.fillStyle=col; x.strokeStyle='#fff'; x.lineWidth=2;
+    var d=new Path2D('M16 2c5.5 7 10 12.6 10 17.8A10 10 0 0 1 6 19.8C6 14.6 10.5 9 16 2z'); x.fill(d); x.stroke(d);
+    x.fillStyle='#fff'; x.fill(new Path2D('M10 17h7v-2.5h3V17h2v3h-2v3h-3v-3h-7z'));
+  } else {
+    var shape=function(r){ x.beginPath(); if(a[1]==='round') x.arc(m,m,r,0,7); else x.rect(m-r,m-r,2*r,2*r); }, decl=a[4]==='1';
+    if(k==='dot'){ shape(6.5); x.fillStyle='#fff'; x.fill(); shape(decl?3.8:5); if(decl){ x.strokeStyle=col; x.lineWidth=2.4; x.stroke(); } else { x.fillStyle=col; x.fill(); } }
+    else {
+      shape(13.5); x.fillStyle='#fff'; x.fill();
+      x.save(); shape(11); x.clip(); var h=22*(+a[3])/100; x.fillStyle=col; x.fillRect(0,m+11-h,css,h); x.restore();
+      shape(10.5); x.strokeStyle=col; x.lineWidth=3; if(decl) x.setLineDash([4,3]); x.stroke();
+      if(a[5]==='1'){ x.fillStyle='#1c2430'; x.font='800 15px sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillText('!',m,m+1); }
+    }
+  }
+  return x.getImageData(0,0,n,n);
+}
+function sync3d(){
+  var gl=V3.gl; if(!gl || !gl.getSource('ress')) return;
+  var pts=[], res=[], pol=[];
+  ALL.forEach(function(p){
+    if(isRefused(p) || !wfOk(p)) return; var lv=levelOf(p), c=COL[lv.st], ll=[p.lon,p.lat];
+    if(p.cat==='potable'){ pts.push(feat('Point',ll,{id:p.id, c:c, im:'goutte||'+lv.st})); return; }
+    var sh=p.cat==='naturelle'?'round':'square', d=isValidated(p)?'0':'1', h=(lv.st==='unk'||lv.pct==null)? 0 : Math.max(5,Math.min(100,Math.round(lv.pct/5)*5));
+    var im='jauge|'+sh+'|'+lv.st+'|'+h+'|'+d+'|'+(lv.report?1:0);
+    if(p.kind==='pei') pts.push(feat('Point',ll,{id:p.id, c:c, im:im}));
+    else res.push(feat('Point',ll,{id:p.id, dot:'dot|'+sh+'|'+lv.st+'||'+d, im:im, lab:(isRecon(p)?'★ ':'')+resLabel(lv)}));
+    if(p.poly) pol.push(feat('Polygon',[ring(p.poly)],{id:p.id, c:c, decl:d==='1'}));
+  });
+  gl.getSource('peis').setData(fc(pts)); gl.getSource('ress').setData(fc(res)); gl.getSource('polys').setData(fc(pol));
+  var dOn=map.hasLayer(dept); gl.setLayoutProperty('dept','visibility',dOn?'visible':'none');
+  lay3.querySelector('[data-l3="dep"]').checked=S.depOn; lay3.querySelector('[data-l3="cov"]').checked=covWanted; lay3.querySelector('[data-l3="dept"]').checked=dOn;
+  cov3d(); dep3d(); fire3d(); sel3d(); me3d();
+}
+function cov3d(){
+  var gl=V3.gl, out=[]; if(!gl.getSource('cov')) return;
+  if(covWanted && gl.getZoom()>=11){
+    var b=gl.getBounds();
+    for(var i=0;i<ALL.length && out.length<1500;i++){ var p=ALL[i]; if(b.contains([p.lon,p.lat]) && wfOk(p) && !isRefused(p)) out.push(feat('Polygon',disc(p.lat,p.lon,p.kind==='pei'?200:400),{c:COL[levelOf(p).st]})); }
+  }
+  gl.getSource('cov').setData(fc(out));
+}
+function dep3d(){
+  var s=V3.gl.getSource('dep'); if(!s) return; if(!S.depOn){ s.setData(fc([])); return; }
+  var d=computeDep(), y=d.dLa/2, w=d.dLo/2;
+  s.setData(fc(d.cells.map(function(c){ return feat('Polygon',[[[c[1]-w,c[0]-y],[c[1]+w,c[0]-y],[c[1]+w,c[0]+y],[c[1]-w,c[0]+y],[c[1]-w,c[0]-y]]]); })));
+}
+function mark3d(k,p,html,cls,anchor){
+  if(V3.marks[k]){ V3.marks[k].remove(); delete V3.marks[k]; } if(!p) return;
+  var el=document.createElement('div'); el.className='pin-wrap '+(cls||''); el.innerHTML=html;
+  V3.marks[k]=new mapboxgl.Marker({element:el, anchor:anchor||'center'}).setLngLat([p.lon,p.lat]).addTo(V3.gl);
+}
+function sel3d(){ var p=BY[S.sel]; mark3d('sel',p,p?'<div class="sel-ring"></div><span class="sel-tag">'+esc(p.kind==='pei'? p.ref : p.name)+'</span>':'','pin-sel'); }
+function me3d(){ mark3d('me',V3.me,'<div class="me"></div>'); }
+function fire3d(){
+  var gl=V3.gl, f=activeFire(); if(!gl.getSource('fzone')) return;
+  gl.getSource('fzone').setData(fc(f? [10,5,2].map(function(r){ return feat('Polygon',disc(f.lat,f.lon,r*1000),{sel:r===S.fireR}); }) : []));
+  gl.getSource('fline').setData(fc(f? fireList(f).shown.slice(0,8).map(function(o){ return feat('LineString',[[f.lon,f.lat],[o.p.lon,o.p.lat]],{c:o.p.cat==='potable'?COL.blue:COL[o.lv.st]}); }) : []));
+  mark3d('fire',f,'<div class="flame">'+FLAME+'</div>','','bottom');
+}
+lay3.addEventListener('change',function(e){
+  var x=e.target, l=x.getAttribute('data-l3');
+  if(x.name==='fond3') V3.gl.setStyle('mapbox://styles/mapbox/'+x.value);
+  else if(l==='cov'){ covWanted=x.checked; cov3d(); }
+  else if(l==='dep'){ if(x.checked) map.addLayer(gDep); else map.removeLayer(gDep); }
+  else if(l==='dept'){ if(x.checked) map.addLayer(dept); else map.removeLayer(dept); }
+});
 
 var toastT=null;
 function toast(msg){ var el=document.getElementById('toast'); if(!msg) return; el.textContent=msg; el.hidden=false; clearTimeout(toastT); toastT=setTimeout(function(){ el.hidden=true; },3800); }
@@ -1193,7 +1399,7 @@ function placeFire(lat,lon){
   var t=nowTime(), c=nearestCommune(lat,lon), f={id:'feu'+Date.now().toString(36), lat:lat, lon:lon, nom:c.nom, day:S.day, time:t, open:true, alerted:[], surface:1, vent:20, need:null, engaged:0};
   RES().forEach(function(p){ if(isRefused(p)) return; var d=E.km(f,p); if(d<=5){ var res=sendSMS(p.id, txtFire(d), 'alert'); f.alerted.push({id:p.id, res:res}); } });
   commit({t:'fire', f:f}); S.activeFire=f.id; S.fireMode=false; S.view='terrain'; S.tab='feux';
-  save(); applyView(); map.flyTo([lat,lon],12,{duration:0.8});
+  save(); applyView(); camTo(lat,lon,12);
   var sent=f.alerted.filter(function(a){ return a.res==='api'||a.res==='manual'; }).length;
   toast('Feu enregistré · SMS « ne vous déplacez pas » : '+sent+' propriétaire'+(sent>1?'s':'')+' sur '+f.alerted.length+' à moins de 5 km');
 }
@@ -1650,7 +1856,7 @@ function renderPanel(){
 function renderHeader(){
   document.getElementById('day').value=S.day; document.getElementById('day-out').textContent=E.fmtDay(S.day);
   document.querySelectorAll('.wf button').forEach(function(b){ b.setAttribute('aria-pressed',String(b.getAttribute('data-wf')===S.wf)); });
-  document.getElementById('map-hint').hidden=!S.fireMode; mapEl.classList.toggle('firemode',S.fireMode);
+  document.getElementById('map-hint').hidden=!S.fireMode; mapEl.classList.toggle('firemode',S.fireMode); V3.el.classList.toggle('firemode',S.fireMode);
   document.getElementById('fire-demo').textContent='Scénario démo : feu près de '+DATA.demoFire.nom;
 }
 function refreshAll(){ renderHeader(); refreshMap(); renderPanel(); }
@@ -1670,7 +1876,8 @@ function applyView(){
   if(v==='departement'){ renderDept(); return; }
   if(v==='terrain' && ['feux','tournee','fiche'].indexOf(S.tab)<0) S.tab='feux';
   if(v==='bureau' && ['feux','tournee'].indexOf(S.tab)>=0) S.tab='dash';
-  syncDecls(); refreshAll(); setTimeout(function(){ map.invalidateSize(); },60);
+  syncDecls(); refreshAll(); setTimeout(function(){ map.invalidateSize(); if(V3.gl) V3.gl.resize(); },60);
+  start3d();
 }
 var VIEWS=['accueil','bureau','terrain','declarer','departement'];
 window.__saouleauView=function(v){ if(VIEWS.indexOf(v)>=0){ S.view=v; S.login=null; applyView(); } };
@@ -1798,7 +2005,7 @@ pbody.addEventListener('click',function(e){
   if(act==='select') select(id,false);
   else if(act==='close'){ S.sel=null; drawSel(); S.tab=S.view==='terrain'?'feux':'liste'; renderPanel(); }
   else if(act==='fly') flyTo(p);
-  else if(act==='tile'){ var t=b.getAttribute('data-t'); if(t==='dep'){ if(!map.hasLayer(gDep)) map.addLayer(gDep); S.depOn=true; drawDep(); S.wf='all'; renderHeader(); map.fitBounds(dept.getBounds()); toast('Zones bleu clair : seule de l\'eau potable à moins de 2 km'); } else { S.listFilter=t; S.tab='liste'; renderPanel(); } }
+  else if(act==='tile'){ var t=b.getAttribute('data-t'); if(t==='dep'){ if(!map.hasLayer(gDep)) map.addLayer(gDep); S.depOn=true; drawDep(); S.wf='all'; renderHeader(); camFit(dept.getBounds()); toast('Zones bleu clair : seule de l\'eau potable à moins de 2 km'); } else { S.listFilter=t; S.tab='liste'; renderPanel(); } }
   else if(act==='gotab'){ S.tab=b.getAttribute('data-t'); renderTabs(); renderPanel(); }
   else if(act==='lf'){ S.listFilter=b.getAttribute('data-f'); renderPanel(); }
   else if(act==='val-open'){ S.valOpen=id; S.valChecks=Object.assign({}, vrec(p).checks||{}); S.refusing=null; renderPanel(); }
@@ -1806,7 +2013,7 @@ pbody.addEventListener('click',function(e){
   else if(act==='val-check'){ return; }
   else if(act==='val-ok'){ commit({t:'valid', id:id, v:{level:2, tour:false, checks:Object.assign({},S.valChecks), v2:{day:S.day, who:'prevision@sdis11.fr'}}}); S.valOpen=null; S.valChecks=null; refreshAll(); toast('Réserve vérifiée à distance (niveau 2) : contour plein'); }
   else if(act==='val-tour'){ commit({t:'valid', id:id, v:{tour:true, checks:Object.assign({},S.valChecks||{})}}); S.valOpen=null; S.valChecks=null; var rt=sendSMS(id, txtTour(p), 'tour'); refreshAll(); toast('Ajoutée à une tournée'+(rt==='api'||rt==='manual'?' · SMS « passage demain » envoyé':'')); }
-  else if(act==='tour-fit'){ var ts=RES().filter(inTour); if(ts.length){ map.flyToBounds(L.latLngBounds(ts.map(function(x){ return [x.lat,x.lon]; })).pad(0.3),{maxZoom:14,duration:0.8}); toast(ts.length+' réserve(s) à voir sur place sur la carte'); } }
+  else if(act==='tour-fit'){ var ts=RES().filter(inTour); if(ts.length){ camFit(L.latLngBounds(ts.map(function(x){ return [x.lat,x.lon]; })).pad(0.3),14); toast(ts.length+' réserve(s) à voir sur place sur la carte'); } }
   else if(act==='tour-sms'){ var txt=txtTour(p), r=sendSMS(id,txt,'tour'); if(r==='manual') openSms(phoneOf(p),txt); save(); renderPanel(); smsToast(r,p,'« Le SDIS passera demain »'); }
   else if(act==='recon-open'){ S.reconOpen=id; reconPhoto=null; renderPanel(); }
   else if(act==='recon-cancel'){ S.reconOpen=null; reconPhoto=null; renderPanel(); }
@@ -1821,12 +2028,12 @@ pbody.addEventListener('click',function(e){
   else if(act==='report') report(id,b.getAttribute('data-t'));
   else if(act==='tpl'){ var x=PEI.filter(function(h){ return h.ci===S.commune; })[0]||PEI[0]; download('modele-bornes-mairie.csv',[csvLine(CSV_HEAD),csvLine([x.ref,x.type,'72','3,5','disponible','10/08/2026','','','']),csvLine(['NOUVELLE-001','PI','76','3,2','disponible','10/08/2026','Nouvelle borne',String(x.lat).replace('.',','),String(x.lon).replace('.',',')])].join('\n')); }
   else if(act==='exp-commune'){ var lines=[csvLine(CSV_HEAD)]; PEI.filter(function(h){ return h.ci===S.commune; }).forEach(function(h){ var s=peiState(h); lines.push(csvLine([h.ref,h.type,s.debit,s.pression!=null?String(s.pression).replace('.',','):'',s.dispo?'disponible':'indisponible',E.fmtDate(s.day),s.motif,String(h.lat).replace('.',','),String(h.lon).replace('.',',')])); }); download('bornes-'+E.norm(COMMUNES[S.commune].nom).replace(/[^a-z0-9]+/g,'-')+'.csv',lines.join('\n')); }
-  else if(act==='fit-commune'){ var hs=PEI.filter(function(h){ return h.ci===S.commune; }); if(hs.length) map.flyToBounds(L.latLngBounds(hs.map(function(h){ return [h.lat,h.lon]; })).pad(0.3),{maxZoom:16,duration:0.8}); }
+  else if(act==='fit-commune'){ var hs=PEI.filter(function(h){ return h.ci===S.commune; }); if(hs.length) camFit(L.latLngBounds(hs.map(function(h){ return [h.lat,h.lon]; })).pad(0.3),16); }
   else if(act==='fire-start'){ S.fireMode=true; renderHeader(); renderPanel(); }
   else if(act==='fire-cancel'){ S.fireMode=false; renderHeader(); renderPanel(); }
   else if(act==='fire-demo'){ placeFire(DATA.demoFire.lat,DATA.demoFire.lon); }
   else if(act==='fire-gps'){ locate(function(pos){ placeFire(pos.lat,pos.lon); }); }
-  else if(act==='fire-open'){ S.activeFire=id; save(); refreshAll(); var ff=activeFire(); if(ff) map.flyTo([ff.lat,ff.lon],12); }
+  else if(act==='fire-open'){ S.activeFire=id; save(); refreshAll(); var ff=activeFire(); if(ff) camTo(ff.lat,ff.lon,12); }
   else if(act==='fire-back'){ S.activeFire=null; save(); refreshAll(); }
   else if(act==='fire-close'){ commit({t:'fireclose', fid:id, day:S.day}); S.activeFire=null; save(); refreshAll(); toast('Feu clôturé pour tous'); }
   else if(act==='fr'){ S.fireR=+b.getAttribute('data-r'); refreshAll(); }
@@ -1888,7 +2095,7 @@ function searchItems(q){
   var nq=E.norm(q), n=nq.replace(/\s+/g,''), out=[]; if(nq.length<2) return out;
   PEI.forEach(function(h){ if(out.length<6 && E.norm(h.ref).replace(/\s+/g,'').indexOf(n)>=0) out.push({label:h.ref, sub:PEI_LBL[h.type]+' · '+h.commune, go:function(){ select(h.id,false); }}); });
   RES().forEach(function(r){ if(!isRefused(r) && (E.norm(r.name).indexOf(nq)>=0 || E.norm(r.commune).indexOf(nq)>=0)) out.push({label:r.name, sub:r.commune, go:function(){ select(r.id,false); }}); });
-  COMMUNES.filter(function(c){ return E.norm(c.nom).indexOf(nq)>=0; }).slice(0,5).forEach(function(c){ out.push({label:c.nom, sub:'Commune', go:function(){ S.commune=c.i; if(S.view==='bureau'){ S.tab='bornes'; renderPanel(); } map.flyTo([c.lat,c.lon],14,{duration:0.8}); }}); });
+  COMMUNES.filter(function(c){ return E.norm(c.nom).indexOf(nq)>=0; }).slice(0,5).forEach(function(c){ out.push({label:c.nom, sub:'Commune', go:function(){ S.commune=c.i; if(S.view==='bureau'){ S.tab='bornes'; renderPanel(); } camTo(c.lat,c.lon,14); }}); });
   return out.slice(0,10);
 }
 function renderSearch(){
@@ -1910,7 +2117,7 @@ function locate(cb){
   navigator.geolocation.getCurrentPosition(function(pos){ cb({lat:pos.coords.latitude, lon:pos.coords.longitude}); },function(){ toast('Position refusée ou introuvable. Autorisez la localisation dans le navigateur.'); },{enableHighAccuracy:true, timeout:10000});
 }
 document.getElementById('btn-locate').addEventListener('click',function(){
-  locate(function(p){ gMe.clearLayers(); gMe.addLayer(L.marker([p.lat,p.lon],{icon:L.divIcon({className:'pin-wrap', html:'<div class="me"></div>', iconSize:[18,18], iconAnchor:[9,9]}), interactive:false})); map.flyTo([p.lat,p.lon],15); });
+  locate(function(p){ V3.me=p; if(V3.on) me3d(); gMe.clearLayers(); gMe.addLayer(L.marker([p.lat,p.lon],{icon:L.divIcon({className:'pin-wrap', html:'<div class="me"></div>', iconSize:[18,18], iconAnchor:[9,9]}), interactive:false})); camTo(p.lat,p.lon,15); });
 });
 document.getElementById('db-switch').addEventListener('click',function(){ S.view='accueil'; S.login=null; S.sel=null; applyView(); window.scrollTo(0,0); });
 
@@ -1997,7 +2204,7 @@ document.getElementById('db-reset').addEventListener('click',function(e){
   clearTimeout(resetArmed); resetArmed=null; setResetLabel(b,'Réinitialiser la démo','Réinitialiser');
   if(SYNC.on) commit({t:'reset'}); else { PENDING=[]; rebuild(); }
   S.day=72; S.sel=null; S.fireMode=false; S.activeFire=null; S.thread=null; S.depOn=false; if(map.hasLayer(gDep)) map.removeLayer(gDep); depCache=null;
-  map.fitBounds([[DATA.zone[0],DATA.zone[1]],[DATA.zone[2],DATA.zone[3]]]); save(); applyView(); toast(SYNC.on? 'Démo réinitialisée pour toute l\'équipe' : 'Démo réinitialisée');
+  camFit(zoneBounds()); save(); applyView(); toast(SYNC.on? 'Démo réinitialisée pour toute l\'équipe' : 'Démo réinitialisée');
 });
 
 var D={step:1}, dmap=null, dmarker=null;
