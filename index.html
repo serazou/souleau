@@ -357,7 +357,6 @@ body.terrain .main{grid-template-columns:minmax(0,1fr) 480px}
 .dcard h1{font-family:var(--f-head);font-size:30px;line-height:1.1;margin:0;text-wrap:balance}
 .dcard h2{font-family:var(--f-head);font-size:24px;margin:0}
 .dcard p{margin:0;color:var(--muted);font-size:16px}
-.promise{background:var(--accent-soft);color:var(--ink);border-radius:6px;padding:12px 14px;font-size:16px;font-weight:500}
 #dmap{height:52vh;min-height:300px;border-radius:6px;border:1px solid var(--line)}
 .choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
 .choice{display:grid;justify-items:center;gap:6px;border:2px solid var(--line);border-radius:6px;padding:12px 8px;background:var(--surface);cursor:pointer;font-weight:700;font-size:15px;min-height:64px;align-content:center;text-align:center}
@@ -387,8 +386,6 @@ body.terrain .main{grid-template-columns:minmax(0,1fr) 480px}
 .mc-h b{font-size:17px}
 .mc-h small{color:var(--muted);font-size:14px}
 .vg.sm{width:22px;height:48px}
-.dfoot{text-align:center;font-size:12px;color:var(--muted)}
-.dfoot a{color:var(--muted)}
 
 #demobar{position:fixed;top:0;left:0;right:0;height:var(--demobar-h);z-index:7000;display:flex;align-items:center;gap:10px;
   padding:0 max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));
@@ -447,7 +444,6 @@ body.terrain .main{grid-template-columns:minmax(0,1fr) 480px}
 .login .lrole{font-size:13px;font-weight:600;letter-spacing:0;color:var(--accent)}
 .login label{display:grid;gap:4px;font-size:12px;color:var(--muted);font-weight:600}
 .login input{border:1px solid var(--line);border-radius:6px;padding:11px 12px;font-size:15px;background:var(--surface-2);width:100%}
-.login .lsim{font-size:12px;color:var(--muted);background:var(--demo-bg);color:var(--demo);border-radius:6px;padding:8px 10px}
 .login .lnav{display:flex;gap:10px;margin-top:4px}
 .login .lnav .btn{flex:1}
 @media (max-width:680px){ .profiles{grid-template-columns:1fr} .hhead h1{font-size:25px} }
@@ -490,8 +486,7 @@ body.terrain .main{grid-template-columns:minmax(0,1fr) 480px}
   .app{gap:6px;padding-top:calc(6px + var(--demobar-h));padding-bottom:6px}
   .bar{flex-wrap:nowrap}
   .brand{flex-wrap:nowrap}
-  .lt,.sdis,.clock label,#btn-locate span{display:none}
-  .sdis{font-size:0}
+  .lt,.bar .sdis,.clock label,#btn-locate span{display:none}
   #btn-locate svg{display:block}
   .legend{max-height:calc(100% - 64px);overflow:auto}
   .panel{display:block;overflow-y:auto}
@@ -524,7 +519,7 @@ body.terrain .main{grid-template-columns:minmax(0,1fr) 480px}
   .bar-actions svg,#btn-locate svg{display:block;width:22px;height:22px}
   #btn-more{display:inline-flex}
   #btn-more[aria-expanded="true"]{background:var(--accent-soft)}
-  .sdis,.clock{display:none}
+  .bar .sdis,.clock{display:none}
   .bar.more .sdis,.bar.more .clock{display:flex;flex:1 0 100%;max-width:none;padding:8px 8px 8px 0;border-top:1px solid var(--line)}
   .bar.more .sdis{order:3;margin-top:4px}
   .bar.more .clock{order:4}
@@ -1057,7 +1052,6 @@ function handleIncoming(m){
 }
 
 function localDecls(){ try{ return JSON.parse(localStorage.getItem('saouleau-decl-'+DATA.code)||'[]'); }catch(e){ return []; } }
-function saveLocalDecl(d){ var l=localDecls().filter(function(x){ return x.id!==d.id; }); l.push(d); try{ localStorage.setItem('saouleau-decl-'+DATA.code, JSON.stringify(l)); }catch(e){ try{ d.photo=null; l[l.length-1]=d; localStorage.setItem('saouleau-decl-'+DATA.code, JSON.stringify(l)); }catch(er){} } }
 function delLocalDecl(id){ try{ localStorage.setItem('saouleau-decl-'+DATA.code, JSON.stringify(localDecls().filter(function(x){ return x.id!==id; }))); }catch(e){} dropDecl(id); }
 function dropDecl(id){ if(S.sel===id) S.sel=null; delete DECLS[id]; for(var i=0;i<ALL.length;i++){ if(ALL[i].id===id){ var p=ALL[i]; try{ if(p.m) gRes.removeLayer(p.m); if(p.pl) gPoly.removeLayer(p.pl); }catch(er){} ALL.splice(i,1); delete BY[id]; break; } } delete S.events[id]; delete S.threads[id]; depCache=null; }
 var DECLS={};
@@ -2054,13 +2048,13 @@ var P_CHART='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4H2v18h2
 var DEMO_FARMER_PHONE='06 11 22 33 44';
 var PROFILES=[
   {key:'declarer', role:'Agriculteur', title:'Agriculteur', tc:'var(--ok)', icon:P_LEAF, kind:'sms',
-   desc:'Vous recevez un lien par SMS et déclarez votre mare, étang ou citerne en 2 minutes. Avec un compte, vous retrouvez et modifiez toutes vos réserves.'},
+   desc:'Déclarer et suivre ses réserves'},
   {key:'bureau', role:'SDIS · bureau', title:'SDIS bureau', tc:'var(--accent)', icon:P_DESK, email:'prevision@sdis11.fr',
-   desc:'Service prévision : vérifier les déclarations à distance, préparer les tournées, suivre les niveaux et exporter.'},
+   desc:'Vérifier, suivre les niveaux, exporter'},
   {key:'terrain', role:'SDIS · terrain', title:'SDIS terrain', tc:'var(--fire)', icon:P_TRUCK, email:'terrain@sdis11.fr',
-   desc:"En intervention : les points d'eau triés autour du feu, et les tournées de reconnaissance à remplir sur place."},
+   desc:'Feu en cours et tournées'},
   {key:'departement', role:'Département', title:'Département', tc:'var(--blue)', icon:P_CHART, email:'departement@aude.fr',
-   desc:"Le bilan en lecture seule : volumes suivis, réserves ajoutées cette saison, communes dépendantes de l'eau potable."}
+   desc:'Bilan en lecture seule'}
 ];
 function profileByKey(k){ return PROFILES.filter(function(p){ return p.key===k; })[0]; }
 function renderHome(){
@@ -2071,22 +2065,19 @@ function renderHome(){
     if(pr.kind==='sms'){
       h+='<span class="lrole">Lien reçu par SMS <span class="sim">simulé</span></span><h2>Déclarer ma réserve</h2>';
       h+='<div class="phone"><div class="phone-top"><span class="ph-name">SAOUL\'EAU <span class="sim sm">SMS simulé</span></span><span class="ph-to">SMS · '+esc(fmtPhone(DEMO_FARMER_PHONE))+'</span></div><div class="msgs"><div class="m m-out"><p>'+esc(txtInvite())+'</p><time>'+E.fmtShort(S.day)+' · 08:30</time></div></div></div>';
-      h+='<div class="lsim">Dans la démo, votre téléphone est déjà renseigné (il arrive par le lien).</div>';
       h+='<div class="lnav"><button class="btn ghost" type="button" data-h="home-back">Retour</button><button class="btn primary" type="button" data-h="login-go">Ouvrir le lien</button></div>';
     } else {
       h+='<span class="lrole">Connexion simulée</span><h2>'+esc(pr.title)+'</h2>';
       h+='<label>Adresse e-mail<input type="email" value="'+esc(pr.email)+'" readonly></label>';
       h+='<label>Mot de passe<input type="password" value="demodemo" readonly></label>';
-      h+='<div class="lsim">Connexion simulée. Aucun mot de passe réel, aucun serveur.</div>';
       h+='<div class="lnav"><button class="btn ghost" type="button" data-h="home-back">Retour</button><button class="btn primary" type="button" data-h="login-go">Se connecter</button></div>';
     }
     h+='</div></div>'; homeEl.innerHTML=h; return;
   }
-  h+='<div class="hhead"><img class="hlogo" src="assets/logo.png" alt="SAOUL\'EAU — Jamais à sec"><h1>La carte de l\'eau pour les pompiers</h1><label class="sdis hsdis">Département <select class="sdis-pick" aria-label="Choisir le département">'+sdisOptions()+'</select></label><p>Où est l\'eau, comment y accéder et combien il en reste, pour le SDIS '+esc(DATA.code)+' ('+esc(DATA.nom)+'). Choisissez un profil pour voir son espace. Données simulées.</p></div>';
+  h+='<div class="hhead"><img class="hlogo" src="assets/logo.png" alt="SAOUL\'EAU — Jamais à sec"><h1>La carte de l\'eau pour les pompiers</h1><label class="sdis hsdis">Département <select class="sdis-pick" aria-label="Choisir le département">'+sdisOptions()+'</select></label></div>';
   h+='<div class="profiles">'+PROFILES.map(function(p){
     return '<button type="button" class="pcard" data-h="profile" data-k="'+p.key+'"><h3>'+esc(p.title)+'</h3><p>'+esc(p.desc)+'</p></button>';
   }).join('')+'</div>';
-  h+='<p class="hnote">Pilote avec le SDIS '+esc(DATA.code)+' ('+esc(DATA.nom)+'). '+(REEL? 'Plans d\'eau : INPE (IGN) ; leurs niveaux viennent des images Sentinel-2 2025-2026 (réels). Bornes : OpenStreetMap. Débits, contrôles, propriétaires et SMS sont simulés.' : 'Positions des bornes et plans d\'eau : OpenStreetMap. Niveaux, débits, contrôles, propriétaires et SMS sont simulés.')+'</p>';
   h+='</div>'; homeEl.innerHTML=h;
 }
 homeEl.addEventListener('click',function(e){
@@ -2285,7 +2276,7 @@ document.getElementById('btn-locate').addEventListener('click',function(){
 document.getElementById('db-switch').addEventListener('click',function(){ S.view='accueil'; S.login=null; S.sel=null; applyView(); window.scrollTo(0,0); });
 
 var PARCOURS=[
-  {t:'1. Agriculteur · déclarer sa réserve', d:'flowchart TD\n  A["Reçoit un SMS<br/>avec un lien"] --> B["Ouvre SAOUL\'EAU<br/>avec ou sans compte"]\n  B --> C["Place sa réserve<br/>sur la carte"]\n  C --> D["Photo + description<br/>proposée par l\'IA (simulé)"]\n  D --> E["Type, volume,<br/>niveau, accès"]\n  E --> F["Envoie"]\n  F --> G["Réserve déclarée<br/>à vérifier"]\n  G --> H["Mes réserves :<br/>voir / modifier / supprimer"]'},
+  {t:'1. Agriculteur · déclarer sa réserve', d:'flowchart TD\n  A["Reçoit un SMS<br/>avec un lien"] --> B["Ouvre SAOUL\'EAU<br/>et crée son compte"]\n  B --> C["Place sa réserve<br/>sur la carte"]\n  C --> D["Photo + description<br/>proposée par l\'IA (simulé)"]\n  D --> E["Type, volume,<br/>niveau, accès"]\n  E --> F["Envoie"]\n  F --> G["Réserve déclarée<br/>à vérifier"]\n  G --> H["Mes réserves :<br/>voir / modifier / supprimer"]'},
   {t:'2. Agriculteur · alerté pendant un feu', d:'flowchart TD\n  A["Feu à proximité"] --> B["SMS SAOUL\'EAU (simulé)<br/>ne vous déplacez pas"]\n  B --> C{"Répond"}\n  C -->|1| D["Pleine"]\n  C -->|2| E["À moitié"]\n  C -->|3| F["Basse"]\n  C -->|STOP| G["Se désinscrit"]\n  D --> H["Niveau mis à jour<br/>pour les pompiers"]\n  E --> H\n  F --> H'},
   {t:'3. SDIS bureau · vérification à distance', d:'flowchart TD\n  A["Déclaration à vérifier<br/>niveau 1"] --> B["Ouvre les 4 vues :<br/>photo, IGN, satellite, volume"]\n  B --> C["Coche les 4 points"]\n  C --> D{"Décision"}\n  D -->|Valider| E["Vérifiée à distance<br/>niveau 2"]\n  D -->|À voir sur place| F["Ajoutée à une tournée"]\n  D -->|Refuser| G["Retirée + SMS motif"]'},
   {t:'4. SDIS bureau · préparer une tournée', d:'flowchart TD\n  A["Réserves à voir<br/>sur place"] --> B["Affecte à la tournée<br/>d\'un chef de secteur"]\n  B --> C["SMS au propriétaire (simulé) :<br/>le SDIS passera demain"]\n  C --> D["Transmise à l\'équipe terrain"]'},
@@ -2383,7 +2374,7 @@ function examplePhoto(){
 }
 function aiDesc(){ return 'Chemin en terre d\'environ 3 m de large menant au bord de l\'eau, portail métallique à l\'entrée, terrain plat praticable par un camion.'; }
 var ACC=null;
-function myDecls(){ if(!ACC) return localDecls(); var ids={}; ACC.items.forEach(function(d){ ids[d.id]=1; }); return ACC.items.concat(localDecls().filter(function(d){ return !ids[d.id]; })); }
+function myDecls(){ if(!ACC) return []; var ids={}; ACC.items.forEach(function(d){ ids[d.id]=1; }); return ACC.items.concat(localDecls().filter(function(d){ return !ids[d.id]; })); }
 function setAccount(j){
   ACC=j.compte? {name:j.compte.name, phone:j.compte.phone, items:j.items||[]} : null;
   if(ACC) ACC.items.forEach(function(d){ if(d.sdis===DATA.code) makeDecl(d); });
@@ -2398,14 +2389,14 @@ function loadAccount(){
     if(S.view==='declarer' && (D.step===1 || D.step==='mes' || d)) renderDecl();
   }).catch(function(){});
 }
-// Les réserves déclarées avant la connexion, avec le même numéro, rejoignent le compte.
+// Réserves déclarées sur cet appareil avant que le compte soit obligatoire : même numéro, même propriétaire.
 function claimLocal(){
   var l=localDecls().filter(function(d){ return d.phone===ACC.phone; });
   return l.reduce(function(p,d){ return p.then(function(){ return pushDecl(d).then(function(){ forgetLocal(d.id); }).catch(function(){}); }); }, Promise.resolve());
 }
 function forgetLocal(id){ try{ localStorage.setItem('saouleau-decl-'+DATA.code, JSON.stringify(localDecls().filter(function(x){ return x.id!==id; }))); }catch(e){} }
 function pushDecl(d){
-  return apiFetch('api/declarations',{method:'POST', body:JSON.stringify(Object.assign({},d,{compte:true}))}).then(function(j){
+  return apiFetch('api/declarations',{method:'POST', body:JSON.stringify(d)}).then(function(j){
     if(!j.ok){ if(j._status===401){ ACC=null; } throw new Error(j.error||'Envoi impossible'); }
     if(d.unknown) j.item.unknown=true;
     ACC.items=[j.item].concat(ACC.items.filter(function(x){ return x.id!==j.item.id; })); makeDecl(j.item); return j.item;
@@ -2417,23 +2408,22 @@ newDecl();
 function stepsBar(){ if(typeof D.step!=='number') return ''; return '<div class="steps" aria-hidden="true">'+[1,2,3,4,5].map(function(i){ return '<i class="'+(i<=D.step?'on':'')+'"></i>'; }).join('')+'</div>'; }
 function choice(group,val,label,on,icon){ return '<button type="button" class="choice" data-dc="'+group+'" data-v="'+val+'" aria-pressed="'+(!!on)+'">'+(icon||'')+'<span>'+label+'</span></button>'; }
 function renderDecl(){
+  if(!ACC && D.step!=='creer' && D.step!=='connexion') D.step=1;
   var h='<div class="dwrap"><div class="dhead"><span class="logo"><img class="mark" src="assets/picto.png" alt="" width="26" height="26">SAOUL\'EAU</span><span class="who">Pompiers · SDIS '+esc(DATA.code)+' '+esc(DATA.nom)+'</span></div>'+stepsBar()+'<div class="dcard">';
   if(D.step===1){
-    h+='<h1>Votre eau peut sauver des hectares</h1><p>Vous avez une mare, un étang, une citerne ou une bâche ? Déclarez-la en 2 minutes, sans application à installer.</p><div class="promise">Les pompiers n\'utiliseront votre eau qu\'en cas d\'incendie. Vous ne vous déplacez jamais.</div><p class="muted">Le SDIS pourra passer voir votre réserve : vous serez prévenu par SMS la veille.</p>';
-    if(API.inbox) h+='<button class="btn primary big" type="button" data-d="creer">Créer mon compte</button><button class="btn big" type="button" data-d="connexion">J\'ai déjà un compte</button><button class="dlink" type="button" data-d="next">Déclarer sans compte</button>';
-    else h+='<button class="btn primary big" type="button" data-d="next">Déclarer ma réserve</button>';
-    if(localDecls().length) h+='<button class="btn big" type="button" data-d="mes">Réserves déclarées sur cet appareil ('+localDecls().length+')</button>';
+    h+='<h1>Votre eau peut sauver des hectares</h1>';
+    h+='<button class="btn primary big" type="button" data-d="creer">Créer mon compte</button><button class="btn big" type="button" data-d="connexion">J\'ai déjà un compte</button>';
   } else if(D.step==='creer' || D.step==='connexion'){
     var neuf=D.step==='creer';
-    h+='<h2>'+(neuf?'Créer mon compte':'Me connecter')+'</h2><p>'+(neuf?'Vous retrouverez vos réserves sur tous vos appareils.':'Avec votre numéro et votre mot de passe.')+'</p><form class="dform" data-f="'+D.step+'" novalidate>'+
+    h+='<h2>'+(neuf?'Créer mon compte':'Me connecter')+'</h2><form class="dform" data-f="'+D.step+'" novalidate>'+
       (neuf? '<label class="dfield">Nom<input type="text" name="name" value="'+esc(D.name)+'" autocomplete="name"></label>' : '')+
       '<label class="dfield">Téléphone<input type="tel" name="phone" value="'+esc(D.phone)+'" placeholder="06 12 34 56 78" autocomplete="username"></label>'+
       '<label class="dfield">Mot de passe'+(neuf?' (8 caractères ou plus)':'')+'<input type="password" name="password" autocomplete="'+(neuf?'new-password':'current-password')+'"></label>'+
-      (neuf? '<p class="muted">Prototype : choisissez un mot de passe que vous n\'utilisez nulle part ailleurs. Il ne peut pas encore être récupéré en cas d\'oubli.</p>' : '')+
+      (neuf? '<p class="muted">Notez-le : il ne peut pas être récupéré. N\'utilisez pas celui d\'un autre site.</p>' : '')+
       '<p class="derr" role="alert" hidden></p><div class="dnav"><button class="btn big" type="button" data-d="mes-back">Retour</button><button class="btn primary big" type="submit">'+(neuf?'Créer':'Me connecter')+'</button></div></form>'+
       '<button class="dlink" type="button" data-d="'+(neuf?'connexion':'creer')+'">'+(neuf?'J\'ai déjà un compte':'Je n\'ai pas de compte')+'</button>';
   } else if(D.step===2){
-    h+='<h2>Où est-elle ?</h2><p>Déplacez le repère sur votre réserve. Si elle est déjà dessinée sur la carte, touchez-la.</p><div id="dmap"></div><div class="dnav"><button class="btn big" type="button" data-d="gps">Je suis à côté</button><button class="btn primary big" type="button" data-d="next"'+(D.lat==null?' disabled':'')+'>Suivant</button></div>';
+    h+='<h2>Où est-elle ?</h2><p>Touchez votre réserve sur la carte.</p><div id="dmap"></div><div class="dnav"><button class="btn big" type="button" data-d="gps">Je suis à côté</button><button class="btn primary big" type="button" data-d="next"'+(D.lat==null?' disabled':'')+'>Suivant</button></div>';
   } else if(D.step===3){
     h+='<h2>Photo de l\'accès</h2><p>Prenez en photo l\'endroit où un camion peut s\'approcher.</p>'+(D.photo? '<img class="dphoto" src="'+D.photo+'" alt="Photo de l\'accès">'+(D.photoEx?'<p class="muted" style="margin:-4px 0 6px">Photo d\'exemple <span class="sim sm">simulée</span></p>':'') : '')+'<div class="choices" style="margin-bottom:6px"><label class="btn big'+(D.photo?'':' primary')+'">'+(D.photo?'Reprendre la photo':'Prendre la photo')+'<input type="file" id="d-photo" accept="image/*" capture="environment" class="sr"></label><button class="btn big" type="button" data-d="example">Utiliser une photo d\'exemple</button></div>'+
       '<div class="dfield"><span class="dlabel">Description de l\'accès'+(D.aiDesc?' · <span class="sim sm">proposée par l\'IA · simulé</span>':'')+'</span><textarea id="d-desc" rows="3" placeholder="Ex. chemin en terre, portail, environ 3 m de large">'+esc(D.desc)+'</textarea>'+(D.aiDesc?'<p class="muted" style="margin:2px 0 0">Vérifiez et corrigez si besoin.</p>':'')+'<div class="quick" style="padding:0;background:none">'+['chemin en terre','chemin empierré','portail','environ 3 m de large','environ 4 m de large','terrain plat'].map(function(t){ return '<button type="button" class="chip" data-d="desc" data-t="'+t+'">'+t+'</button>'; }).join('')+'</div></div>'+
@@ -2445,31 +2435,28 @@ function renderDecl(){
     h+='<div class="dfield"><span class="dlabel">Quantité quand elle est pleine</span><div class="qty">'+vgauge(lvp,null)+'<b id="d-qv">'+(D.unknown? '≈ ':'')+fmtVol(D.cap)+'</b></div><input type="range" id="d-cap" min="0" max="100" step="1" value="'+capToSlider(D.cap)+'" aria-label="Volume en mètres cubes"><span class="muted">Je ne sais pas :</span><div class="choices">'+choice('ref','50','Piscine ≈ 50 m³',D.unknown&&D.cap===50)+choice('ref','200','Petite mare ≈ 200 m³',D.unknown&&D.cap===200)+choice('ref','1000','Grande mare ≈ 1 000 m³',D.unknown&&D.cap===1000)+choice('ref','5000','Étang ≈ 5 000 m³',D.unknown&&D.cap===5000)+'</div></div>';
     h+='<div class="dfield"><span class="dlabel">Remplie en ce moment</span><div class="choices">'+choice('fill','pleine','Pleine',D.fill==='pleine')+choice('fill','moitie','À moitié',D.fill==='moitie')+choice('fill','vide','Presque vide',D.fill==='vide')+'</div></div>';
     h+='<div class="dfield"><span class="dlabel">Accès</span><div class="choices">'+choice('access','libre','Libre',D.access==='libre')+choice('access','portail','Portail fermé (code ou clé)',D.access==='portail')+choice('access','appel','Il faut m\'appeler',D.access==='appel')+'</div>'+(D.access==='portail'? '<input type="text" id="d-cons" value="'+esc(D.consigne)+'" placeholder="Code ou endroit de la clé" aria-label="Code ou endroit de la clé">' : '')+'</div>';
-    if(ACC) h+='<div class="dfield"><span class="dlabel">Vos coordonnées</span><span>'+esc(ACC.name)+' · '+esc(fmtPhone(ACC.phone))+'</span></div>';
-    else h+='<div class="dfield"><span class="dlabel">Vos coordonnées</span><input type="text" id="d-name" value="'+esc(D.name)+'" placeholder="Nom" autocomplete="name" aria-label="Nom"><input type="tel" id="d-phone" value="'+esc(D.phone)+'" placeholder="Téléphone (06 12 34 56 78)" autocomplete="tel" aria-label="Téléphone"></div>';
+    h+='<div class="dfield"><span class="dlabel">Vos coordonnées</span><span>'+esc(ACC.name)+' · '+esc(fmtPhone(ACC.phone))+'</span></div>';
     h+='<label class="consent"><input type="checkbox" id="d-consent"'+(D.consent?' checked':'')+'><span>J\'accepte que le SDIS me contacte et utilise ma réserve en cas d\'incendie.</span></label>';
     h+='<div class="dnav"><button class="btn big" type="button" data-d="back">Retour</button><button class="btn primary big" type="button" data-d="send"'+(D.busy?' disabled':'')+'>'+(D.busy?'Envoi…':'Envoyer')+'</button></div>';
   } else if(D.step==='mes'){
-    var mine=myDecls(), nloc=localDecls().length;
-    h+='<div class="dacc"><h2>Mes réserves</h2>'+(ACC? '<button class="dlink" type="button" data-d="deconnexion">Me déconnecter</button>' : '')+'</div><p>'+(ACC? esc(ACC.name)+' · '+esc(fmtPhone(ACC.phone)) : 'Ce que vous avez déclaré sur cet appareil.')+'</p>';
+    var mine=myDecls();
+    h+='<div class="dacc"><h2>Mes réserves</h2><button class="dlink" type="button" data-d="deconnexion">Me déconnecter</button></div><p>'+esc(ACC.name)+' · '+esc(fmtPhone(ACC.phone))+'</p>';
     if(!mine.length) h+='<p class="muted">Vous n\'avez pas encore déclaré de réserve.</p>';
     else h+='<div class="mesres">'+mine.map(function(d){
       var ici=d.sdis===DATA.code, p2=ici? BY[d.id] : null, lv=p2? levelOf(p2) : null, lp=lv&&lv.pct!=null? lv.pct : FILL[d.fill]||50, lvl=p2?vLevel(p2):1, out=p2&&isRefused(p2);
       var com=ici? nearestCommune(d.lat,d.lon).nom : 'Département '+d.sdis;
       return '<div class="mcard"><div class="mc-h"><span class="vg sm st-'+E.status(lp)+'"><i style="height:'+lp+'%"></i></span><div><b>'+esc(DTYPE[d.type]||'Réserve')+'</b><small>'+esc(com)+' · '+(d.unknown?'≈ ':'')+fmtVol(d.cap)+' · '+Math.round(lp)+' %</small></div>'+(ici? '<span class="pill '+(out?'dry':lvl>=3?'recon':lvl>=2?'verif':'dash')+'">'+(out?'Retirée par le SDIS':(lvl>=3?'★ ':'')+esc(VLBL[lvl]))+'</span>' : '')+'</div>'+
-        (d.desc?'<p class="muted">'+esc(d.desc)+'</p>':'')+(ACC&&!d.compte?'<p class="muted">Enregistrée sur cet appareil seulement, pas dans votre compte.</p>':'')+
+        (d.desc?'<p class="muted">'+esc(d.desc)+'</p>':'')+(!d.compte?'<p class="muted">Enregistrée sur cet appareil seulement, pas dans votre compte.</p>':'')+
         '<div class="choices"><button class="btn" type="button" data-d="mes-edit" data-id="'+esc(d.id)+'">Modifier</button><button class="btn danger" type="button" data-d="mes-del" data-id="'+esc(d.id)+'">Supprimer</button></div></div>';
     }).join('')+'</div>';
-    h+='<div class="dnav">'+(ACC? '' : '<button class="btn big" type="button" data-d="mes-back">Retour</button>')+'<button class="btn primary big" type="button" data-d="mes-new">Ajouter une réserve</button></div>';
-    if(ACC) h+='<button class="dlink" type="button" data-d="suppr-compte">Supprimer mon compte et mes réserves</button>';
-    else if(nloc) h+='<button class="dlink" type="button" data-d="mes-clear">Effacer ces réserves de cet appareil</button>';
+    h+='<div class="dnav"><button class="btn primary big" type="button" data-d="mes-new">Ajouter une réserve</button></div>';
+    h+='<button class="dlink" type="button" data-d="suppr-compte">Supprimer mon compte et mes réserves</button>';
   } else {
     var lv5={st:E.status(FILL[D.fill]), pct:FILL[D.fill]};
-    h+='<h2>Merci !</h2><p>Le SDIS va vérifier votre réserve. Vous serez prévenu par SMS la veille d\'un passage sur place.</p><div class="gauge">'+'<span class="vg big st-'+lv5.st+'"><i style="height:'+lv5.pct+'%"></i></span><div class="gt"><span class="gv">'+fmtVol(D.cap*lv5.pct/100)+'</span><span class="gp">'+lv5.pct+' % · '+esc(DTYPE[D.type])+'</span><span class="pill dash">Déclarée · à vérifier</span><span class="gs">Vous recevrez seulement des SMS : répondez 1, 2 ou 3 pour donner le niveau.</span></div></div>'+
-      (API.inbox&&!ACC? '<button class="btn big" type="button" data-d="creer">Créer mon compte pour la retrouver</button>' : '')+
+    h+='<h2>Merci !</h2><p>Votre réserve est enregistrée.</p><div class="gauge">'+'<span class="vg big st-'+lv5.st+'"><i style="height:'+lv5.pct+'%"></i></span><div class="gt"><span class="gv">'+fmtVol(D.cap*lv5.pct/100)+'</span><span class="gp">'+lv5.pct+' % · '+esc(DTYPE[D.type])+'</span><span class="pill dash">Déclarée · à vérifier</span></div></div>'+
       '<div class="dnav"><button class="btn big" type="button" data-d="mes">Mes réserves</button><button class="btn primary big" type="button" data-d="another">Déclarer une autre réserve</button></div>';
   }
-  h+='</div><p class="dfoot">Vos données servent uniquement aux pompiers. Répondez STOP à un SMS pour ne plus en recevoir.</p></div>';
+  h+='</div></div>';
   declEl.innerHTML=h;
   if(D.step===2) initDmap();
 }
@@ -2497,29 +2484,20 @@ function readDeclForm(){
   var g=function(id){ var el=document.getElementById(id); return el? el.value : null; };
   if(g('d-desc')!=null) D.desc=g('d-desc');
   if(g('d-cons')!=null) D.consigne=g('d-cons');
-  if(g('d-name')!=null) D.name=g('d-name').trim();
-  if(g('d-phone')!=null) D.phone=g('d-phone').trim();
   var cb=document.getElementById('d-consent'); if(cb) D.consent=cb.checked;
 }
 function submitDecl(){
   readDeclForm();
-  var ph=normPhone(D.phone);
+  if(!ACC) return;
+  var ph=ACC.phone;
   if(!D.type){ toast('Choisissez le type de réserve'); return; }
   if(!D.fill){ toast('Dites si elle est pleine, à moitié ou presque vide'); return; }
   if(!D.access){ toast('Indiquez comment on accède à la réserve'); return; }
-  if(!D.name){ toast('Indiquez votre nom'); return; }
-  if(!ph){ toast('Numéro invalide : écrivez 06 12 34 56 78'); return; }
   if(!D.consent){ toast('Cochez la case d\'accord pour que les pompiers puissent vous contacter'); return; }
-  var d={id:D.id||('D'+Date.now().toString(36)), sdis:DATA.code, lat:D.lat, lon:D.lon, type:D.type, cap:D.cap, fill:D.fill, access:D.access, consigne:D.consigne, desc:D.desc, name:D.name, phone:ph, consent:true, consentAt:new Date().toISOString(), photo:D.photo, day:S.day, time:nowTime(), at:Date.now()};
-  if(ACC){
-    if(D.busy) return; D.busy=true; renderDecl();
-    pushDecl(d).then(function(){ D.id=d.id; D.busy=false; forgetLocal(d.id); save(); D.step=5; renderDecl(); window.scrollTo(0,0); })
-      .catch(function(e){ D.busy=false; if(!ACC) D.step='connexion'; renderDecl(); toast(e.message==='Failed to fetch'||e.message==='Load failed'? 'Pas de connexion : la réserve n\'est pas enregistrée' : e.message); });
-    return;
-  }
-  D.id=d.id; saveLocalDecl(d);
-  if(API.ok) fetch('api/declarations',{method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(d)}).catch(function(){});
-  makeDecl(d); save(); D.step=5; renderDecl(); window.scrollTo(0,0);
+  var d={id:D.id||('D'+Date.now().toString(36)), sdis:DATA.code, lat:D.lat, lon:D.lon, type:D.type, cap:D.cap, fill:D.fill, access:D.access, consigne:D.consigne, desc:D.desc, name:ACC.name, phone:ph, consent:true, consentAt:new Date().toISOString(), photo:D.photo, day:S.day, time:nowTime(), at:Date.now()};
+  if(D.busy) return; D.busy=true; renderDecl();
+  pushDecl(d).then(function(){ D.id=d.id; D.busy=false; forgetLocal(d.id); save(); D.step=5; renderDecl(); window.scrollTo(0,0); })
+    .catch(function(e){ D.busy=false; if(!ACC){ D.step='connexion'; D.resume=true; } renderDecl(); toast(e.message==='Failed to fetch'||e.message==='Load failed'? 'Pas de connexion : la réserve n\'est pas enregistrée' : e.message); });
 }
 declEl.addEventListener('click',function(e){
   var b=e.target.closest('[data-d],[data-dc]'); if(!b) return;
@@ -2555,7 +2533,6 @@ declEl.addEventListener('click',function(e){
     b.disabled=true;
     apiFetch('api/declarations?id='+encodeURIComponent(xid),{method:'DELETE'}).then(function(j){ if(!j.ok) throw new Error(j.error); ACC.items=ACC.items.filter(function(x){ return x.id!==xid; }); dropDecl(xid); save(); renderDecl(); toast('Réserve supprimée'); }).catch(function(e){ b.disabled=false; toast(e.message||'Suppression impossible. Réessayez.'); });
   }
-  else if(a==='mes-clear'){ localDecls().forEach(function(x){ delLocalDecl(x.id); }); save(); refreshAll(); renderDecl(); toast('Réserves effacées de cet appareil'); }
 });
 declEl.addEventListener('submit',function(e){
   e.preventDefault(); var f=e.target, act=f.getAttribute('data-f'), err=f.querySelector('.derr'), go=f.querySelector('[type=submit]'), v=function(n){ return f.elements[n]? f.elements[n].value : ''; };
@@ -2563,7 +2540,7 @@ declEl.addEventListener('submit',function(e){
   apiFetch('api/compte',{method:'POST', body:JSON.stringify({action:act, name:v('name'), phone:v('phone'), password:v('password')})}).then(function(j){
     if(!j.ok) throw new Error(j.error||'Connexion impossible');
     setAccount(j); return claimLocal();
-  }).then(function(){ newDecl(); D.step='mes'; save(); renderDecl(); window.scrollTo(0,0); toast(act==='creer'? 'Compte créé' : 'Vous êtes connecté'); })
+  }).then(function(){ if(D.resume){ D.resume=false; D.name=ACC.name; D.phone=ACC.phone; D.step=4; } else { newDecl(); D.step='mes'; } save(); renderDecl(); window.scrollTo(0,0); toast(act==='creer'? 'Compte créé' : 'Vous êtes connecté'); })
     .catch(function(x){ go.disabled=false; err.textContent=/fetch|Load failed|Network/i.test(x.message)? 'Pas de connexion Internet. Réessayez.' : x.message; err.hidden=false; });
 });
 declEl.addEventListener('input',function(e){ if(e.target.id==='d-cap'){ D.cap=sliderToCap(+e.target.value); D.unknown=false; var q=document.getElementById('d-qv'); if(q) q.textContent=fmtVol(D.cap); } });
