@@ -3,75 +3,75 @@
  "genere": "2026-12-03",
  "repetabilite": {
   "toutes": {
-   "n": 23870,
-   "sigma": 0.085,
-   "p90_ecart": 0.375,
-   "part_ecart_20pts": 0.244,
-   "sigma_suppose_median": 0.183
+   "n": 49947,
+   "sigma": 0.084,
+   "p90_ecart": 0.378,
+   "part_ecart_20pts": 0.245,
+   "sigma_suppose_median": 0.186
   },
   "propres": {
-   "n": 17860,
+   "n": 37138,
    "sigma": 0.055,
-   "p90_ecart": 0.186,
-   "part_ecart_20pts": 0.082,
-   "sigma_suppose_median": 0.18
+   "p90_ecart": 0.184,
+   "part_ecart_20pts": 0.08,
+   "sigma_suppose_median": 0.182
   },
   "par_taille": {
    "3000-5000": {
-    "n": 2755,
-    "sigma": 0.066,
-    "p90_ecart": 0.202,
-    "part_ecart_20pts": 0.102,
-    "sigma_suppose_median": 0.191
+    "n": 6112,
+    "sigma": 0.072,
+    "p90_ecart": 0.205,
+    "part_ecart_20pts": 0.107,
+    "sigma_suppose_median": 0.194
    },
    "5000-10000": {
-    "n": 5286,
-    "sigma": 0.068,
-    "p90_ecart": 0.195,
-    "part_ecart_20pts": 0.094,
-    "sigma_suppose_median": 0.189
+    "n": 10618,
+    "sigma": 0.067,
+    "p90_ecart": 0.194,
+    "part_ecart_20pts": 0.09,
+    "sigma_suppose_median": 0.192
    },
    "10000-20000": {
-    "n": 4055,
-    "sigma": 0.061,
-    "p90_ecart": 0.184,
-    "part_ecart_20pts": 0.08,
-    "sigma_suppose_median": 0.186
+    "n": 8879,
+    "sigma": 0.057,
+    "p90_ecart": 0.178,
+    "part_ecart_20pts": 0.072,
+    "sigma_suppose_median": 0.185
    },
    "20000-50000": {
-    "n": 3121,
-    "sigma": 0.043,
-    "p90_ecart": 0.161,
-    "part_ecart_20pts": 0.059,
-    "sigma_suppose_median": 0.168
+    "n": 6067,
+    "sigma": 0.041,
+    "p90_ecart": 0.151,
+    "part_ecart_20pts": 0.049,
+    "sigma_suppose_median": 0.174
    },
    "50000-plus": {
-    "n": 888,
-    "sigma": 0.035,
-    "p90_ecart": 0.144,
-    "part_ecart_20pts": 0.035,
-    "sigma_suppose_median": 0.189
+    "n": 1812,
+    "sigma": 0.032,
+    "p90_ecart": 0.13,
+    "part_ecart_20pts": 0.029,
+    "sigma_suppose_median": 0.177
    }
   },
   "par_eau_couverte": {
    "0-0.2": {
-    "n": 4888,
-    "sigma": 0.028,
-    "p90_ecart": 0.145,
+    "n": 10024,
+    "sigma": 0.029,
+    "p90_ecart": 0.147,
     "part_ecart_20pts": 0.047,
-    "sigma_suppose_median": 0.092
+    "sigma_suppose_median": 0.1
    },
    "0.2-0.5": {
-    "n": 4458,
-    "sigma": 0.064,
-    "p90_ecart": 0.187,
-    "part_ecart_20pts": 0.083,
-    "sigma_suppose_median": 0.16
+    "n": 9386,
+    "sigma": 0.06,
+    "p90_ecart": 0.181,
+    "part_ecart_20pts": 0.074,
+    "sigma_suppose_median": 0.163
    },
    "0.5-1": {
-    "n": 8514,
-    "sigma": 0.069,
-    "p90_ecart": 0.201,
+    "n": 17728,
+    "sigma": 0.068,
+    "p90_ecart": 0.202,
     "part_ecart_20pts": 0.102,
     "sigma_suppose_median": 0.25
    }
@@ -79,149 +79,149 @@
  },
  "inpe_surfaces": {
   "surf_20_contre_notre_P80": {
-   "n": 703,
-   "ecart_median": 0.017,
-   "p10": -0.172,
-   "p90": 0.134,
-   "part_ecart_30pts": 0.053
+   "n": 1545,
+   "ecart_median": 0.025,
+   "p10": -0.154,
+   "p90": 0.154,
+   "part_ecart_30pts": 0.058
   },
   "surf_80_contre_notre_P20": {
-   "n": 703,
-   "ecart_median": 0.193,
-   "p10": -0.034,
-   "p90": 0.522,
-   "part_ecart_30pts": 0.323
+   "n": 1545,
+   "ecart_median": 0.221,
+   "p10": 0.0,
+   "p90": 0.547,
+   "part_ecart_30pts": 0.377
   },
   "surf_80_contre_notre_P20_eau_libre": {
-   "n": 703,
-   "ecart_median": -0.065,
-   "p10": -0.349,
-   "p90": 0.148,
-   "part_ecart_30pts": 0.201
+   "n": 1545,
+   "ecart_median": -0.047,
+   "p10": -0.322,
+   "p90": 0.163,
+   "part_ecart_30pts": 0.173
   }
  },
  "digues": {
-  "n": 23,
-  "ecart_median_m": -0.79,
-  "ecart_moyen_abs_m": 1.36,
-  "correlation": 0.78
+  "n": 46,
+  "ecart_median_m": -0.42,
+  "ecart_moyen_abs_m": 1.14,
+  "correlation": 0.86
  },
  "secheresse_onde": {
   "campagnes": [
    {
     "date": "2025-05-26",
-    "stations": 29,
+    "stations": 94,
     "part_ruisseaux_a_sec": 0.0,
-    "plans_mesures": 366,
-    "niveau_median": 77.0,
+    "plans_mesures": 862,
+    "niveau_median": 79.0,
     "part_rouge": 0.05
    },
    {
     "date": "2025-06-25",
-    "stations": 29,
-    "part_ruisseaux_a_sec": 0.17,
-    "plans_mesures": 702,
-    "niveau_median": 64.5,
+    "stations": 94,
+    "part_ruisseaux_a_sec": 0.12,
+    "plans_mesures": 1542,
+    "niveau_median": 66.0,
     "part_rouge": 0.1
    },
    {
     "date": "2025-07-25",
-    "stations": 29,
-    "part_ruisseaux_a_sec": 0.21,
-    "plans_mesures": 270,
-    "niveau_median": 62.0,
-    "part_rouge": 0.2
+    "stations": 94,
+    "part_ruisseaux_a_sec": 0.15,
+    "plans_mesures": 662,
+    "niveau_median": 61.5,
+    "part_rouge": 0.17
    },
    {
     "date": "2025-08-26",
-    "stations": 29,
-    "part_ruisseaux_a_sec": 0.31,
-    "plans_mesures": 640,
-    "niveau_median": 54.0,
-    "part_rouge": 0.22
+    "stations": 94,
+    "part_ruisseaux_a_sec": 0.21,
+    "plans_mesures": 1308,
+    "niveau_median": 57.5,
+    "part_rouge": 0.2
    },
    {
     "date": "2025-09-25",
-    "stations": 29,
-    "part_ruisseaux_a_sec": 0.17,
-    "plans_mesures": 599,
-    "niveau_median": 84.0,
-    "part_rouge": 0.1
+    "stations": 94,
+    "part_ruisseaux_a_sec": 0.1,
+    "plans_mesures": 1277,
+    "niveau_median": 87.0,
+    "part_rouge": 0.09
    },
    {
     "date": "2026-04-24",
-    "stations": 29,
-    "part_ruisseaux_a_sec": 0.0,
-    "plans_mesures": 703,
-    "niveau_median": 96.0,
+    "stations": 94,
+    "part_ruisseaux_a_sec": 0.01,
+    "plans_mesures": 1541,
+    "niveau_median": 94.0,
     "part_rouge": 0.03
    },
    {
     "date": "2026-05-26",
-    "stations": 29,
-    "part_ruisseaux_a_sec": 0.03,
-    "plans_mesures": 699,
-    "niveau_median": 76.0,
+    "stations": 94,
+    "part_ruisseaux_a_sec": 0.05,
+    "plans_mesures": 1534,
+    "niveau_median": 79.0,
     "part_rouge": 0.05
    },
    {
     "date": "2026-06-25",
-    "stations": 29,
-    "part_ruisseaux_a_sec": 0.31,
-    "plans_mesures": 703,
-    "niveau_median": 51.0,
-    "part_rouge": 0.22
+    "stations": 94,
+    "part_ruisseaux_a_sec": 0.2,
+    "plans_mesures": 1544,
+    "niveau_median": 53.0,
+    "part_rouge": 0.21
    },
    {
     "date": "2026-07-08",
-    "stations": 29,
-    "part_ruisseaux_a_sec": 0.38,
-    "plans_mesures": 700,
-    "niveau_median": 49.0,
-    "part_rouge": 0.25
+    "stations": 94,
+    "part_ruisseaux_a_sec": 0.26,
+    "plans_mesures": 1526,
+    "niveau_median": 50.0,
+    "part_rouge": 0.23
    },
    {
     "date": "2026-07-25",
-    "stations": 29,
-    "part_ruisseaux_a_sec": 0.41,
-    "plans_mesures": 703,
-    "niveau_median": 41.0,
-    "part_rouge": 0.33
+    "stations": 94,
+    "part_ruisseaux_a_sec": 0.29,
+    "plans_mesures": 1538,
+    "niveau_median": 42.0,
+    "part_rouge": 0.3
    },
    {
     "date": "2026-08-10",
-    "stations": 29,
-    "part_ruisseaux_a_sec": 0.41,
-    "plans_mesures": 702,
-    "niveau_median": 37.5,
-    "part_rouge": 0.37
+    "stations": 94,
+    "part_ruisseaux_a_sec": 0.3,
+    "plans_mesures": 1543,
+    "niveau_median": 38.0,
+    "part_rouge": 0.35
    },
    {
     "date": "2026-08-25",
-    "stations": 29,
-    "part_ruisseaux_a_sec": 0.38,
-    "plans_mesures": 689,
+    "stations": 94,
+    "part_ruisseaux_a_sec": 0.3,
+    "plans_mesures": 1316,
     "niveau_median": 37.0,
-    "part_rouge": 0.37
-   },
-   {
-    "date": "2026-09-25",
-    "stations": 29,
-    "part_ruisseaux_a_sec": 0.41,
-    "plans_mesures": 663,
-    "niveau_median": 38.0,
     "part_rouge": 0.38
    },
    {
-    "date": "2026-10-26",
-    "stations": 29,
+    "date": "2026-09-25",
+    "stations": 94,
     "part_ruisseaux_a_sec": 0.31,
-    "plans_mesures": 433,
-    "niveau_median": 43.0,
-    "part_rouge": 0.42
+    "plans_mesures": 1456,
+    "niveau_median": 46.0,
+    "part_rouge": 0.33
+   },
+   {
+    "date": "2026-10-26",
+    "stations": 94,
+    "part_ruisseaux_a_sec": 0.22,
+    "plans_mesures": 1015,
+    "niveau_median": 60.0,
+    "part_rouge": 0.33
    }
   ],
-  "correlation_sec_niveau": -0.93,
-  "correlation_sec_rouge": 0.91
+  "correlation_sec_niveau": -0.94,
+  "correlation_sec_rouge": 0.95
  }
 }

@@ -235,6 +235,10 @@ def exporter(code: str) -> Dict:
                       "Parcellaire Express (IGN) ; fichier des parcelles des personnes morales 2024 (DGFiP)",
             'capacite': 'la plus précise : LiDAR HD IGN (±10 à 30 %), volume INPE (±25 %), loi générique provisoire (±35 %)',
             'plans': len(resume)}
+    gardees = {f"{r['id']}.json" for r in resume}
+    for vieille in dossier.glob('*.json'):  # plans d'eau d'une zone précédente
+        if vieille.name not in gardees:
+            vieille.unlink()
     out = {'meta': meta, 'plans': resume}
     (ANALYSE / f'appli_{code}.json').write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')))
     return meta

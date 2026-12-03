@@ -15,8 +15,8 @@ uv run pytest
 | 1. Taux de remplissage et couleur | `remplissage.py` | fait |
 | 2. Courbe surface-volume | `volume.py` | fait |
 | 3. Fusion pondérée | `fusion.py` | fait |
-| 4. Surface en eau Sentinel-2 | `inpe.py`, `sentinel2.py`, `surfaces.py` | fait (709 plans d'eau, 2025-2026) |
-| 5. LiDAR HD IGN | `lidar.py`, `cuvettes.py` | fait (666 plans d'eau couverts, 557 capacités) |
+| 4. Surface en eau Sentinel-2 | `inpe.py`, `sentinel2.py`, `surfaces.py` | fait (Vienne entière : 1 555 plans d'eau, 4 dalles, 2025-2026) |
+| 5. LiDAR HD IGN | `lidar.py`, `cuvettes.py` | fait (1 532 plans d'eau couverts, 1 217 capacités) |
 | 6. Branchement dans l'appli | `export_appli.py`, `index.html` | fait (SDIS 86) |
 | 7. Évaluation | `evaluation.py` | fait sans vérité terrain : voir `docs/EVALUATION.md` |
 
@@ -73,16 +73,16 @@ uv run souleau-surfaces 86            # 5 plans d'eau tests, saisons 2025 et 202
 uv run souleau-surfaces 86 --tous     # tous les plans d'eau mesurables
 ```
 
-1. **Contours** : les 5 462 plans d'eau INPE de la zone d'étude Sud-Vienne, par le WFS de la Géoplateforme (`INPE:inpe`), mis en cache dans `data/cache/` (non versionné).
+1. **Contours** : les 13 953 plans d'eau INPE dont le centre est dans le département (contour ADMIN EXPRESS de l'IGN ; d'abord mis au point sur 5 462 plans d'eau du Sud-Vienne), par le WFS de la Géoplateforme (`INPE:inpe`), mis en cache dans `data/cache/` (non versionné).
 2. **Plans d'eau tests** : avant de traiter tous les plans d'eau, la chaîne est mise au point sur 5 plans d'eau qu'on peut vérifier à la main (à ne pas confondre avec la phase pilote du projet). Un plan d'eau par classe de taille (1 000-3 000, 3 000-10 000, 10 000-20 000, 20 000-50 000, 50 000-300 000 m²), retenue ou mare, entièrement dans la dalle 31TCM et visible par le satellite (`surf_20` INPE ≥ 50 % de la surface ; `surf_20` semble être la surface en eau au moins 20 % du temps sur 2017-2022). Liste dans `data/analyse/plans_tests_86.geojson`.
 3. **Images** : Sentinel-2 L2A au format COG du bucket public AWS d'Element 84, listées directement dans le bucket (pas besoin du catalogue STAC ni de compte). Seule la fenêtre autour de chaque plan d'eau est lue. Les dalles à plus de 80 % de nuages sont ignorées.
 4. **Mesure** : réflectance = valeur × 0,0001. **Le décalage de −0,1 annoncé dans la fiche n'est pas appliqué** : les COG l'ont déjà retiré (l'eau sombre vaut 200 à 300 en proche infrarouge), et l'appliquer rendait les réflectances négatives. Pixel en eau si NDWI > 0 et MNDWI > 0. Nuages, ombres, cirrus et absences de données masqués par la couche SCL ; date inutilisable si plus de 20 % du contour est masqué ; sinon la part masquée est supposée en eau dans la même proportion que la part visible.
 5. **Nettoyage** : une mesure par plan d'eau et par jour (la moins masquée), puis filtre dans le temps : une mesure à plus de 15 points de la médiane de ses 3 voisines de chaque côté est marquée `aberrante` (ombres et voiles que SCL classe « non classé »).
-6. **Plans d'eau mesurables** (`--tous`) : au moins 3 000 m² (30 pixels) et vus en eau par le satellite d'après l'INPE. En Sud-Vienne : 791 plans d'eau sur 5 462, mais 81 % de la surface en eau (709 dans la dalle 31TCM). Les autres restent gris et dépendent du terrain (SMS, pompiers).
+6. **Plans d'eau mesurables** (`--tous`) : au moins 3 000 m² (30 pixels) et vus en eau par le satellite d'après l'INPE. Vienne entière : 1 555 plans d'eau sur 13 953 (Sud-Vienne seul : 791 sur 5 462, mais 81 % de la surface en eau). Les autres restent gris et dépendent du terrain (SMS, pompiers).
 7. **Surface plein bord** (`plein_bord.py`) : 95e centile des surfaces propres sur toutes les saisons, plafonné à la surface INPE ; avec moins de 10 mesures, `surf_20` INPE, sinon le contour INPE.
 8. **Sorties** dans `data/analyse/` (`<sel>` = `tests` ou `tous`) : `plans_<sel>_86.geojson`, `surfaces_<sel>_86.csv` (une ligne par plan d'eau et par jour ; compressé en `.csv.gz` avec `--tous`), `plein_bord_<sel>_86.csv`.
 
-Pour traiter beaucoup de plans d'eau, chaque image est lue une seule fois sur une fenêtre qui les couvre tous (environ 13 s par image pour 709 plans d'eau), au lieu d'une petite fenêtre par plan d'eau.
+Pour traiter beaucoup de plans d'eau, chaque image est lue une seule fois, par blocs de 10 km qui contiennent des plans d'eau (`S2_BLOC_M`), au lieu d'une petite fenêtre par plan d'eau. Le département tient sur 4 dalles (`TUILES`) : 31TCM, 31TCN (grille UTM 31) et 30TYS, 30TYT (grille UTM 30, l'ouest). Chaque plan d'eau est mesuré sur la première dalle qui le contient entièrement. Les mesures de chaque image sont gardées dans `data/cache/s2_tous_86/<dalle>/` : un calcul interrompu reprend où il s'était arrêté (`--tuiles` pour ne lire qu'une dalle).
 
 ### Résultats sur avril-octobre 2026 (94 images, 77 jours)
 
@@ -111,7 +111,6 @@ Médiane mensuelle de la surface en eau, en % de la surface INPE, mesures aberra
 - **Adriers à 0 % en mai-juin, deux années de suite (2025 et 2026)** : ce n'est pas une ombre mais probablement une végétation flottante saisonnière (nénuphars, algues) qui cache l'eau au satellite. Ces plans d'eau devront être repérés et signalés comme peu fiables à cette saison.
 - **Ombres non détectées** : plusieurs dates de suite à Adriers (mai-juin) sont sombres dans toutes les bandes et classées « non classé » par SCL ; le filtre dans le temps ne les détecte pas quand elles se suivent.
 - **Petits plans d'eau** : sous environ 3 000 m² (30 pixels), la mesure est trop bruitée.
-- Une seule dalle (31TCM) : l'ouest de la zone (longitude < 0,4°) est sur la grille UTM 30 et n'est pas encore traité.
 
 ### Tous les plans d'eau mesurables (Sud-Vienne, dalle 31TCM, 2025 et 2026)
 
@@ -165,6 +164,25 @@ Résultat sur les 709 plans d'eau :
 - **Fait** : dans la fusion, `obs_satellite(..., part_couverte=…)` ajoute jusqu'à ±0,25 d'écart type selon la part d'eau couverte (`SIGMA_EAU_COUVERTE`), ce qui baisse la confiance ; l'état porte `eau_couverte = True` (« eau peut-être surestimée ») quand la dernière mesure satellite retenue est couverte à plus de 50 %.
 - **À faire** : la tournée de vérification de `docs/VERIFICATION_TERRAIN.md` (20 plans d'eau autour de Civaux, Queaux et Persac).
 
+### Département entier (Vienne, 4 dalles, 2025 et 2026)
+
+1 555 plans d'eau (31TCM 1 210, 30TYS 260, 30TYT 48, 31TCN 37), 722 images, 166 jours : 225 023 mesures, dont 132 004 utilisables et 21 020 marquées aberrantes. Environ une heure de calcul (8 images en parallèle).
+
+- **Surface plein bord** : observée pour 1 545 plans d'eau ; 10 n'ont jamais été vus en eau. Elle couvre 93 % du contour INPE en médiane (quartiles 84 % et 97 %).
+- L'eau couverte représente 53 % des pixels d'eau en médiane, comme dans le Sud-Vienne : la limite ci-dessus vaut pour tout le département.
+- **Couleurs** (médiane mensuelle du taux, k = 1,75, eau couverte comprise) :
+
+| Mois | Vert | Orange | Rouge | Gris |
+|---|---|---|---|---|
+| avril 2025 | 97 % | 1 % | 1 % | 1 % |
+| août 2025 | 47 % | 34 % | 19 % | 1 % |
+| octobre 2025 | 77 % | 12 % | 6 % | 6 % |
+| avril 2026 | 95 % | 2 % | 2 % | 1 % |
+| août 2026 | 25 % | 41 % | 34 % | 1 % |
+| octobre 2026 | 36 % | 27 % | 33 % | 4 % |
+
+Mêmes tendances que dans le Sud-Vienne : presque tout est plein en avril, la baisse d'été est plus forte en 2026.
+
 ## Étape 6 : branchement dans l'appli
 
 ```
@@ -175,8 +193,8 @@ Lit `plans_tous_86.geojson`, `surfaces_tous_86.csv.gz` et `plein_bord_tous_86.cs
 
 | Fichier | Contenu | Taille | Chargé |
 |---|---|---|---|
-| `data/analyse/appli_86.json` | les 709 plans d'eau : contour simplifié à 4 m, plein bord, capacité, et pour chaque passage depuis le 1er avril 2026 : jour, % de remplissage, % d'eau couverte, confiance (0 haute, 1 moyenne, 2 basse) | 723 Ko (≈ 190 Ko compressé) | au démarrage |
-| `data/analyse/fiches_86/<id>.json` | attributs INPE, contour complet, plein bord, capacité et toute la série 2025-2026 (surface, eau libre, part couverte, part masquée, alerte) | 3,4 Mo au total, quelques Ko par plan d'eau | à l'ouverture de la fiche |
+| `data/analyse/appli_86.json` | les 1 555 plans d'eau : contour simplifié à 4 m, plein bord, capacité, et pour chaque passage depuis le 1er avril 2026 : jour, % de remplissage, % d'eau couverte, confiance (0 haute, 1 moyenne, 2 basse) | 1,6 Mo (≈ 410 Ko compressé) | au démarrage |
+| `data/analyse/fiches_86/<id>.json` | attributs INPE, contour complet, plein bord, capacité et toute la série 2025-2026 (surface, eau libre, part couverte, part masquée, alerte) | 12 Mo au total, quelques Ko par plan d'eau | à l'ouverture de la fiche |
 
 Dans l'appli (`index.html`), si `appli_<code>.json` existe, les plans d'eau réels remplacent les réserves naturelles simulées du département :
 - couleur, niveau et volume du jour viennent du dernier passage Sentinel-2 avant la date simulée (jour 0 = 1er juin 2026) ;
@@ -193,7 +211,7 @@ Restent simulés dans l'appli : accès, propriétaires, SMS, relevés pompiers, 
 uv run souleau-lidar 86
 ```
 
-Lit le MNT LiDAR HD de l'IGN (0,5 m, Géoplateforme, WMS-R `IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93`) dans une fenêtre de 40 m autour de chaque contour, et la date de vol de la dalle (WFS `IGNF_LIDAR-HD_METADONNEE:metadata`). Écrit `data/analyse/lidar_tous_86.csv`. Les MNT (environ 700 Mo) restent dans `data/cache/lidar_86/`.
+Lit le MNT LiDAR HD de l'IGN (0,5 m, Géoplateforme, WMS-R `IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93`) dans une fenêtre de 40 m autour de chaque contour, et la date de vol de la dalle (WFS `IGNF_LIDAR-HD_METADONNEE:metadata`). Écrit `data/analyse/lidar_tous_86.csv`. Les MNT (environ 1,6 Go pour la Vienne) restent dans `data/cache/lidar_86/`.
 
 **Ce que voit le LiDAR.** Le laser ne traverse pas l'eau. Sous un plan d'eau, l'IGN remplit le MNT par une triangulation des points de rive, ce qui donne de grandes facettes parfaitement planes. Un vrai sol est rugueux à 0,5 m. L'eau est donc repérée par un laplacien nul (`LIDAR_LAPLACIEN_MAX`), et son niveau le jour du vol est la médiane de ces facettes. On monte ensuite l'eau par paliers de 10 cm, en suivant la zone inondée reliée au plan d'eau, jusqu'à ce qu'elle touche le bord de la fenêtre (débordement). Le point le plus bas du MNT lissé (médiane sur 2,5 m), dans un anneau de 2 à 38 m autour du contour, donne le pied de la digue.
 
@@ -201,11 +219,11 @@ Lit le MNT LiDAR HD de l'IGN (0,5 m, Géoplateforme, WMS-R `IGNF_LIDAR-HD_MNT_EL
 
 | Cas | Méthode | Plans d'eau | Incertitude |
 |---|---|---|---|
-| Eau < 5 % du plein bord le jour du vol | `lidar_sec` : courbe surface-altitude mesurée du fond au plein bord | 0 | ±10 % |
-| Eau entre 5 et 60 % du plein bord | `lidar_partiel` : fond découvert mesuré jusqu'au plein bord, partie encore en eau prolongée par l'ajustement A = c(z−z0)^m | 16 | ±25 % |
-| Plein, digue ≥ 1 m | `lidar_digue` : V = 0,38 × A × h, h = niveau de l'eau − pied de digue | 541 | ±30 % |
-| Plein, sans digue (plan d'eau creusé) ou courbe inutilisable | rien : loi générique | 109 | |
-| Pas encore de LiDAR HD publié (sud-est de la zone) | rien : loi générique | 43 | |
+| Eau < 5 % du plein bord le jour du vol | `lidar_sec` : courbe surface-altitude mesurée du fond au plein bord | 3 | ±10 % |
+| Eau entre 5 et 60 % du plein bord | `lidar_partiel` : fond découvert mesuré jusqu'au plein bord, partie encore en eau prolongée par l'ajustement A = c(z−z0)^m | 34 | ±25 % |
+| Plein, digue ≥ 1 m | `lidar_digue` : V = 0,38 × A × h, h = niveau de l'eau − pied de digue | 1 180 | ±30 % |
+| Plein, sans digue (plan d'eau creusé) ou courbe inutilisable | rien : loi générique | 315 | |
+| Pas encore de LiDAR HD publié (extrême sud-est) | rien : loi générique | 23 | |
 
 Les vols datent de février 2023 à mars 2024, en hiver : la plupart des retenues sont pleines (part d'eau médiane 88 % du plein bord). C'est pourquoi le cas « à sec », le plus précis, n'arrive presque jamais. La hauteur de digue va de 1,3 à 6,3 m (5e et 95e centiles), avec une médiane de 2,7 m.
 
@@ -216,10 +234,10 @@ Les vols datent de février 2023 à mars 2024, en hiver : la plupart des retenue
 - Pour les 4 retenues en partie vides au vol, le volume mesuré vaut 0,42, 0,66, 0,94 et 1,05 fois le volume INPE.
 - Sur l'ensemble, la capacité LiDAR digue vaut en médiane 0,61 fois la loi générique (de 0,30 à 1,52 entre les 5e et 95e centiles) : les retenues de la zone sont moins profondes que ne le suppose la loi provisoire. La capacité LiDAR partielle vaut 0,39 fois la loi générique (16 cas).
 
-**Dans l'appli.** L'export garde la capacité la plus précise : LiDAR à sec, puis LiDAR partiel, puis volume INPE, puis LiDAR digue, puis loi générique. Résultat : 523 plans d'eau en `lidar_digue`, 16 en `lidar_partiel`, 19 en `inpe` et 151 en `loi_generique`. Quand le LiDAR donne la forme de la cuvette (k), le taux de remplissage l'utilise. La fiche affiche un bloc « Relief LiDAR HD IGN » : date du vol, eau ce jour-là, hauteur de digue, capacité et méthode.
+**Dans l'appli.** L'export garde la capacité la plus précise : LiDAR à sec, puis LiDAR partiel, puis volume INPE, puis LiDAR digue, puis loi générique. Résultat sur la Vienne : 1 140 plans d'eau en `lidar_digue`, 3 en `lidar_sec`, 34 en `lidar_partiel`, 42 en `inpe` et 336 en `loi_generique`. Quand le LiDAR donne la forme de la cuvette (k), le taux de remplissage l'utilise. La fiche affiche un bloc « Relief LiDAR HD IGN » : date du vol, eau ce jour-là, hauteur de digue, capacité et méthode.
 
 **Limites.**
-- La hauteur de digue suppose une retenue en barrage, dont le fond près de la digue est au niveau du pied aval. Un plan d'eau creusé à flanc de pente aura une hauteur surestimée.
+- La hauteur de digue suppose une retenue en barrage, dont le fond près de la digue est au niveau du pied aval. Un plan d'eau creusé à flanc de pente aura une hauteur surestimée. Sur la Vienne entière, 71 plans d'eau dépassent 6 m (jusqu'à 19 m, plafonnés à 10 m dans le calcul) : des plans d'eau au bord des vallées de la Vienne, du Clain ou de la Creuse, à contrôler avant de s'y fier.
 - Le coefficient 0,38 est calé sur 18 volumes INPE dont on ne connaît pas la précision.
 - À vérifier au pilote : des relevés de profondeur sur quelques retenues de `docs/VERIFICATION_TERRAIN.md`.
 
@@ -233,11 +251,11 @@ Croise le contour INPE avec le cadastre (Parcellaire Express IGN, WFS de la Géo
 
 | Statut | Règle | Plans d'eau |
 |---|---|---|
-| Public | parcelle d'une personne morale de groupe 1 à 4 ou 9 : État, Région, Département, Commune, établissements publics (dont intercommunalités, ONF) | 40 |
-| Privé · personne morale | autre personne morale : SCI, SAS, GFA, SCEA, SARL, associations foncières, conservatoire d'espaces naturels… (le nom est connu) | 131 |
-| Privé · particulier | parcelle absente du fichier : personne physique, nom non diffusé | 538 |
+| Public | parcelle d'une personne morale de groupe 1 à 4 ou 9 : État, Région, Département, Commune, établissements publics (dont intercommunalités, ONF) | 141 |
+| Privé · personne morale | autre personne morale : SCI, SAS, GFA, SCEA, SARL, associations foncières, conservatoire d'espaces naturels… (le nom est connu) | 323 |
+| Privé · particulier | parcelle absente du fichier : personne physique, nom non diffusé | 1 091 |
 
-Il y a 9 plans d'eau mixtes : un deuxième statut y couvre au moins 20 % du contour.
+Il y a 18 plans d'eau mixtes : un deuxième statut y couvre au moins 20 % du contour.
 
 **Limites.**
 - La situation date de 2024.
