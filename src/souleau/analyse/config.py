@@ -19,7 +19,7 @@ STATUT = {'vert': 'full', 'orange': 'low', 'rouge': 'dry', 'gris': 'unk'}
 INCERTITUDE = {
     'lidar_sec': 0.10,      # mare presque vide le jour du vol LiDAR : cuvette mesurée
     'lidar_partiel': 0.25,  # en partie vide : fond découvert mesuré, le reste prolongé (0,42 à 1,05 × INPE sur 4 cas)
-    'lidar_digue': 0.30,    # pleine : profondeur au barrage (calée sur 14 volumes INPE, ×/÷ 1,37)
+    'lidar_digue': 0.30,    # pleine : profondeur au barrage (15 volumes INPE sur 18 à ×/÷ 1,5 près, loi générique 11)
     'declaration': 0.20,
     'sms': 0.25,
     'berges': 0.30,
@@ -92,7 +92,7 @@ WMS_R_GEOPF = 'https://data.geopf.fr/wms-r/wms'
 COUCHE_LIDAR_MNT = 'IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93'
 COUCHE_LIDAR_META = 'IGNF_LIDAR-HD_METADONNEE:metadata'
 LIDAR_MARGE_M = 40            # fenêtre lue autour du contour
-LIDAR_ANNEAU_M = 25           # point bas cherché de 2 à 25 m autour du contour (pied de digue)
+LIDAR_ANNEAU_M = 38           # point bas cherché de 2 à 38 m autour du contour (pied de digue ; fenêtre de 40 m)
 LIDAR_LAPLACIEN_MAX = 0.002  # sous l'eau, MNT plan par morceaux (triangulation des rives)
 LIDAR_PALIER_M = 0.10         # paliers de la courbe des berges
 LIDAR_HAUTEUR_MAX_M = 3.0     # on remonte au plus de 3 m au-dessus de l'eau
@@ -101,10 +101,11 @@ LIDAR_PART_SEC = 0.05         # moins de 5 % : mare vue (presque) à sec
 LIDAR_COURBE_MIN = 0.9        # la courbe doit atteindre 90 % du plein bord avant de déborder
 LIDAR_DIGUE_H_MIN = 1.0       # en dessous : plan d'eau creusé, pas de digue mesurable
 LIDAR_DIGUE_H_MAX = 10.0
-# V = coef * A * h : médiane de V_INPE / (A * h) sur 14 retenues pleines au vol (0,60 à 0,77
-# en quartiles). Plus que le cône (1/3) ou le paraboloïde (1/2) : fonds plats près du barrage,
-# ou volumes INPE généreux. À recaler sur les relevés du pilote.
-LIDAR_DIGUE_COEF = 0.70
+# V = coef * A * h : médiane de V_INPE / (A * h) sur 18 retenues pleines au vol (quartiles
+# 0,32 à 0,47), entre le cône (1/3) et le paraboloïde (1/2). La hauteur h (eau - pied aval)
+# a été contrôlée sur les 23 hauteurs de digue INPE (h_digba) : 0,8 m de moins en médiane
+# (la revanche entre l'eau et la crête), écart moyen 1,4 m, corrélation 0,78 (étape 7).
+LIDAR_DIGUE_COEF = 0.38
 # Plans d'eau traités par satellite : au moins 3 000 m² (30 pixels de 10 m) et vus en
 # eau par le satellite (INPE surf_20). Plus petits : trop de pixels de bord, mesure
 # qui saute d'une date à l'autre ; ils restent gris et dépendent du terrain (SMS, pompiers).

@@ -1,0 +1,227 @@
+{
+ "code": "86",
+ "genere": "2026-12-03",
+ "repetabilite": {
+  "toutes": {
+   "n": 23870,
+   "sigma": 0.085,
+   "p90_ecart": 0.375,
+   "part_ecart_20pts": 0.244,
+   "sigma_suppose_median": 0.183
+  },
+  "propres": {
+   "n": 17860,
+   "sigma": 0.055,
+   "p90_ecart": 0.186,
+   "part_ecart_20pts": 0.082,
+   "sigma_suppose_median": 0.18
+  },
+  "par_taille": {
+   "3000-5000": {
+    "n": 2755,
+    "sigma": 0.066,
+    "p90_ecart": 0.202,
+    "part_ecart_20pts": 0.102,
+    "sigma_suppose_median": 0.191
+   },
+   "5000-10000": {
+    "n": 5286,
+    "sigma": 0.068,
+    "p90_ecart": 0.195,
+    "part_ecart_20pts": 0.094,
+    "sigma_suppose_median": 0.189
+   },
+   "10000-20000": {
+    "n": 4055,
+    "sigma": 0.061,
+    "p90_ecart": 0.184,
+    "part_ecart_20pts": 0.08,
+    "sigma_suppose_median": 0.186
+   },
+   "20000-50000": {
+    "n": 3121,
+    "sigma": 0.043,
+    "p90_ecart": 0.161,
+    "part_ecart_20pts": 0.059,
+    "sigma_suppose_median": 0.168
+   },
+   "50000-plus": {
+    "n": 888,
+    "sigma": 0.035,
+    "p90_ecart": 0.144,
+    "part_ecart_20pts": 0.035,
+    "sigma_suppose_median": 0.189
+   }
+  },
+  "par_eau_couverte": {
+   "0-0.2": {
+    "n": 4888,
+    "sigma": 0.028,
+    "p90_ecart": 0.145,
+    "part_ecart_20pts": 0.047,
+    "sigma_suppose_median": 0.092
+   },
+   "0.2-0.5": {
+    "n": 4458,
+    "sigma": 0.064,
+    "p90_ecart": 0.187,
+    "part_ecart_20pts": 0.083,
+    "sigma_suppose_median": 0.16
+   },
+   "0.5-1": {
+    "n": 8514,
+    "sigma": 0.069,
+    "p90_ecart": 0.201,
+    "part_ecart_20pts": 0.102,
+    "sigma_suppose_median": 0.25
+   }
+  }
+ },
+ "inpe_surfaces": {
+  "surf_20_contre_notre_P80": {
+   "n": 703,
+   "ecart_median": 0.017,
+   "p10": -0.172,
+   "p90": 0.134,
+   "part_ecart_30pts": 0.053
+  },
+  "surf_80_contre_notre_P20": {
+   "n": 703,
+   "ecart_median": 0.193,
+   "p10": -0.034,
+   "p90": 0.522,
+   "part_ecart_30pts": 0.323
+  },
+  "surf_80_contre_notre_P20_eau_libre": {
+   "n": 703,
+   "ecart_median": -0.065,
+   "p10": -0.349,
+   "p90": 0.148,
+   "part_ecart_30pts": 0.201
+  }
+ },
+ "digues": {
+  "n": 23,
+  "ecart_median_m": -0.79,
+  "ecart_moyen_abs_m": 1.36,
+  "correlation": 0.78
+ },
+ "secheresse_onde": {
+  "campagnes": [
+   {
+    "date": "2025-05-26",
+    "stations": 29,
+    "part_ruisseaux_a_sec": 0.0,
+    "plans_mesures": 366,
+    "niveau_median": 77.0,
+    "part_rouge": 0.05
+   },
+   {
+    "date": "2025-06-25",
+    "stations": 29,
+    "part_ruisseaux_a_sec": 0.17,
+    "plans_mesures": 702,
+    "niveau_median": 64.5,
+    "part_rouge": 0.1
+   },
+   {
+    "date": "2025-07-25",
+    "stations": 29,
+    "part_ruisseaux_a_sec": 0.21,
+    "plans_mesures": 270,
+    "niveau_median": 62.0,
+    "part_rouge": 0.2
+   },
+   {
+    "date": "2025-08-26",
+    "stations": 29,
+    "part_ruisseaux_a_sec": 0.31,
+    "plans_mesures": 640,
+    "niveau_median": 54.0,
+    "part_rouge": 0.22
+   },
+   {
+    "date": "2025-09-25",
+    "stations": 29,
+    "part_ruisseaux_a_sec": 0.17,
+    "plans_mesures": 599,
+    "niveau_median": 84.0,
+    "part_rouge": 0.1
+   },
+   {
+    "date": "2026-04-24",
+    "stations": 29,
+    "part_ruisseaux_a_sec": 0.0,
+    "plans_mesures": 703,
+    "niveau_median": 96.0,
+    "part_rouge": 0.03
+   },
+   {
+    "date": "2026-05-26",
+    "stations": 29,
+    "part_ruisseaux_a_sec": 0.03,
+    "plans_mesures": 699,
+    "niveau_median": 76.0,
+    "part_rouge": 0.05
+   },
+   {
+    "date": "2026-06-25",
+    "stations": 29,
+    "part_ruisseaux_a_sec": 0.31,
+    "plans_mesures": 703,
+    "niveau_median": 51.0,
+    "part_rouge": 0.22
+   },
+   {
+    "date": "2026-07-08",
+    "stations": 29,
+    "part_ruisseaux_a_sec": 0.38,
+    "plans_mesures": 700,
+    "niveau_median": 49.0,
+    "part_rouge": 0.25
+   },
+   {
+    "date": "2026-07-25",
+    "stations": 29,
+    "part_ruisseaux_a_sec": 0.41,
+    "plans_mesures": 703,
+    "niveau_median": 41.0,
+    "part_rouge": 0.33
+   },
+   {
+    "date": "2026-08-10",
+    "stations": 29,
+    "part_ruisseaux_a_sec": 0.41,
+    "plans_mesures": 702,
+    "niveau_median": 37.5,
+    "part_rouge": 0.37
+   },
+   {
+    "date": "2026-08-25",
+    "stations": 29,
+    "part_ruisseaux_a_sec": 0.38,
+    "plans_mesures": 689,
+    "niveau_median": 37.0,
+    "part_rouge": 0.37
+   },
+   {
+    "date": "2026-09-25",
+    "stations": 29,
+    "part_ruisseaux_a_sec": 0.41,
+    "plans_mesures": 663,
+    "niveau_median": 38.0,
+    "part_rouge": 0.38
+   },
+   {
+    "date": "2026-10-26",
+    "stations": 29,
+    "part_ruisseaux_a_sec": 0.31,
+    "plans_mesures": 433,
+    "niveau_median": 43.0,
+    "part_rouge": 0.42
+   }
+  ],
+  "correlation_sec_niveau": -0.93,
+  "correlation_sec_rouge": 0.91
+ }
+}

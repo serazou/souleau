@@ -126,7 +126,7 @@ class Cuvette:
     surface_plate: float            # m², facettes planes (eau interpolée) dans le contour
     courbe: List[Tuple[float, float]] = field(default_factory=list)  # (z, surface) du niveau de l'eau au débordement
     z_debord: Optional[float] = None  # premier palier où l'eau sortirait de la fenêtre
-    z_bas_autour: Optional[float] = None  # point bas (centile 2) dans l'anneau autour du contour
+    z_bas_autour: Optional[float] = None  # point bas (MNT lissé) dans l'anneau autour du contour
     part_valide: float = 1.0        # part de pixels avec une altitude dans la fenêtre
 
     @property
@@ -178,10 +178,12 @@ def analyser(plan_id: str, mnt: np.ndarray, transform, geom: Dict) -> Cuvette:
         z_eau = float(np.percentile(mnt[dedans], 1))
         eau = dedans & (mnt <= z_eau)
 
-    # Point bas de 2 m à LIDAR_ANNEAU_M autour du contour (pied de digue d'une retenue).
+    # Point bas de 2 m à LIDAR_ANNEAU_M autour du contour (pied de digue d'une retenue) :
+    # minimum du MNT lissé (médiane 2,5 m) pour écarter les pixels isolés.
     dist = ndimage.distance_transform_edt(~contour) * RES
     anneau = (dist > 2) & (dist <= config.LIDAR_ANNEAU_M) & valide
-    z_bas = float(np.percentile(mnt[anneau], 2)) if anneau.sum() > 20 else None
+    lisse = ndimage.median_filter(np.where(valide, mnt, np.nanmax(mnt)), 5)
+    z_bas = float(lisse[anneau].min()) if anneau.sum() > 20 else None
 
     # Courbe : on monte l'eau par paliers et on suit la zone inondée reliée à l'eau
     # du jour du vol, jusqu'à ce qu'elle touche le bord de la fenêtre (débordement).
