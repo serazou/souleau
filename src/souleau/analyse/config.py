@@ -74,9 +74,11 @@ RELEVE_POMPIER_PRIORITAIRE_HEURES = 48
 
 # --- Données d'entrée (étape 4) -----------------------------------------------
 # Zones d'étude (lat_min, lon_min, lat_max, lon_max), comme dans outils/prep_sdis.py.
+# Les plans d'eau gardés sont ceux dont le centre est dans le département (contour ADMIN EXPRESS).
 ZONES = {
-    '86': ('Sud-Vienne', (46.15, 0.30, 46.55, 0.95)),
+    '86': ('Vienne', (46.04, -0.11, 47.18, 1.22)),
 }
+COUCHE_DEPARTEMENTS = 'ADMINEXPRESS-COG-CARTO.LATEST:departement'
 WFS_GEOPF = 'https://data.geopf.fr/wfs/ows'
 COUCHE_INPE = 'INPE:inpe'
 
@@ -117,7 +119,9 @@ SURFACE_MIN_M2 = 3000
 S2_BUCKET = 'https://sentinel-cogs.s3.us-west-2.amazonaws.com'
 S2_PREFIXE = 'sentinel-s2-l2a-cogs'
 # Dalles qui couvrent chaque zone d'étude (grille MGRS).
-TUILES = {'86': ['31TCM']}
+# Un plan d'eau est mesuré sur la première dalle de la liste qui le contient entièrement.
+TUILES = {'86': ['31TCM', '31TCN', '30TYS', '30TYT']}
+S2_BLOC_M = 10_000        # images lues par blocs de 10 km (seulement ceux qui ont des plans d'eau)
 # La fiche des images annonce un décalage de -0,1 (traitement 04.00 et suivants),
 # mais les COG de ce dépôt l'ont déjà retiré : l'eau sombre y vaut 200 à 300 en
 # proche infrarouge, impossible si +1 000 était inclus. L'appliquer une seconde

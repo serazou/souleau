@@ -205,11 +205,21 @@ def _geoms_utm(plans, crs):
     return out
 
 
+def par_blocs(geoms, bloc: float = None) -> List[List]:
+    """Plans d'eau regroupés par carré de `bloc` m (selon le centre de leur emprise)."""
+    bloc = bloc or config.S2_BLOC_M
+    g: Dict = {}
+    for x in geoms:
+        x0, y0, x1, y1 = x[2]
+        g.setdefault((int((x0 + x1) / 2 // bloc), int((y0 + y1) / 2 // bloc)), []).append(x)
+    return list(g.values())
+
+
 def mesurer(produit: Produit, plans: Sequence[Dict], par_zone: Optional[bool] = None) -> List[Mesure]:
     """Surface en eau de chaque plan d'eau sur une image.
 
-    Peu de plans d'eau : une petite fenêtre lue par plan d'eau. Beaucoup : une seule
-    fenêtre couvrant tous les plans d'eau, lue une fois (`par_zone`).
+    Peu de plans d'eau : une petite fenêtre lue par plan d'eau. Beaucoup (`par_zone`) :
+    une fenêtre par bloc de 10 km qui contient des plans d'eau, lue une fois.
     """
     import rasterio
     from rasterio.windows import Window, from_bounds, transform as win_transform
@@ -222,7 +232,7 @@ def mesurer(produit: Produit, plans: Sequence[Dict], par_zone: Optional[bool] = 
             ref = ds['vert']
             tout = Window(0, 0, ref.width, ref.height)
             geoms = _geoms_utm(plans, ref.crs)
-            groupes = [geoms] if par_zone else [[g] for g in geoms]
+            groupes = par_blocs(geoms) if par_zone else [[g] for g in geoms]
             out = []
             for groupe in groupes:
                 b = (min(g[2][0] for g in groupe), min(g[2][1] for g in groupe),

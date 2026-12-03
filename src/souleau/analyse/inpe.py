@@ -58,12 +58,41 @@ def telecharger_inpe(bbox: Tuple[float, float, float, float]) -> List[Dict]:
         depart += PAGE
 
 
+def url_departement(code: str) -> str:
+    q = {'SERVICE': 'WFS', 'VERSION': '2.0.0', 'REQUEST': 'GetFeature',
+         'TYPENAMES': config.COUCHE_DEPARTEMENTS, 'OUTPUTFORMAT': 'application/json',
+         'CQL_FILTER': f"code_insee='{code}'"}
+    return config.WFS_GEOPF + '?' + urllib.parse.urlencode(q)
+
+
+def anneaux(geom: Dict) -> List[List]:
+    """Anneaux extérieurs et trous d'un Polygon ou MultiPolygon."""
+    polys = [geom['coordinates']] if geom['type'] == 'Polygon' else geom['coordinates']
+    return [a for p in polys for a in p]
+
+
+def dans_contour(lon: float, lat: float, rings: List[List]) -> bool:
+    """Point dans le polygone (règle pair-impair : un trou compte comme un anneau de plus)."""
+    dedans = False
+    for r in rings:
+        for (x0, y0), (x1, y1) in zip(r, r[1:]):
+            if (y0 > lat) != (y1 > lat) and lon < x0 + (lat - y0) * (x1 - x0) / (y1 - y0):
+                dedans = not dedans
+    return dedans
+
+
+def centre(f: Dict) -> Tuple[float, float]:
+    pts = [q for r in anneaux(f['geometry']) for q in r]
+    return sum(q[0] for q in pts) / len(pts), sum(q[1] for q in pts) / len(pts)
+
+
 def charger_zone(code: str, cache: Path) -> List[Dict]:
-    """Plans d'eau INPE de la zone d'étude d'un SDIS, avec un cache local."""
+    """Plans d'eau INPE du département d'un SDIS (centre dans le contour), avec un cache local."""
     fichier = cache / f'inpe_{code}.geojson'
     if fichier.exists():
         return json.loads(fichier.read_text())['features']
-    plans = telecharger_inpe(config.ZONES[code][1])
+    rings = anneaux(json_distant(url_departement(code))['features'][0]['geometry'])
+    plans = [f for f in telecharger_inpe(config.ZONES[code][1]) if dans_contour(*centre(f), rings)]
     cache.mkdir(parents=True, exist_ok=True)
     fichier.write_text(json.dumps({'type': 'FeatureCollection', 'features': plans}))
     return plans
