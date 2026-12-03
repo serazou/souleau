@@ -728,7 +728,21 @@ function enginsFor(access){ return /4x4/i.test(access||'')? ['CCF'] : ['CCF','CC
 
 var ALL=[], BY={}, PEI=[], REF={};
 function add(p){ ALL.push(p); BY[p.id]=p; return p; }
-DATA.ponds.forEach(function(q,i){
+// Plans d'eau réels : contours INPE, niveaux Sentinel-2 calculés par la chaîne d'analyse (data/analyse/).
+// Chaque passage satellite propre devient un « pass » au même format que la simulation : la priorité
+// SMS / satellite / déclaration et les couleurs de levelOf s'appliquent sans changement.
+var REEL=!!(DATA.reel && DATA.reel.plans && DATA.reel.plans.length);
+if(REEL){ var fnote=document.querySelector('.foot-note'); if(fnote) fnote.textContent="Prototype. Plans d'eau : INPE (IGN), niveaux Sentinel-2 2025-2026 réels (Contains modified Copernicus Sentinel data). Bornes et citernes : OpenStreetMap (ODbL). Propriétaires des plans d'eau : cadastre IGN et fichier DGFiP des personnes morales 2024. Débits et contrôles sont simulés. Fond : IGN Géoplateforme."; }
+if(REEL) DATA.reel.plans.forEach(function(q,i){
+  var a=q.Sp||q.A, com=q.commune||nearestCommune(q.lat,q.lon).nom;
+  var p=add({id:q.id, kind:'pond', cat:'naturelle', type:q.nature, name:q.nom, commune:com, lat:q.lat, lon:q.lon, poly:q.poly, area:a, reel:true, inpe:q.inpe, A:q.A, Sp:q.Sp, cap:q.cap, capSrc:q.capSrc, seed:i+1,
+    access:'Accès à reconnaître', foncier:q.st? q.st[0] : null, prop:q.st? q.st[1] : null,
+    owner:q.st&&q.st[1]? nomPropre(q.st[1]) : q.st&&q.st[0]==='particulier'? 'Particulier (nom non diffusé)' : 'Propriétaire inconnu',
+    contact:q.st&&q.st[1]? nomPropre(q.st[1]) : 'Mairie de '+com, ref:DATA.code+'-INPE-'+q.inpe.replace(/^PLANINPE0*/,''), placesDefault:a>=20000?3:a>=10000?2:1});
+  p.passes=q.s.map(function(x){ return {day:x[0], ok:true, pct:x[1], V:x[1]/100*q.cap, couv:x[2], conf:x[3]}; });
+  p.engins=enginsFor(p.access);
+});
+if(!REEL) DATA.ponds.forEach(function(q,i){
   var com=COMMUNES[q.ci].nom, o= i%2? POWN[(i>>1)%POWN.length] : {owner:'Commune de '+com, contact:'Mairie de '+com};
   var p=add({id:'P'+(i+1), kind:'pond', cat:'naturelle', type:q.kind, name:q.name, commune:com, lat:q.lat, lon:q.lon, poly:q.poly, area:q.A, seed:i+1, depth:PD[i%PD.length], rim:22+((i*37)%60), k:PK[i%PK.length],
     access:PACC[i%PACC.length], owner:o.owner, contact:o.contact, ref:DATA.code+'-NAT-'+pad(i+1), placesDefault:q.A>=20000?3:q.A>=10000?2:1});
@@ -766,13 +780,20 @@ var pendingPhoto=null, reconPhoto=null;
 var VLBL={1:'Déclarée',2:'Vérifiée à distance',3:'Reconnue sur place'};
 var VSUB={1:'à vérifier',2:'contrôlée sur photo et satellite',3:'tournée de reconnaissance faite'};
 var CHECKS=[['eau',"L'eau est bien là"],['taille','La taille colle avec le volume déclaré'],['chemin',"Un chemin arrive près de l'eau"],['acces',"L'accès camions calculé est plausible"]];
+// Hors circuit de validation : bornes (points officiels) et plans d'eau INPE (repérés par l'IGN,
+// personne ne les a déclarés) ; ces derniers affichent leur statut foncier à la place.
+function horsValid(p){ return p.kind==='pei' || !!p.reel; }
 function vrec(p){ return S.valid[p.id]||{}; }
 function isRefused(p){ return vrec(p).state==='refusee'; }
-function vLevel(p){ if(p.kind==='pei') return 0; if(isRefused(p)) return 1; return vrec(p).level||1; }
-function isValidated(p){ return p.kind==='pei' || (vLevel(p)>=2 && !isRefused(p)); }
-function isRecon(p){ return p.kind!=='pei' && !isRefused(p) && vLevel(p)>=3; }
-function inTour(p){ return p.kind!=='pei' && !isRefused(p) && !!vrec(p).tour && vLevel(p)<3; }
-function toVerify(p){ return p.kind!=='pei' && !isRefused(p) && vLevel(p)<2; }
+function vLevel(p){ if(horsValid(p)) return 0; if(isRefused(p)) return 1; return vrec(p).level||1; }
+function isValidated(p){ return horsValid(p) || (vLevel(p)>=2 && !isRefused(p)); }
+function isRecon(p){ return !horsValid(p) && !isRefused(p) && vLevel(p)>=3; }
+function inTour(p){ return !horsValid(p) && !isRefused(p) && !!vrec(p).tour && vLevel(p)<3; }
+function toVerify(p){ return !horsValid(p) && !isRefused(p) && vLevel(p)<2; }
+// Statut foncier (cadastre IGN + fichier DGFiP des personnes morales 2024).
+var FONCIER={public:'Public', prive_pm:'Privé · personne morale', particulier:'Privé · particulier'};
+function nomPropre(t){ return (t||'').toLowerCase().replace(/(^|[\s'\-])([a-zàâçéèêëîïôûùüÿ])/g,function(m,a,b){ return a+b.toUpperCase(); }).replace(/\b(De|Du|Des|La|Le|Les|L'|D')\b/g,function(m){ return m.toLowerCase(); }); }
+function foncierLbl(p){ if(!p.foncier) return 'Statut inconnu'; return FONCIER[p.foncier]+(p.prop? ' · '+nomPropre(p.prop) : ''); }
 function isNewDecl(p){ return (S.events[p.id]||[]).some(function(e){ return e.src==='decl' && e.day<=S.day && S.day-e.day<=7; }); }
 function places(p){ return S.places[p.id]!=null? S.places[p.id] : p.placesDefault; }
 function phoneOf(p){ return S.phones[p.id]||''; }
@@ -780,7 +801,7 @@ function phoneOf(p){ return S.phones[p.id]||''; }
 var USABLE=0.8, CCF_CAP=4; // part utilisable 80 %, capacité d'un CCF 4 m³
 function fillsCCF(vol){ if(vol==null||isNaN(vol)) return ''; return Math.max(0,Math.round(vol*USABLE/CCF_CAP)); }
 function fillsLabel(vol){ var n=fillsCCF(vol); return n===''? '–' : '≈ '+fmtNum(n,0)+' plein'+(n>1?'s':'')+' de CCF'; }
-function placesSrc(p){ if(p.kind==='pei') return 'calculé'; var l=vLevel(p); return l>=3?'vérifié sur place':l>=2?'vérifié':'calculé'; }
+function placesSrc(p){ if(horsValid(p)) return 'calculé'; var l=vLevel(p); return l>=3?'vérifié sur place':l>=2?'vérifié':'calculé'; }
 
 // ===== Level shown (which source wins), per the spec =====
 function peiState(h){
@@ -929,9 +950,11 @@ function syncDecls(){
 function seed(){
   S.events={}; S.threads={}; S.valid={}; S.reports={}; S.notes={}; S.treated={}; S.places={}; S.hupd={}; S.added=[]; S.fires=[]; S.activeFire=null; S.invites=[]; S.lastImport=null;
   var allChecks={eau:true,taille:true,chemin:true,acces:true};
-  RES().forEach(function(p,i){
+  var iv=0;
+  RES().forEach(function(p){
     S.events[p.id]=[]; S.threads[p.id]=[];
-    var dd=5+(i*7)%25; if(p.kind!=='decl') S.events[p.id].push({day:dd, time:'10:00', pct:100, src:'decl'});
+    if(p.reel) return;
+    var i=iv++, dd=5+(i*7)%25; if(p.kind!=='decl' && !p.reel) S.events[p.id].push({day:dd, time:'10:00', pct:100, src:'decl'});
     // Niveaux de départ : 3 « à vérifier » (niveau 1), 2 « à voir sur place » (niveau 2, tournée), le reste vérifié/reconnu.
     var who1=p.kind==='pond'? 'Repérée par satellite' : 'Déclaration agriculteur', v={level:3, state:'ok', tour:false, checks:allChecks, v1:{day:dd, who:who1}};
     if(i<3){ v.level=1; v.checks={eau:false,taille:false,chemin:false,acces:false}; }
@@ -1061,7 +1084,7 @@ function addPeiMarkers(h){
   h.cov=L.circle([h.lat,h.lon],{renderer:cvsZ, radius:200, interactive:false});
 }
 function addResMarker(p){
-  if(p.poly){ p.pl=L.polygon(p.poly,{weight:2.5, fillOpacity:0.25}).on('click',function(e){ L.DomEvent.stopPropagation(e); onFeature(p.id,e.latlng); }); }
+  if(p.poly){ p.pl=L.polygon(p.poly,{renderer:p.reel? cvs : undefined, weight:2.5, fillOpacity:0.25}).on('click',function(e){ L.DomEvent.stopPropagation(e); onFeature(p.id,e.latlng); }); }
   p.m=L.marker([p.lat,p.lon],{riseOnHover:true, keyboard:true, title:p.name}).on('click',function(e){ L.DomEvent.stopPropagation(e); onFeature(p.id,e.latlng); });
   p.m.bindTooltip(function(){ return tipHtml(p); },{direction:'top', offset:[0,-18]});
   p.cov=L.circle([p.lat,p.lon],{renderer:cvsZ, radius:400, interactive:false});
@@ -1233,7 +1256,7 @@ function importCSV(text,fname){
   var cs=Object.keys(rep.communes); if(cs.length===1) S.commune=+cs[0];
   S.lastImport=rep; depCache=null; return rep;
 }
-function statutOf(p){ return isRefused(p)? 'retirée' : VLBL[vLevel(p)].toLowerCase(); }
+function statutOf(p){ if(p.reel) return foncierLbl(p).toLowerCase(); return isRefused(p)? 'retirée' : VLBL[vLevel(p)].toLowerCase(); }
 function exportReserves(fmt){
   var rows=RES().filter(function(p){ return !isRefused(p); }).map(function(p){ var lv=levelOf(p); return {p:p, lv:lv}; });
   var stamp=E.fmtDate(S.day).split('/').reverse().join('-'), base='saouleau-'+DATA.code+'-'+stamp;
@@ -1285,7 +1308,7 @@ function renderDash(){
   h+='<div class="box"><b>Exporter pour REMOcRA ou le SIG</b><p>Réserves non potables avec leur niveau de validation, leur statut et leurs accès.</p><div class="acts" style="margin:0"><button class="btn" type="button" data-act="export" data-f="geojson">GeoJSON</button><button class="btn" type="button" data-act="export" data-f="csv">CSV</button><button class="btn" type="button" data-act="export" data-f="afigeo">Afigéo PEI <span class="sim sm">simulé</span></button><button class="btn" type="button" data-act="export" data-f="gpkg">GeoPackage <span class="sim sm">simulé</span></button></div></div>';
   return h;
 }
-function levelPill(p){ if(isRefused(p)) return '<span class="pill line">Retirée</span>'; var l=vLevel(p); return '<span class="pill '+(l>=3?'recon':l>=2?'verif':'dash')+'">'+(l>=3?'★ ':'')+VLBL[l]+'</span>'; }
+function levelPill(p){ if(p.reel) return '<span class="pill line">'+esc(foncierLbl(p))+'</span>'; if(isRefused(p)) return '<span class="pill line">Retirée</span>'; var l=vLevel(p); return '<span class="pill '+(l>=3?'recon':l>=2?'verif':'dash')+'">'+(l>=3?'★ ':'')+VLBL[l]+'</span>'; }
 function resRow(p,lv){ return '<li><button type="button" class="row'+(S.sel===p.id?' sel':'')+'" data-act="select" data-id="'+p.id+'">'+symbol(p,lv)+'<span class="rname"><span>'+esc(p.name)+'</span><small>'+esc(p.commune)+' · '+esc(levelLine(lv))+'</small></span><span class="rvol">'+(lv.pct!=null&&p.cat!=='potable'? Math.round(lv.pct)+' %' : LBL[lv.st])+'<small>'+VLBL[vLevel(p)].toLowerCase()+'</small></span></button></li>'; }
 function renderListe(){
   var f=['alertes','toutes'].indexOf(S.listFilter)>=0? S.listFilter : 'toutes', al=alertList();
@@ -1333,7 +1356,8 @@ function renderValDetail(p){
   h+='<div class="vgrid">';
   h+='<figure class="vv"><div class="vv-b">'+(p.photo&&/^data:image\//.test(p.photo)? '<img src="'+p.photo+'" alt="Photo de l\'agriculteur">' : '<div class="vv-ph">Pas de photo fournie</div>')+'</div><figcaption>Photo de l\'agriculteur</figcaption></figure>';
   h+='<figure class="vv"><div class="vv-b"><img loading="lazy" src="'+orthoImg(p.lat,p.lon,110)+'" alt="Vue aérienne IGN au même endroit"></div><figcaption>Vue aérienne IGN · même endroit</figcaption></figure>';
-  h+='<figure class="vv"><div class="vv-b">'+(isPond? '<canvas id="cv-val" width="260" height="260"></canvas>' : '<div class="vv-ph">Pas de suivi satellite<br>(citerne / bâche)</div>')+'</div><figcaption>Surface en eau satellite <span class="sim sm">simulé</span></figcaption></figure>';
+  var lvr=null; if(p.reel) p.passes.forEach(function(x){ if(x.day<=S.day) lvr=x; });
+  h+='<figure class="vv"><div class="vv-b">'+(isPond? '<canvas id="cv-val" width="260" height="260"></canvas>' : p.reel? '<div class="vv-ph">'+(lvr? 'Sentinel-2 : '+lvr.pct+' % le '+E.fmtLong(lvr.day)+(lvr.couv>=50? '<br>eau surtout sous la végétation' : '') : 'Pas de mesure satellite')+'</div>' : '<div class="vv-ph">Pas de suivi satellite<br>(citerne / bâche)</div>')+'</div><figcaption>Surface en eau satellite '+(p.reel? '(réelle)' : '<span class="sim sm">simulé</span>')+'</figcaption></figure>';
   h+='<figure class="vv"><div class="vv-b vv-vol">'+vgauge({st:E.status(dv.pct),pct:dv.pct},p,true)+'<div><span class="vv-n">'+fmtVol(dv.cap*dv.pct/100)+'</span><span class="muted">'+Math.round(dv.pct)+' % de '+fmtVol(dv.cap)+'</span></div></div><figcaption>Volume déclaré</figcaption></figure>';
   h+='</div>';
   h+='<h3 class="s">Vérification à distance (4 points)</h3><div class="vchecks">'+CHECKS.map(function(c){ return '<label class="vcheck"><input type="checkbox" data-act="val-check" data-c="'+c[0]+'"'+(checks[c[0]]?' checked':'')+'><span>'+c[1]+'</span></label>'; }).join('')+'</div>';
@@ -1411,6 +1435,13 @@ function seriesChart(r){
   s+='<rect class="band-dry" x="'+x0+'" y="'+Y(25)+'" width="'+(x1-x0)+'" height="'+(y0-Y(25)).toFixed(1)+'"/><rect class="band-low" x="'+x0+'" y="'+Y(60)+'" width="'+(x1-x0)+'" height="'+(Y(25)-Y(60)).toFixed(1)+'"/>';
   [0,25,60,100].forEach(function(p){ s+='<line class="grid" x1="'+x0+'" x2="'+x1+'" y1="'+Y(p)+'" y2="'+Y(p)+'"/><text class="ax" x="'+(x0-6)+'" y="'+(+Y(p)+3.5)+'" text-anchor="end">'+p+' %</text>'; });
   [[0,'1 juin','start'],[30,'1 juil.','middle'],[61,'1 août','middle'],[91,'31 août','end']].forEach(function(t){ s+='<text class="ax" x="'+X(t[0])+'" y="'+(H-8)+'" text-anchor="'+t[2]+'">'+t[1]+'</text>'; });
+  if(r.reel){
+    var pr=r.passes.filter(function(p){ return p.day>=0 && p.day<=S.day; });
+    s+='<polyline class="est" points="'+pr.map(function(p){ return X(p.day)+','+Y(p.pct); }).join(' ')+'"/>';
+    pr.forEach(function(p,i){ var last=i===pr.length-1; s+='<circle class="pt'+(last?' last':'')+'" cx="'+X(p.day)+'" cy="'+Y(p.pct)+'" r="'+(last?4:2.4)+'"'+(p.couv>=50? ' style="fill:var(--surface)"' : '')+'/>'; });
+    s+='<line class="now" x1="'+X(S.day)+'" x2="'+X(S.day)+'" y1="'+y1+'" y2="'+y0+'"/>';
+    return s+'</svg><div class="chart-leg"><span><i></i>Sentinel-2, passages sans nuages</span><span>○ eau surtout sous la végétation</span></div>';
+  }
   var all=r.passes.filter(function(p){ return p.day<=S.day; }), ok=all.filter(function(p){ return p.ok; });
   s+='<polyline class="truth" points="'+all.map(function(p){ return X(p.day)+','+Y(p.Vtrue/r.cap*100); }).join(' ')+'"/><polyline class="est" points="'+ok.map(function(p){ return X(p.day)+','+Y(p.V/r.cap*100); }).join(' ')+'"/>';
   ok.forEach(function(p,i){ s+='<circle class="pt'+(i===ok.length-1?' last':'')+'" cx="'+X(p.day)+'" cy="'+Y(p.V/r.cap*100)+'" r="'+(i===ok.length-1?4:2.4)+'"/>'; });
@@ -1436,7 +1467,8 @@ function renderFiche(){
   h+='<dl class="meta"><dt>Accès</dt><dd>'+esc(p.access||'–')+'</dd>'+(p.desc?'<dt>Description</dt><dd>'+esc(p.desc)+'</dd>':'')+
      '<dt>Engins</dt><dd>'+p.engins.map(function(e){ return '<span class="eng">'+ENG_LBL[e]+'</span>'; }).join('')+places(p)+' camion'+(places(p)>1?'s':'')+' en même temps <span class="pill line">'+placesSrc(p)+'</span></dd>'+
      (p.cat!=='potable'? '<dt>Pleins possibles</dt><dd>'+fillsLabel(lv.vol)+' <span class="sim sm">estimation simulée</span></dd>' : '')+
-     (p.kind!=='pei' && !terrain? '<dt>Propriétaire</dt><dd>'+esc(p.owner||'–')+' · '+esc(fmtPhone(ph))+'</dd>' : '')+
+     (p.reel? '<dt>Statut</dt><dd>'+esc(FONCIER[p.foncier]||'inconnu')+'</dd><dt>Propriétaire</dt><dd>'+esc(p.owner)+(p.foncier==='particulier'? ' · contact via la mairie de '+esc(p.commune) : '')+'</dd>' :
+      p.kind!=='pei' && !terrain? '<dt>Propriétaire</dt><dd>'+esc(p.owner||'–')+' · '+esc(fmtPhone(ph))+'</dd>' : '')+
      '<dt>Réf.</dt><dd class="num">'+esc(p.ref)+'</dd><dt>Position</dt><dd class="num">'+coord(p)+'</dd></dl>';
   // Field actions (C4)
   if(terrain){
@@ -1444,7 +1476,7 @@ function renderFiche(){
   }
   // Office actions (B3)
   if(!terrain && p.kind!=='pei'){
-    h+='<div class="acts"><button class="btn" type="button" data-act="relance" data-id="'+p.id+'">Demander une confirmation par SMS</button><button class="btn ghost" type="button" data-act="refuse" data-id="'+p.id+'">Retirer de la carte</button></div>';
+    h+='<div class="acts">'+(p.reel? '' : '<button class="btn" type="button" data-act="relance" data-id="'+p.id+'">Demander une confirmation par SMS</button>')+'<button class="btn ghost" type="button" data-act="refuse" data-id="'+p.id+'">Retirer de la carte</button></div>';
     if(S.refusing===p.id) h+='<form class="inline" id="refuse-form" data-id="'+p.id+'" style="margin-top:8px"><select id="ref-motif" aria-label="Motif du refus">'+REFUS.map(function(m){ return '<option>'+esc(m)+'</option>'; }).join('')+'</select><button class="btn no" type="submit">Retirer de la carte</button></form>';
     var dp=lv.pct!=null? Math.round(lv.pct) : 50;
     h+='<h3 class="s">Corriger</h3><form class="form" id="fix-form" data-id="'+p.id+'"><label>Niveau constaté <output id="fix-out">'+dp+' %</output><input type="range" id="fix-pct" min="0" max="100" step="5" value="'+dp+'"></label><label>Camions en même temps<input type="number" id="fix-places" min="1" max="10" value="'+places(p)+'"></label><label class="full">Téléphone du propriétaire<input type="tel" id="fix-ph" value="'+esc(ph)+'" placeholder="06 12 34 56 78"></label><button class="btn full" type="submit">Enregistrer</button></form>';
@@ -1455,8 +1487,20 @@ function renderFiche(){
   }
   // Note (office and field)
   h+='<form class="inline" id="note-form" data-id="'+p.id+'" style="margin-top:12px"><input type="text" id="note-in" placeholder="Ajouter une note (ex. portail ouvert)" aria-label="Note sur ce point d\'eau"><button class="btn" type="submit">Ajouter</button></form>';
+  // Satellite (plans d'eau réels : Sentinel-2)
+  if(p.reel && !terrain){
+    var lr=null; p.passes.forEach(function(x){ if(x.day<=S.day) lr=x; });
+    if(lr){
+      h+='<h3 class="s">Satellite Sentinel-2 · passage du '+E.fmtLong(lr.day)+'</h3>';
+      h+='<dl class="stats"><dt>Niveau estimé</dt><dd>'+lr.pct+' % · '+fmtVol(lr.V)+'</dd><dt>Capacité</dt><dd>'+fmtVol(p.cap)+' · '+(CAPSRC[p.capSrc]||p.capSrc)+'</dd>'+
+        '<dt>Plein bord observé</dt><dd>'+(p.Sp? fmtNum(p.Sp/10000,2)+' ha' : '–')+' (contour INPE '+fmtNum(p.A/10000,2)+' ha)</dd><dt>Eau vue sous la végétation</dt><dd>'+lr.couv+' %</dd><dt>Confiance</dt><dd>'+['faible','moyenne','haute'][lr.conf]+'</dd></dl>';
+      if(lr.couv>=50) h+='<p class="muted" style="margin:6px 0 0"><b>Attention :</b> l\'eau est surtout vue sous la végétation flottante ; le niveau est peut-être surestimé. À confirmer par SMS ou sur place.</p>';
+    } else h+='<h3 class="s">Satellite Sentinel-2</h3><p class="muted">Pas de mesure satellite exploitable à cette date.</p>';
+    h+='<h3 class="s">Courbe du niveau</h3>'+seriesChart(p);
+    h+='<h3 class="s">Saisons 2025 et 2026</h3><div id="hist-reel" data-id="'+p.id+'"><p class="muted">Chargement…</p></div>';
+  }
   // Satellite (ponds)
-  if(p.passes && !terrain){
+  if(p.passes && p.dem && !terrain){
     var lvs=null; p.passes.forEach(function(x){ if(x.ok&&x.day<=S.day) lvs=x; });
     if(lvs){ var err=lvs.Vtrue>0? (lvs.V-lvs.Vtrue)/lvs.Vtrue*100 : 0;
       h+='<h3 class="s">Satellite · passage du '+E.fmtLong(lvs.day)+' <span class="sim sm">images simulées</span></h3><div class="rasters"><figure><canvas id="cv-ndwi" width="240" height="240"></canvas><figcaption>NDWI Sentinel-2 <span class="sim sm">simulé</span> · contour jaune : eau détectée</figcaption></figure><figure><canvas id="cv-dem" width="240" height="240"></canvas><figcaption>Relief LiDAR HD <span class="sim sm">simulé</span> · bleu : eau sous le niveau estimé</figcaption></figure></div>';
@@ -1466,7 +1510,7 @@ function renderFiche(){
   }
   // History
   var hist=[];
-  if(p.kind!=='pei'){
+  if(p.kind!=='pei' && !p.reel){
     var v=vrec(p), declDay=v.v1&&v.v1.day!=null? v.v1.day : null, declWho=v.v1&&v.v1.who? v.v1.who : 'Déclaration agriculteur';
     (S.events[p.id]||[]).forEach(function(e){ if(e.src==='decl' && (declDay==null || e.day<declDay)) declDay=e.day; });
     if(declDay!=null && declDay<=S.day) hist.push([declDay,'Déclarée · '+declWho,'']);
@@ -1474,12 +1518,60 @@ function renderFiche(){
     if(v.v2 && v.v2.day!=null && v.v2.day<=S.day) hist.push([v.v2.day,'Vérifiée à distance'+(v.v2.who?' par '+v.v2.who:''),'']);
     if(v.v3 && v.v3.day!=null && v.v3.day<=S.day) hist.push([v.v3.day,'Reconnue sur place'+(v.v3.who?' par '+v.v3.who:''),'★']);
     if(v.rday!=null && v.rday<=S.day) hist.push([v.rday, v.state==='refusee'? 'Retirée par le SDIS : '+(v.motif||'') : 'Retour en « déclarée » (signalée vide ou inaccessible)','']);
-  } else { (S.hupd[p.id]||[]).forEach(function(u){ if(u.day<=S.day) hist.push([u.day,(u.src==='import'?'Import CSV mairie':'Contrôle saisi')+(u.motif?' · '+u.motif:''), u.dispo?(u.debit!=null?u.debit+' m³/h':'dispo'):'HS']); }); hist.push([p.base.day,'Contrôle périodique',p.base.dispo?(p.base.debit!=null?p.base.debit+' m³/h':'dispo'):'HS']); }
+  } else if(p.kind==='pei'){ (S.hupd[p.id]||[]).forEach(function(u){ if(u.day<=S.day) hist.push([u.day,(u.src==='import'?'Import CSV mairie':'Contrôle saisi')+(u.motif?' · '+u.motif:''), u.dispo?(u.debit!=null?u.debit+' m³/h':'dispo'):'HS']); }); hist.push([p.base.day,'Contrôle périodique',p.base.dispo?(p.base.debit!=null?p.base.debit+' m³/h':'dispo'):'HS']); }
   var r=S.reports[p.id]; if(r && r.day<=S.day) hist.push([r.day,'Signalée '+r.type+' par le terrain','']);
   (S.notes[p.id]||[]).forEach(function(n){ if(n.day<=S.day) hist.push([n.day,'Note ('+n.by+') : '+n.text,'']); });
   hist.sort(function(a,b){ return b[0]-a[0]; });
   if(hist.length) h+='<h3 class="s">Historique</h3><ul class="hist">'+hist.slice(0,12).map(function(x){ return '<li><time>'+(x[0]<0? E.fmtDate(x[0]).slice(3) : E.fmtShort(x[0]))+'</time><span>'+esc(x[1])+'</span><b class="num">'+esc(x[2])+'</b></li>'; }).join('')+'</ul>';
   return h;
+}
+// Origine de la capacité des plans d'eau réels (étapes 2 et 5).
+var CAPSRC={lidar_sec:'LiDAR IGN, cuvette vue à sec (±10 %)', lidar_partiel:'LiDAR IGN, fond en partie découvert (±25 %)', lidar_digue:'LiDAR IGN, hauteur de digue (±30 %)', inpe:'volume INPE (±25 %)', loi_generique:'loi générique, provisoire (±35 %)'};
+// Détail d'un plan d'eau réel (contour complet, série 2025-2026), chargé seulement à l'ouverture de sa fiche.
+function loadDetailReel(p){
+  var el=document.getElementById('hist-reel'); if(!el || el.getAttribute('data-id')!==p.id) return;
+  function show(d){ var e=document.getElementById('hist-reel'); if(e && e.getAttribute('data-id')===p.id) e.innerHTML=d? histReelChart(p,d) : '<p class="muted">Détail indisponible.</p>'; }
+  if(p.detail!==undefined){ show(p.detail); return; }
+  fetch('data/analyse/fiches_'+DATA.code+'/'+p.id+'.json').then(function(r){ return r.ok? r.json() : null; }).catch(function(){ return null; }).then(function(d){ p.detail=d; show(d); });
+}
+function histReelChart(p,d){
+  var W=340,H=150,x0=40,x1=330,y0=120,y1=16, c=d.colonnes, iD=c.indexOf('date'), iP=c.indexOf('pct'), iC=c.indexOf('part_couverte');
+  var t0=Date.UTC(2025,3,1), t1=Date.UTC(2026,10,1);
+  function X(t){ return (x0+(x1-x0)*(t-t0)/(t1-t0)).toFixed(1); } function Y(v){ return (y0-(y0-y1)*Math.max(0,Math.min(100,v))/100).toFixed(1); }
+  function T(iso){ var a=iso.split('-'); return Date.UTC(+a[0],+a[1]-1,+a[2]); }
+  var s='<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Niveau estimé par Sentinel-2, avril 2025 à octobre 2026">';
+  s+='<rect class="band-dry" x="'+x0+'" y="'+Y(25)+'" width="'+(x1-x0)+'" height="'+(y0-Y(25)).toFixed(1)+'"/><rect class="band-low" x="'+x0+'" y="'+Y(60)+'" width="'+(x1-x0)+'" height="'+(Y(25)-Y(60)).toFixed(1)+'"/>';
+  [0,25,60,100].forEach(function(v){ s+='<line class="grid" x1="'+x0+'" x2="'+x1+'" y1="'+Y(v)+'" y2="'+Y(v)+'"/><text class="ax" x="'+(x0-6)+'" y="'+(+Y(v)+3.5)+'" text-anchor="end">'+v+' %</text>'; });
+  [[Date.UTC(2025,3,1),'avr. 2025','start'],[Date.UTC(2025,9,1),'oct.','middle'],[Date.UTC(2026,3,1),'avr. 2026','middle'],[Date.UTC(2026,9,1),'oct.','end']].forEach(function(a){ s+='<text class="ax" x="'+X(a[0])+'" y="'+(H-8)+'" text-anchor="'+a[2]+'">'+a[1]+'</text>'; });
+  [2025,2026].forEach(function(an){ var pts=d.series.filter(function(r){ return r[iD].slice(0,4)===String(an); }); s+='<polyline class="est" points="'+pts.map(function(r){ return X(T(r[iD]))+','+Y(r[iP]); }).join(' ')+'"/>';
+    pts.forEach(function(r){ s+='<circle class="pt" cx="'+X(T(r[iD]))+'" cy="'+Y(r[iP])+'" r="2"'+(r[iC]>=0.5? ' style="fill:var(--surface)"' : '')+'/>'; }); });
+  var now=Date.UTC(2026,5,1)+S.day*86400000; s+='<line class="now" x1="'+X(now)+'" x2="'+X(now)+'" y1="'+y1+'" y2="'+y0+'"/>';
+  s+='</svg><div class="chart-leg"><span><i></i>Sentinel-2 (hors hiver)</span><span>○ eau surtout sous la végétation</span></div>';
+  var pb=d.plein_bord||{}, inpe=d.inpe||{};
+  s+='<p class="muted" style="font-size:12.5px;margin:6px 0 0">'+d.series.length+' passages sans nuages · plein bord '+(pb.source==='observee'? 'observé sur '+pb.mesures+' mesures' : 'non observé')+' · INPE '+esc(inpe.id||'')+(inpe.surf_80!=null? ' · en eau 80 % du temps : '+fmtNum(inpe.surf_80/10000,2)+' ha' : '')+'. Sources : INPE (IGN), Contains modified Copernicus Sentinel data 2025-2026.</p>';
+  s+=lidarBloc(d)+foncierBloc(d);
+  return s;
+}
+// Statut foncier détaillé : parcelles cadastrales sous le contour.
+function foncierBloc(d){
+  var f=d.foncier; if(!f) return '';
+  var s='<h3 class="s">Statut foncier</h3><dl class="stats"><dt>Statut</dt><dd>'+esc(FONCIER[f.statut]||f.statut)+(f.mixte? ' (plusieurs propriétaires)' : '')+'</dd>';
+  s+='<dt>Propriétaire</dt><dd>'+(f.proprietaire? esc(nomPropre(f.proprietaire))+(f.forme? ' ('+esc(f.forme)+')' : '') : 'particulier, nom non diffusé')+'</dd>';
+  s+='<dt>Parcelles</dt><dd class="num">'+f.parcelles.slice(0,4).map(esc).join(', ')+(f.parcelles.length>4? ' et '+(f.parcelles.length-4)+' autre(s)' : '')+'</dd></dl>';
+  s+='<p class="muted" style="font-size:12.5px;margin:6px 0 0">Plan d\'eau repéré par l\'IGN, non déclaré : pas de validation à faire. '+(f.statut==='public'? 'Convention DECI à voir avec la collectivité propriétaire.' : f.statut==='prive_pm'? 'Convention DECI à proposer au propriétaire.' : 'Contact du propriétaire à obtenir via la mairie.')+' Sources : Parcellaire Express (IGN), fichier des parcelles des personnes morales 2024 (DGFiP).</p>';
+  return s;
+}
+// Ce que dit le LiDAR HD IGN de la cuvette (étape 5).
+function lidarBloc(d){
+  var l=d.lidar; if(!l) return '';
+  var dv=l.date_vol? l.date_vol.split('-').reverse().join('/') : '?', cap=d.capacite||{}, s='<h3 class="s">Relief LiDAR HD IGN · vol du '+dv+'</h3><dl class="stats">';
+  s+='<dt>Eau le jour du vol</dt><dd>'+(l.part_eau!=null? Math.round(100*Math.min(l.part_eau,1.5))+' % du plein bord' : '–')+' · altitude '+fmtNum(l.z_eau,2)+' m</dd>';
+  s+='<dt>Digue (eau − pied aval)</dt><dd>'+(l.hauteur_digue_m!=null && l.hauteur_digue_m>=1? fmtNum(l.hauteur_digue_m,1)+' m' : 'pas de digue mesurable')+'</dd>';
+  s+='<dt>Capacité LiDAR</dt><dd>'+(l.capacite_m3? fmtVol(l.capacite_m3)+' · '+(CAPSRC[l.methode]||l.methode) : 'aucune (plan d\'eau plein, sans digue)')+'</dd>';
+  if(cap.k) s+='<dt>Forme de la cuvette</dt><dd>k = '+fmtNum(cap.k,2)+(cap.k>=1.9? ' (fond arrondi)' : cap.k<=1.6? ' (en cône)' : '')+'</dd>';
+  s+='</dl>';
+  if(l.methode==='lidar_partiel'||l.methode==='lidar_sec') s+='<p class="muted" style="font-size:12.5px;margin:6px 0 0">Le plan d\'eau était en partie vide au moment du vol : le fond découvert a été mesuré directement.</p>';
+  return s;
 }
 function drawRasters(r){
   var lvs=null; r.passes.forEach(function(x){ if(x.ok&&x.day<=S.day) lvs=x; }); if(!lvs) return;
@@ -1552,8 +1644,9 @@ function renderPanel(){
   renderTabs();
   var t=S.tab;
   pbody.innerHTML= t==='dash'? renderDash() : t==='validations'? renderValidations() : t==='tournees'? renderTournees() : t==='tournee'? renderTournee() : t==='liste'? renderListe() : t==='bornes'? renderBornes() : t==='fiche'? renderFiche() : t==='sms'? renderSMS() : renderFeux();
-  if(t==='fiche' && S.sel && BY[S.sel] && BY[S.sel].passes && S.view!=='terrain') drawRasters(BY[S.sel]);
-  if(t==='validations' && S.valOpen && BY[S.valOpen] && BY[S.valOpen].passes) drawValRaster(BY[S.valOpen]);
+  if(t==='fiche' && S.sel && BY[S.sel] && BY[S.sel].passes && BY[S.sel].dem && S.view!=='terrain') drawRasters(BY[S.sel]);
+  if(t==='fiche' && S.sel && BY[S.sel] && BY[S.sel].reel && S.view!=='terrain') loadDetailReel(BY[S.sel]);
+  if(t==='validations' && S.valOpen && BY[S.valOpen] && BY[S.valOpen].passes && BY[S.valOpen].dem) drawValRaster(BY[S.valOpen]);
   if(t==='sms'){ var m=document.getElementById('msgs'); if(m) m.scrollTop=m.scrollHeight; }
 }
 function renderHeader(){
@@ -1627,7 +1720,7 @@ function renderHome(){
   h+='<div class="profiles">'+PROFILES.map(function(p){
     return '<button type="button" class="pcard" data-h="profile" data-k="'+p.key+'"><h3>'+esc(p.title)+'</h3><p>'+esc(p.desc)+'</p></button>';
   }).join('')+'</div>';
-  h+='<p class="hnote">Pilote avec le SDIS '+esc(DATA.code)+' ('+esc(DATA.nom)+'). Positions des bornes et plans d\'eau : OpenStreetMap. Niveaux, débits, contrôles, propriétaires et SMS sont simulés.</p>';
+  h+='<p class="hnote">Pilote avec le SDIS '+esc(DATA.code)+' ('+esc(DATA.nom)+'). '+(REEL? 'Plans d\'eau : INPE (IGN) ; leurs niveaux viennent des images Sentinel-2 2025-2026 (réels). Bornes : OpenStreetMap. Débits, contrôles, propriétaires et SMS sont simulés.' : 'Positions des bornes et plans d\'eau : OpenStreetMap. Niveaux, débits, contrôles, propriétaires et SMS sont simulés.')+'</p>';
   h+='</div>'; homeEl.innerHTML=h;
 }
 homeEl.addEventListener('click',function(e){
@@ -2073,6 +2166,9 @@ setTimeout(checkApi,0);
     start.code=code;
     return fetch('data/'+code+'.json');
   }).then(function(r){ if(!r.ok) throw new Error('data'); return r.json(); }).then(function(d){
+    // Plans d'eau réels (INPE + Sentinel-2) produits par la chaîne d'analyse, s'ils existent pour ce SDIS.
+    return fetch('data/analyse/appli_'+d.code+'.json').then(function(r){ return r.ok? r.json() : null; }).catch(function(){ return null; }).then(function(a){ if(a && a.plans && a.plans.length) d.reel=a; return d; });
+  }).then(function(d){
     saouleauStart(d, list, start.view||'accueil');
   }).catch(function(){ fail("Les données du SDIS n'ont pas pu être chargées. Ouvrez la page depuis un serveur web (Vercel, ou python3 -m http.server dans ce dossier)."); });
   window.addEventListener('hashchange',function(){ var p=parse(); if(p.code && p.code!==start.code){ location.reload(); return; } if(p.view && window.__saouleauView) window.__saouleauView(p.view); });
