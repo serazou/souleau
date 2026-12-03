@@ -16,7 +16,7 @@ uv run pytest
 | 2. Courbe surface-volume | `volume.py` | fait |
 | 3. Fusion pondérée | `fusion.py` | fait |
 | 4. Surface en eau Sentinel-2 | `inpe.py`, `sentinel2.py`, `surfaces.py` | fait (709 plans d'eau, 2025-2026) |
-| 5. LiDAR HD IGN | à venir | |
+| 5. LiDAR HD IGN | `lidar.py`, `cuvettes.py` | fait (666 plans d'eau couverts, 488 capacités) |
 | 6. Branchement dans l'appli | `export_appli.py`, `index.html` | fait (SDIS 86) |
 
 ## Étape 1 : taux et couleur
@@ -185,3 +185,38 @@ Dans l'appli (`index.html`), si `appli_<code>.json` existe, les plans d'eau rée
 Capacité : volume INPE quand il existe (23 plans d'eau, `capacite_inpe`, ±25 %), sinon loi générique (686). Sur ces 23 volumes, la loi générique surestime de 12 % en médiane (de 0,64 à 2,64 fois) ; un ajustement sur l'INPE donnerait V = 1,32·A^1,045 (×/÷ 1,44). Les coefficients `LOI_A` / `LOI_B` sont gardés tels quels en attendant le LiDAR (étape 5).
 
 Restent simulés dans l'appli : accès, propriétaires, SMS, relevés pompiers, et les autres départements.
+
+## Étape 5 : forme des cuvettes par le LiDAR HD IGN
+
+```
+uv run souleau-lidar 86
+```
+
+Lit le MNT LiDAR HD de l'IGN (0,5 m, Géoplateforme, WMS-R `IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93`) dans une fenêtre de 40 m autour de chaque contour, et la date de vol de la dalle (WFS `IGNF_LIDAR-HD_METADONNEE:metadata`). Écrit `data/analyse/lidar_tous_86.csv`. Les MNT (environ 700 Mo) restent dans `data/cache/lidar_86/`.
+
+**Ce que voit le LiDAR.** Le laser ne traverse pas l'eau. Sous un plan d'eau, l'IGN remplit le MNT par une triangulation des points de rive, ce qui donne de grandes facettes parfaitement planes. Un vrai sol est rugueux à 0,5 m. L'eau est donc repérée par un laplacien nul (`LIDAR_LAPLACIEN_MAX`), et son niveau le jour du vol est la médiane de ces facettes. On monte ensuite l'eau par paliers de 10 cm, en suivant la zone inondée reliée au plan d'eau, jusqu'à ce qu'elle touche le bord de la fenêtre (débordement). Le point bas d'un anneau de 2 à 25 m autour du contour donne le pied de la digue.
+
+**Trois cas** (`capacite_lidar`) :
+
+| Cas | Méthode | Plans d'eau | Incertitude |
+|---|---|---|---|
+| Eau < 5 % du plein bord le jour du vol | `lidar_sec` : courbe surface-altitude mesurée du fond au plein bord | 0 | ±10 % |
+| Eau entre 5 et 60 % du plein bord | `lidar_partiel` : fond découvert mesuré jusqu'au plein bord, partie encore en eau prolongée par l'ajustement A = c(z−z0)^m | 16 | ±25 % |
+| Plein, digue ≥ 1 m | `lidar_digue` : V = 0,70 × A × h, h = niveau de l'eau − pied de digue | 472 | ±30 % |
+| Plein, sans digue (plan d'eau creusé) ou courbe inutilisable | rien : loi générique | 178 | |
+| Pas encore de LiDAR HD publié (sud-est de la zone) | rien : loi générique | 43 | |
+
+Les vols datent de février 2023 à mars 2024, en hiver : la plupart des retenues sont pleines (part d'eau médiane 88 % du plein bord). C'est pourquoi le cas « à sec », le plus précis, n'arrive presque jamais. La hauteur de digue va de 1,1 à 4,5 m (5e et 95e centiles), avec une médiane de 2,1 m.
+
+**Calage et contrôle sur les 23 volumes INPE.**
+- Pour les 14 retenues pleines au vol, V_INPE / (A × h) a une médiane de 0,70 et des quartiles de 0,60 à 0,77. C'est ce coefficient qui est retenu (`LIDAR_DIGUE_COEF`). Il est plus fort que pour un cône (1/3) ou un paraboloïde (1/2) : soit les fonds sont plats près du barrage, soit les volumes INPE sont généreux.
+- Dispersion : ×/÷ 1,37 avec la digue, contre ×/÷ 1,49 avec la loi générique. Ce contrôle est optimiste, puisque le coefficient est calé sur les mêmes plans d'eau.
+- Pour les 4 retenues en partie vides au vol, le volume mesuré vaut 0,42, 0,66, 0,94 et 1,05 fois le volume INPE.
+- Sur l'ensemble, la capacité LiDAR digue vaut en médiane 0,85 fois la loi générique (de 0,46 à 1,98 entre les 5e et 95e centiles). La capacité LiDAR partielle vaut 0,39 fois la loi générique (16 cas).
+
+**Dans l'appli.** L'export garde la capacité la plus précise : LiDAR à sec, puis LiDAR partiel, puis volume INPE, puis LiDAR digue, puis loi générique. Résultat : 456 plans d'eau en `lidar_digue`, 16 en `lidar_partiel`, 19 en `inpe` et 218 en `loi_generique`. Quand le LiDAR donne la forme de la cuvette (k), le taux de remplissage l'utilise. La fiche affiche un bloc « Relief LiDAR HD IGN » : date du vol, eau ce jour-là, hauteur de digue, capacité et méthode.
+
+**Limites.**
+- La hauteur de digue suppose une retenue en barrage, dont le fond près de la digue est au niveau du pied aval. Un plan d'eau creusé à flanc de pente aura une hauteur surestimée.
+- Le coefficient 0,70 est calé sur 14 volumes INPE dont on ne connaît pas la précision.
+- À vérifier au pilote : des relevés de profondeur sur quelques retenues de `docs/VERIFICATION_TERRAIN.md`.

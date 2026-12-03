@@ -57,7 +57,8 @@ def charger_dalles(code: str, cache: Path) -> Dict[str, Dict]:
     if f.exists():
         return json.loads(f.read_text())
     s, w, n, e = config.ZONES[code][1]
-    dalles = telecharger_dalles((s, w, n, e))
+    m = 0.05  # marge : les dalles Lambert-93 débordent de l'emprise en degrés
+    dalles = telecharger_dalles((s - m, w - m, n + m, e + m))
     cache.mkdir(parents=True, exist_ok=True)
     f.write_text(json.dumps(dalles))
     return dalles
@@ -196,6 +197,8 @@ def analyser(plan_id: str, mnt: np.ndarray, transform, geom: Dict) -> Cuvette:
         zone = np.isin(etiq, ids[ids > 0])
         if (zone & bord).any():
             z_debord = round(niveau, 3)
+            if not courbe:  # plein jusqu'au déversoir : l'exutoire touche déjà le bord
+                courbe.append((round(niveau, 3), float((zone & (dist <= 2)).sum() * px)))
             break
         courbe.append((round(niveau, 3), float(zone.sum() * px)))
     return Cuvette(plan_id, round(z_eau, 3), float(eau.sum() * px), courbe, z_debord,

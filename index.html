@@ -1514,7 +1514,7 @@ function renderFiche(){
   return h;
 }
 // Origine de la capacité des plans d'eau réels (étapes 2 et 5).
-var CAPSRC={lidar_sec:'LiDAR IGN, cuvette vue à sec (±10 %)', lidar_partiel:'LiDAR IGN, fond en partie découvert (±20 %)', lidar_digue:'LiDAR IGN, hauteur de digue (±30 %)', inpe:'volume INPE (±25 %)', loi_generique:'loi générique, provisoire (±35 %)'};
+var CAPSRC={lidar_sec:'LiDAR IGN, cuvette vue à sec (±10 %)', lidar_partiel:'LiDAR IGN, fond en partie découvert (±25 %)', lidar_digue:'LiDAR IGN, hauteur de digue (±30 %)', inpe:'volume INPE (±25 %)', loi_generique:'loi générique, provisoire (±35 %)'};
 // Détail d'un plan d'eau réel (contour complet, série 2025-2026), chargé seulement à l'ouverture de sa fiche.
 function loadDetailReel(p){
   var el=document.getElementById('hist-reel'); if(!el || el.getAttribute('data-id')!==p.id) return;

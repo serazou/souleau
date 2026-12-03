@@ -18,7 +18,7 @@ STATUT = {'vert': 'full', 'orange': 'low', 'rouge': 'dry', 'gris': 'unk'}
 # --- Incertitudes de départ, en fraction du volume (étapes 2-3) ----------
 INCERTITUDE = {
     'lidar_sec': 0.10,      # mare presque vide le jour du vol LiDAR : cuvette mesurée
-    'lidar_partiel': 0.20,  # en partie vide : fond découvert mesuré, le reste prolongé
+    'lidar_partiel': 0.25,  # en partie vide : fond découvert mesuré, le reste prolongé (0,42 à 1,05 × INPE sur 4 cas)
     'lidar_digue': 0.30,    # pleine : profondeur au barrage (calée sur 14 volumes INPE, ×/÷ 1,37)
     'declaration': 0.20,
     'sms': 0.25,
