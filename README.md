@@ -71,7 +71,7 @@ Effectifs d'un feu : estimation de départ selon la surface et le vent (1 groupe
 |---|---|
 | `GET /api/status` | Indique si l'envoi réel et le stockage sont branchés |
 | `POST /api/sms` | Envoie un SMS (code d'accès obligatoire) |
-| `POST /api/sms-incoming` | Webhook Twilio : 1, 2, 3, MODIF, STOP, aide (signature vérifiée) |
+| `POST /api/sms-incoming` | Webhook Twilio : 1, 2, 3, OUI, NON, MODIF, STOP, aide (signature vérifiée) |
 | `GET /api/inbox` | Réponses reçues |
 | `POST /api/declarations` | Déclaration d'un agriculteur connecté (consentement obligatoire) |
 | `GET /api/declarations?sdis=11` | Déclarations du département |

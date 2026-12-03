@@ -19,15 +19,12 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  A["Feu à proximité"] --> B["SMS SAOUL'EAU (simulé)<br/>ne vous déplacez pas"]
+  A["Feu à proximité"] --> B["SMS SAOUL'EAU (simulé)<br/>appel à volontaires"]
   B --> C{"Répond"}
-  C -->|1| D["Pleine"]
-  C -->|2| E["À moitié"]
-  C -->|3| F["Basse"]
+  C -->|OUI| D["Compté par le SDIS"]
+  C -->|NON| E["Ne se déplace pas"]
   C -->|STOP| G["Se désinscrit"]
-  D --> H["Niveau mis à jour<br/>pour les pompiers"]
-  E --> H
-  F --> H
+  D --> H["Reçoit le point<br/>de regroupement"]
 ```
 
 ## 3. SDIS bureau — vérification à distance (validation 3 niveaux)
@@ -67,7 +64,7 @@ flowchart TD
 flowchart TD
   A["Place le feu<br/>GPS ou commune"] --> B["Points d'eau triés<br/>distance + niveau"]
   B --> C["Eau : besoin m³/h<br/>+ pleins de CCF (simulé)"]
-  B --> D["SMS volontaires (simulé) :<br/>ne vous déplacez pas"]
+  B --> D["Appel à volontaires (simulé)<br/>+ point de regroupement"]
   B --> E["Y aller :<br/>itinéraire"]
   C --> F["Clôture du feu"]
   D --> F

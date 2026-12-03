@@ -67,7 +67,7 @@ flowchart LR
 | Traitement | Accès + pleins de CCF | réel | Camions en même temps ; volume × 80 % ÷ 4 m³. |
 | Sortie | Carte et fiches | réel | Niveaux, accès, jauge, courbe, historique. |
 | Sortie | Mode feu | réel | Points triés, besoin en eau, pleins de CCF. |
-| Sortie | Alertes SMS | simulé | « Ne vous déplacez pas » ; réponses 1 / 2 / 3 / STOP. |
+| Sortie | Alertes SMS | simulé | Appel à volontaires (OUI / NON), niveau (1 / 2 / 3), STOP. |
 | Sortie | Exports SDIS | réel | GeoJSON, CSV, Afigéo PEI, GeoPackage. |
 | Sortie | Bilan Département | réel | PDF ; chiffres simulés. |
 | Sortie | Interconnexion | prévu | REMOcRA / SIG : branchement prévu en production. |
