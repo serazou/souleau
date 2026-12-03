@@ -2,7 +2,7 @@
 // POST (compte obligatoire) : enregistre une réserve, avec consentement. Seul ce compte peut la modifier ou la supprimer.
 // GET ?sdis=17 (ouvert) : liste des déclarations du département.
 // DELETE ?id=… : supprime une réserve de son compte.
-const { kv, redis, readBody } = require('./_lib');
+const { kv, redis, readBody, checkCode } = require('./_lib');
 const { compteDe, reservesDe, effacerReserve, cleReserves, PROPRIETAIRES } = require('./_comptes');
 
 const TYPES = ['mare', 'etang', 'citerne', 'bache', 'autre'];
@@ -19,11 +19,16 @@ module.exports = async (req, res) => {
 
   if (req.method === 'GET') {
     const sdis = str(req.query && req.query.sdis, 3).replace(/[^0-9AB]/g, '');
+    // Données personnelles (nom, téléphone) réservées à la console CODIS : renvoyées
+    // seulement si le code d'accès CODIS est fourni et vérifié. Public = anonyme.
+    const codis = checkCode(req).ok;
     try {
       const items = ((await redis(['LRANGE', 'saouleau:decl:' + sdis, '0', '-1'])) || [])
         .map((s) => { try { return JSON.parse(s); } catch (e) { return null; } }).filter(Boolean);
       const removed = [...new Set(items.filter((d) => d.supprimee).map((d) => d.id))];
-      return res.status(200).json({ ok: true, items: items.filter((d) => !removed.includes(d.id)), removed });
+      let visibles = items.filter((d) => !removed.includes(d.id));
+      if (!codis) visibles = visibles.map(({ name, phone, ...reste }) => reste);
+      return res.status(200).json({ ok: true, items: visibles, removed });
     } catch (e) {
       return res.status(502).json({ ok: false, error: e.message });
     }
