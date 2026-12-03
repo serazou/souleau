@@ -10,7 +10,8 @@
                                       complet, INPE, série 2025-2026 complète.
 
 Les taux viennent de la fusion (étape 3) appliquée à chaque mesure satellite propre,
-avec la surface plein bord observée (étape 4) et la loi générique pour les m³ (étape 2).
+avec la surface plein bord observée (étape 4). Capacité : la plus précise entre le LiDAR
+(étape 5, data/analyse/lidar_tous_<code>.csv), le volume INPE et la loi générique.
 """
 import argparse
 import csv
@@ -22,7 +23,7 @@ from pathlib import Path
 from typing import Dict, List, Sequence
 
 from .fusion import fusionner, obs_satellite
-from .volume import capacite_inpe, capacite_loi_generique, meilleure_capacite
+from .volume import Capacite, capacite_inpe, capacite_loi_generique, meilleure_capacite
 
 RACINE = Path(__file__).resolve().parents[3]
 ANALYSE = RACINE / 'data' / 'analyse'
@@ -100,8 +101,11 @@ def nom_inpe(p: Dict) -> str:
     return f"{p['nature']} {p['id'][-5:]}"
 
 
-def capacite(p: Dict, plein):
+def capacite(p: Dict, plein, lid: Dict = None):
     caps = [capacite_loi_generique(plein or float(p['superficie']))]
+    cl = capacite_lidar_csv(lid)
+    if cl:
+        caps.append(cl)
     if isinstance(p.get('vol_ou_cla'), (int, float)) and p['vol_ou_cla'] > 0:
         caps.append(capacite_inpe(p['vol_ou_cla']))
     return meilleure_capacite(caps)
@@ -123,7 +127,34 @@ def charger(code: str, sel: str = 'tous'):
     return plans, pb, mesures
 
 
-def passages(lignes: List[Dict], plein: float) -> List[Dict]:
+def charger_lidar(code: str, sel: str = 'tous') -> Dict[str, Dict]:
+    f = ANALYSE / f'lidar_{sel}_{code}.csv'
+    if not f.exists():
+        return {}
+    with f.open() as fh:
+        return {r['plan_id']: r for r in csv.DictReader(fh)}
+
+
+def capacite_lidar_csv(r: Dict):
+    if not r or not r.get('methode'):
+        return None
+    return Capacite(float(r['capacite_m3']), float(r['incertitude']), r['methode'],
+                    k=float(r['k']) if r.get('k') else None)
+
+
+def lidar_fiche(r: Dict):
+    """Résumé LiDAR pour la fiche : date du vol, niveau, digue, courbe des berges."""
+    if not r or not r.get('z_eau'):
+        return None
+    courbe = [[int(a) for a in x.split(':')] for x in r['courbe'].split()] if r.get('courbe') else []
+    return {'date_vol': r['date_vol'] or None, 'z_eau': float(r['z_eau']),
+            'surface_eau_m2': int(r['surface_eau_m2']), 'part_eau': float(r['part_eau']) if r['part_eau'] else None,
+            'hauteur_digue_m': float(r['hauteur_digue_m']) if r['hauteur_digue_m'] else None,
+            'methode': r['methode'] or None, 'capacite_m3': int(r['capacite_m3']) if r['capacite_m3'] else None,
+            'k': float(r['k']) if r['k'] else None, 'courbe_cm_m2': courbe}
+
+
+def passages(lignes: List[Dict], plein: float, k=None) -> List[Dict]:
     """Une observation fusionnée par mesure propre : taux, part couverte, confiance."""
     out = []
     for r in sorted(lignes, key=lambda r: r['date']):
@@ -134,7 +165,7 @@ def passages(lignes: List[Dict], plein: float) -> List[Dict]:
         couv = nc / ne if ne else 0.0
         d = date.fromisoformat(r['date'])
         t = datetime(d.year, d.month, d.day, 11, tzinfo=timezone.utc)
-        e = fusionner([obs_satellite(t, s, plein, part_couverte=couv)], t)
+        e = fusionner([obs_satellite(t, s, plein, k=k, part_couverte=couv)], t)
         out.append({'date': r['date'], 'jour': (d - JOUR0).days, 'surface_m2': round(s),
                     'libre_m2': round(s * (ne - nc) / ne) if ne else 0, 'part_couverte': round(couv, 2),
                     'part_masquee': float(r['part_masquee']), 'pct': round(100 * e.taux),
@@ -144,6 +175,7 @@ def passages(lignes: List[Dict], plein: float) -> List[Dict]:
 
 def exporter(code: str) -> Dict:
     plans, pb, mesures = charger(code)
+    lids = charger_lidar(code)
     dossier = ANALYSE / f'fiches_{code}'
     dossier.mkdir(parents=True, exist_ok=True)
     resume = []
@@ -151,8 +183,8 @@ def exporter(code: str) -> Dict:
         p, pid = f['properties'], f['id']
         b = pb[pid]
         plein = float(b['surface_plein_bord_m2']) if b['surface_plein_bord_m2'] else None
-        cap = capacite(p, plein)
-        ps = passages(mesures.get(pid, []), plein) if plein else []
+        cap = capacite(p, plein, lids.get(pid))
+        ps = passages(mesures.get(pid, []), plein, cap.k) if plein else []
         anneau = plus_grand_anneau(f['geometry'])
         lat, lon = centre(anneau)
         nom = nom_inpe(p)
@@ -161,7 +193,7 @@ def exporter(code: str) -> Dict:
             'id': ida, 'inpe': pid, 'nom': nom, 'nature': p['nature'], 'commune': p.get('commune'),
             'lat': lat, 'lon': lon, 'poly': latlon(simplifier(anneau, TOLERANCE_M)),
             'A': round(float(p['superficie'])), 'Sp': round(plein) if plein else None, 'cap': round(cap.volume_m3),
-            'capSrc': cap.source,
+            'capSrc': cap.source, 'capInc': cap.incertitude,
             # passages : [jour, % du volume, % d'eau couverte, confiance 0/1/2]
             's': [[x['jour'], x['pct'], round(100 * x['part_couverte']), CONFIANCE[x['confiance']]]
                   for x in ps if x['jour'] >= JOUR_MIN],
@@ -171,13 +203,16 @@ def exporter(code: str) -> Dict:
             'id': ida, 'inpe': {k: v for k, v in p.items() if v is not None},
             'poly': [latlon(simplifier(a, 1.0), 6) for a in anneaux(f['geometry'])],
             'plein_bord': {'surface_m2': round(plein) if plein else None, 'source': b['source'], 'mesures': int(b['mesures'])},
-            'capacite': {'volume_m3': round(cap.volume_m3), 'source': cap.source, 'incertitude': cap.incertitude},
+            'capacite': {'volume_m3': round(cap.volume_m3), 'source': cap.source, 'incertitude': cap.incertitude,
+                         'k': round(cap.k, 2) if cap.k else None},
+            'lidar': lidar_fiche(lids.get(pid)),
             # série en colonnes (plus compact) : une ligne par mesure propre
             'colonnes': cols, 'series': [[x[c] for c in cols] for x in ps],
         }, ensure_ascii=False, separators=(',', ':')))
     meta = {'code': code, 'jour0': JOUR0.isoformat(), 'genere': date.today().isoformat(),
             'source': "INPE (IGN) ; Contains modified Copernicus Sentinel data 2025-2026",
-            'capacite': 'volume INPE (±25 %) si connu, sinon loi générique provisoire (±35 %)', 'plans': len(resume)}
+            'capacite': 'la plus précise : LiDAR HD IGN (±10 à 30 %), volume INPE (±25 %), loi générique provisoire (±35 %)',
+            'plans': len(resume)}
     out = {'meta': meta, 'plans': resume}
     (ANALYSE / f'appli_{code}.json').write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')))
     return meta

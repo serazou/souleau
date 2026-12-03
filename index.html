@@ -1480,7 +1480,7 @@ function renderFiche(){
     var lr=null; p.passes.forEach(function(x){ if(x.day<=S.day) lr=x; });
     if(lr){
       h+='<h3 class="s">Satellite Sentinel-2 · passage du '+E.fmtLong(lr.day)+'</h3>';
-      h+='<dl class="stats"><dt>Niveau estimé</dt><dd>'+lr.pct+' % · '+fmtVol(lr.V)+'</dd><dt>Capacité</dt><dd>'+fmtVol(p.cap)+' · '+(p.capSrc==='inpe'? 'volume INPE (±25 %)' : 'loi générique, provisoire (±35 %)')+'</dd>'+
+      h+='<dl class="stats"><dt>Niveau estimé</dt><dd>'+lr.pct+' % · '+fmtVol(lr.V)+'</dd><dt>Capacité</dt><dd>'+fmtVol(p.cap)+' · '+(CAPSRC[p.capSrc]||p.capSrc)+'</dd>'+
         '<dt>Plein bord observé</dt><dd>'+(p.Sp? fmtNum(p.Sp/10000,2)+' ha' : '–')+' (contour INPE '+fmtNum(p.A/10000,2)+' ha)</dd><dt>Eau vue sous la végétation</dt><dd>'+lr.couv+' %</dd><dt>Confiance</dt><dd>'+['faible','moyenne','haute'][lr.conf]+'</dd></dl>';
       if(lr.couv>=50) h+='<p class="muted" style="margin:6px 0 0"><b>Attention :</b> l\'eau est surtout vue sous la végétation flottante ; le niveau est peut-être surestimé. À confirmer par SMS ou sur place.</p>';
     } else h+='<h3 class="s">Satellite Sentinel-2</h3><p class="muted">Pas de mesure satellite exploitable à cette date.</p>';
@@ -1513,6 +1513,8 @@ function renderFiche(){
   if(hist.length) h+='<h3 class="s">Historique</h3><ul class="hist">'+hist.slice(0,12).map(function(x){ return '<li><time>'+(x[0]<0? E.fmtDate(x[0]).slice(3) : E.fmtShort(x[0]))+'</time><span>'+esc(x[1])+'</span><b class="num">'+esc(x[2])+'</b></li>'; }).join('')+'</ul>';
   return h;
 }
+// Origine de la capacité des plans d'eau réels (étapes 2 et 5).
+var CAPSRC={lidar_sec:'LiDAR IGN, cuvette vue à sec (±10 %)', lidar_partiel:'LiDAR IGN, fond en partie découvert (±20 %)', lidar_digue:'LiDAR IGN, hauteur de digue (±30 %)', inpe:'volume INPE (±25 %)', loi_generique:'loi générique, provisoire (±35 %)'};
 // Détail d'un plan d'eau réel (contour complet, série 2025-2026), chargé seulement à l'ouverture de sa fiche.
 function loadDetailReel(p){
   var el=document.getElementById('hist-reel'); if(!el || el.getAttribute('data-id')!==p.id) return;
@@ -1535,6 +1537,19 @@ function histReelChart(p,d){
   s+='</svg><div class="chart-leg"><span><i></i>Sentinel-2 (hors hiver)</span><span>○ eau surtout sous la végétation</span></div>';
   var pb=d.plein_bord||{}, inpe=d.inpe||{};
   s+='<p class="muted" style="font-size:12.5px;margin:6px 0 0">'+d.series.length+' passages sans nuages · plein bord '+(pb.source==='observee'? 'observé sur '+pb.mesures+' mesures' : 'non observé')+' · INPE '+esc(inpe.id||'')+(inpe.surf_80!=null? ' · en eau 80 % du temps : '+fmtNum(inpe.surf_80/10000,2)+' ha' : '')+'. Sources : INPE (IGN), Contains modified Copernicus Sentinel data 2025-2026.</p>';
+  s+=lidarBloc(d);
+  return s;
+}
+// Ce que dit le LiDAR HD IGN de la cuvette (étape 5).
+function lidarBloc(d){
+  var l=d.lidar; if(!l) return '';
+  var dv=l.date_vol? l.date_vol.split('-').reverse().join('/') : '?', cap=d.capacite||{}, s='<h3 class="s">Relief LiDAR HD IGN · vol du '+dv+'</h3><dl class="stats">';
+  s+='<dt>Eau le jour du vol</dt><dd>'+(l.part_eau!=null? Math.round(100*Math.min(l.part_eau,1.5))+' % du plein bord' : '–')+' · altitude '+fmtNum(l.z_eau,2)+' m</dd>';
+  s+='<dt>Digue (eau − pied aval)</dt><dd>'+(l.hauteur_digue_m!=null && l.hauteur_digue_m>=1? fmtNum(l.hauteur_digue_m,1)+' m' : 'pas de digue mesurable')+'</dd>';
+  s+='<dt>Capacité LiDAR</dt><dd>'+(l.capacite_m3? fmtVol(l.capacite_m3)+' · '+(CAPSRC[l.methode]||l.methode) : 'aucune (plan d\'eau plein, sans digue)')+'</dd>';
+  if(cap.k) s+='<dt>Forme de la cuvette</dt><dd>k = '+fmtNum(cap.k,2)+(cap.k>=1.9? ' (fond arrondi)' : cap.k<=1.6? ' (en cône)' : '')+'</dd>';
+  s+='</dl>';
+  if(l.methode==='lidar_partiel'||l.methode==='lidar_sec') s+='<p class="muted" style="font-size:12.5px;margin:6px 0 0">Le plan d\'eau était en partie vide au moment du vol : le fond découvert a été mesuré directement.</p>';
   return s;
 }
 function drawRasters(r){

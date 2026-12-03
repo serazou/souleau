@@ -17,7 +17,9 @@ STATUT = {'vert': 'full', 'orange': 'low', 'rouge': 'dry', 'gris': 'unk'}
 
 # --- Incertitudes de départ, en fraction du volume (étapes 2-3) ----------
 INCERTITUDE = {
-    'lidar_sec': 0.10,
+    'lidar_sec': 0.10,      # mare presque vide le jour du vol LiDAR : cuvette mesurée
+    'lidar_partiel': 0.20,  # en partie vide : fond découvert mesuré, le reste prolongé
+    'lidar_digue': 0.30,    # pleine : profondeur au barrage (calée sur 14 volumes INPE, ×/÷ 1,37)
     'declaration': 0.20,
     'sms': 0.25,
     'berges': 0.30,
@@ -77,6 +79,25 @@ ZONES = {
 }
 WFS_GEOPF = 'https://data.geopf.fr/wfs/ows'
 COUCHE_INPE = 'INPE:inpe'
+
+# --- LiDAR HD IGN (étape 5) ----------------------------------------------------
+WMS_R_GEOPF = 'https://data.geopf.fr/wms-r/wms'
+COUCHE_LIDAR_MNT = 'IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93'
+COUCHE_LIDAR_META = 'IGNF_LIDAR-HD_METADONNEE:metadata'
+LIDAR_MARGE_M = 40            # fenêtre lue autour du contour
+LIDAR_ANNEAU_M = 25           # point bas cherché de 2 à 25 m autour du contour (pied de digue)
+LIDAR_LAPLACIEN_MAX = 0.002  # sous l'eau, MNT plan par morceaux (triangulation des rives)
+LIDAR_PALIER_M = 0.10         # paliers de la courbe des berges
+LIDAR_HAUTEUR_MAX_M = 3.0     # on remonte au plus de 3 m au-dessus de l'eau
+LIDAR_PART_PLEIN = 0.6        # eau du jour du vol < 60 % du plein bord : fond en partie découvert
+LIDAR_PART_SEC = 0.05         # moins de 5 % : mare vue (presque) à sec
+LIDAR_COURBE_MIN = 0.9        # la courbe doit atteindre 90 % du plein bord avant de déborder
+LIDAR_DIGUE_H_MIN = 1.0       # en dessous : plan d'eau creusé, pas de digue mesurable
+LIDAR_DIGUE_H_MAX = 10.0
+# V = coef * A * h : médiane de V_INPE / (A * h) sur 14 retenues pleines au vol (0,60 à 0,77
+# en quartiles). Plus que le cône (1/3) ou le paraboloïde (1/2) : fonds plats près du barrage,
+# ou volumes INPE généreux. À recaler sur les relevés du pilote.
+LIDAR_DIGUE_COEF = 0.70
 # Plans d'eau traités par satellite : au moins 3 000 m² (30 pixels de 10 m) et vus en
 # eau par le satellite (INPE surf_20). Plus petits : trop de pixels de bord, mesure
 # qui saute d'une date à l'autre ; ils restent gris et dépendent du terrain (SMS, pompiers).
