@@ -135,6 +135,23 @@ def charger_lidar(code: str, sel: str = 'tous') -> Dict[str, Dict]:
         return {r['plan_id']: r for r in csv.DictReader(fh)}
 
 
+def charger_proprietaires(code: str, sel: str = 'tous') -> Dict[str, Dict]:
+    f = ANALYSE / f'proprietaires_{sel}_{code}.csv'
+    if not f.exists():
+        return {}
+    with f.open() as fh:
+        return {r['plan_id']: r for r in csv.DictReader(fh)}
+
+
+def foncier(r: Dict):
+    """Statut foncier pour l'appli : public / prive_pm / particulier, propriétaire si personne morale."""
+    if not r or not r.get('statut'):
+        return None
+    return {'statut': r['statut'], 'proprietaire': r['proprietaire'] or None, 'forme': r['forme'] or None,
+            'part': float(r['part']), 'mixte': r['mixte'] == '1',
+            'parcelles': r['parcelles'].split() if r.get('parcelles') else []}
+
+
 def capacite_lidar_csv(r: Dict):
     if not r or not r.get('methode'):
         return None
@@ -176,6 +193,7 @@ def passages(lignes: List[Dict], plein: float, k=None) -> List[Dict]:
 def exporter(code: str) -> Dict:
     plans, pb, mesures = charger(code)
     lids = charger_lidar(code)
+    props = charger_proprietaires(code)
     dossier = ANALYSE / f'fiches_{code}'
     dossier.mkdir(parents=True, exist_ok=True)
     resume = []
@@ -194,6 +212,8 @@ def exporter(code: str) -> Dict:
             'lat': lat, 'lon': lon, 'poly': latlon(simplifier(anneau, TOLERANCE_M)),
             'A': round(float(p['superficie'])), 'Sp': round(plein) if plein else None, 'cap': round(cap.volume_m3),
             'capSrc': cap.source, 'capInc': cap.incertitude,
+            # statut foncier : [statut, propriétaire (personne morale) ou null]
+            'st': [props[pid]['statut'], props[pid]['proprietaire'] or None] if props.get(pid, {}).get('statut') else None,
             # passages : [jour, % du volume, % d'eau couverte, confiance 0/1/2]
             's': [[x['jour'], x['pct'], round(100 * x['part_couverte']), CONFIANCE[x['confiance']]]
                   for x in ps if x['jour'] >= JOUR_MIN],
@@ -206,11 +226,13 @@ def exporter(code: str) -> Dict:
             'capacite': {'volume_m3': round(cap.volume_m3), 'source': cap.source, 'incertitude': cap.incertitude,
                          'k': round(cap.k, 2) if cap.k else None},
             'lidar': lidar_fiche(lids.get(pid)),
+            'foncier': foncier(props.get(pid)),
             # série en colonnes (plus compact) : une ligne par mesure propre
             'colonnes': cols, 'series': [[x[c] for c in cols] for x in ps],
         }, ensure_ascii=False, separators=(',', ':')))
     meta = {'code': code, 'jour0': JOUR0.isoformat(), 'genere': date.today().isoformat(),
-            'source': "INPE (IGN) ; Contains modified Copernicus Sentinel data 2025-2026",
+            'source': "INPE (IGN) ; Contains modified Copernicus Sentinel data 2025-2026 ; LiDAR HD et "
+                      "Parcellaire Express (IGN) ; fichier des parcelles des personnes morales 2024 (DGFiP)",
             'capacite': 'la plus précise : LiDAR HD IGN (±10 à 30 %), volume INPE (±25 %), loi générique provisoire (±35 %)',
             'plans': len(resume)}
     out = {'meta': meta, 'plans': resume}

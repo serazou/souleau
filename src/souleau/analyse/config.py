@@ -80,6 +80,13 @@ ZONES = {
 WFS_GEOPF = 'https://data.geopf.fr/wfs/ows'
 COUCHE_INPE = 'INPE:inpe'
 
+# --- Statut foncier (cadastre IGN et fichier DGFiP des personnes morales) ------
+COUCHE_PARCELLES = 'CADASTRALPARCELS.PARCELLAIRE_EXPRESS:parcelle'
+_DGFIP = ('https://data.economie.gouv.fr/api/v2/catalog/datasets/'
+          'fichiers-des-locaux-et-des-parcelles-des-personnes-morales/attachments/')
+DGFIP_PM_URL = {'01-60': _DGFIP + 'fichier_des_parcelles_situation_2024_dpts_01_a_60_zip',
+                '61-976': _DGFIP + 'fichiers_des_parcelles_situation_2024_dpts_61_a_976_zip'}
+
 # --- LiDAR HD IGN (étape 5) ----------------------------------------------------
 WMS_R_GEOPF = 'https://data.geopf.fr/wms-r/wms'
 COUCHE_LIDAR_MNT = 'IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93'

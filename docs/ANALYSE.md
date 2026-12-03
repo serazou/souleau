@@ -220,3 +220,26 @@ Les vols datent de février 2023 à mars 2024, en hiver : la plupart des retenue
 - La hauteur de digue suppose une retenue en barrage, dont le fond près de la digue est au niveau du pied aval. Un plan d'eau creusé à flanc de pente aura une hauteur surestimée.
 - Le coefficient 0,70 est calé sur 14 volumes INPE dont on ne connaît pas la précision.
 - À vérifier au pilote : des relevés de profondeur sur quelques retenues de `docs/VERIFICATION_TERRAIN.md`.
+
+## Statut foncier des plans d'eau
+
+```
+uv run souleau-proprietaires 86
+```
+
+Croise le contour INPE avec le cadastre (Parcellaire Express IGN, WFS de la Géoplateforme) et le fichier DGFiP des parcelles des personnes morales (situation 2024, data.economie.gouv.fr ; en cache dans `data/cache/dgfip/`). La part du contour couverte par chaque parcelle est calculée sur une grille de 1 m. Le statut retenu est celui qui couvre la plus grande part du contour. Écrit `data/analyse/proprietaires_tous_86.csv`.
+
+| Statut | Règle | Plans d'eau |
+|---|---|---|
+| Public | parcelle d'une personne morale de groupe 1 à 4 ou 9 : État, Région, Département, Commune, établissements publics (dont intercommunalités, ONF) | 40 |
+| Privé · personne morale | autre personne morale : SCI, SAS, GFA, SCEA, SARL, associations foncières, conservatoire d'espaces naturels… (le nom est connu) | 131 |
+| Privé · particulier | parcelle absente du fichier : personne physique, nom non diffusé | 538 |
+
+Il y a 9 plans d'eau mixtes : un deuxième statut y couvre au moins 20 % du contour.
+
+**Limites.**
+- La situation date de 2024.
+- Le contour INPE peut déborder sur une parcelle voisine.
+- Les associations foncières de remembrement, qui sont des établissements publics, sont classées en personnes morales privées (groupe DGFiP 0).
+
+**Dans l'appli.** Les plans d'eau INPE n'ont jamais été déclarés par personne. Ils sortent donc du circuit de validation : pas de niveaux « déclarée / vérifiée / reconnue », pas d'étoile, pas de demande de confirmation par SMS. Leur fiche affiche le statut et le propriétaire (ou « particulier, nom non diffusé », avec contact via la mairie), ainsi que les parcelles. Le circuit de validation reste en place pour les réserves déclarées par les agriculteurs.

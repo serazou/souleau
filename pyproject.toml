@@ -18,6 +18,7 @@ souleau = "souleau:main"
 souleau-surfaces = "souleau.analyse.surfaces:main"
 souleau-export = "souleau.analyse.export_appli:main"
 souleau-lidar = "souleau.analyse.cuvettes:main"
+souleau-proprietaires = "souleau.analyse.proprietaires:main"
 
 [build-system]
 requires = ["uv_build>=0.12.15,<0.13.0"]
