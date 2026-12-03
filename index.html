@@ -90,6 +90,12 @@ button,input,select,textarea{font:inherit;color:inherit}
 
 .main{display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:12px;min-height:0}
 .map-wrap{position:relative;border:1px solid var(--line);border-radius:6px;overflow:hidden;min-height:0;background:#1d2a2f}
+.panel-toggle{position:absolute;top:50%;right:0;transform:translateY(-50%);z-index:1000;width:22px;height:56px;border:1px solid var(--line);border-right:0;border-radius:8px 0 0 8px;background:var(--surface);color:var(--accent);font-size:18px;font-weight:700;line-height:1;cursor:pointer;box-shadow:-3px 0 10px -7px var(--shadow);display:flex;align-items:center;justify-content:center}
+.panel-toggle:hover{background:var(--surface-2)}
+@media (min-width:761px){
+  .app.panel-hidden .main,body.terrain .app.panel-hidden .main{grid-template-columns:minmax(0,1fr)}
+  .app.panel-hidden .panel{display:none}
+}
 #map{position:absolute;inset:0}
 #map.firemode{cursor:crosshair}
 #map3d{position:absolute;inset:0;visibility:hidden}
@@ -546,6 +552,7 @@ body.terrain .main{grid-template-columns:minmax(0,1fr) 480px}
   .app[data-sheet="full"]{--sheet:calc(100% - 68px)}
   .main,body.terrain .main{position:absolute;inset:0;display:block}
   .map-wrap{position:absolute;inset:0;border:0;border-radius:0}
+  .panel-toggle{display:none}
 
   .bar{position:absolute;top:8px;left:8px;right:8px;z-index:1200;gap:0 4px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px 4px 4px 10px;box-shadow:0 4px 16px -4px rgba(16,34,64,.35)}
   .brand{display:contents}
@@ -668,6 +675,7 @@ body.terrain .main{grid-template-columns:minmax(0,1fr) 480px}
       <div id="map"></div>
       <div id="map3d"></div>
       <button class="vue-btn" id="vue-btn" type="button" hidden>2D</button>
+      <button class="panel-toggle" id="panel-toggle" type="button" aria-label="Replier le panneau" title="Replier le panneau">›</button>
       <details class="lay3" id="lay3">
         <summary>Calques</summary>
         <div>
@@ -1522,7 +1530,7 @@ function layers3d(){
   add({id:'fzone',type:'fill',source:'fzone',filter:['any',['get','sel'],['get','surf']],paint:{'fill-color':COL.fire,'fill-opacity':['case',['get','surf'],.2,.08]}},first);
   add({id:'fzone-l',type:'line',source:'fzone',paint:{'line-color':COL.fire,'line-width':['case',['get','sel'],3,1.5],'line-dasharray':[3,2]}},first);
   add({id:'fline',type:'line',source:'fline',paint:{'line-color':col,'line-width':3,'line-opacity':.9}},first);
-  if(gl.getSource('composite')) add({id:'bat3',type:'fill-extrusion',source:'composite','source-layer':'building',filter:['==',['get','extrude'],'true'],minzoom:14,paint:{'fill-extrusion-color':'#dfe4e8','fill-extrusion-height':['get','height'],'fill-extrusion-base':['get','min_height'],'fill-extrusion-opacity':.8}},first);
+  if(gl.getSource('composite')) add({id:'bat3',type:'fill-extrusion',source:'composite','source-layer':'building',filter:['==',['get','extrude'],'true'],minzoom:13,paint:{'fill-extrusion-color':['interpolate',['linear'],['get','height'],0,'#c2ccd6',10,'#a7b4c0',30,'#8a97a5',60,'#6c7a8a'],'fill-extrusion-height':['get','height'],'fill-extrusion-base':['get','min_height'],'fill-extrusion-opacity':['interpolate',['linear'],['zoom'],13,.6,14,.92]}},first);
   add({id:'pei-dot',type:'circle',source:'peis',maxzoom:13,paint:{'circle-color':col,'circle-radius':['interpolate',['linear'],['zoom'],7,1.8,10,3.5,12,5],'circle-stroke-color':COL.halo,'circle-stroke-width':['interpolate',['linear'],['zoom'],7,.5,10,1.5]}});
   add({id:'pei-ic',type:'symbol',source:'peis',minzoom:13,layout:{'icon-image':['get','im'],'icon-size':['step',['zoom'],.75,14,1],'icon-allow-overlap':true,'icon-ignore-placement':true}});
   add({id:'res',type:'symbol',source:'ress',layout:{'icon-image':['step',['zoom'],['get','dot'],12,['get','im']],'icon-size':['step',['zoom'],1,12,.75,14,1],'icon-allow-overlap':true,'icon-ignore-placement':true,
@@ -2217,6 +2225,12 @@ function renderHeader(){
 function refreshAll(){ renderHeader(); refreshMap(); renderPanel(); }
 
 var appEl=document.getElementById('app'), declEl=document.getElementById('decl'), homeEl=document.getElementById('home'), deptEl=document.getElementById('dept');
+// Panneau repliable (tablette et ordinateur) : la carte prend toute la largeur.
+(function(){ var pt=document.getElementById('panel-toggle'); if(!pt) return; pt.addEventListener('click',function(){
+  appEl.classList.toggle('panel-hidden'); var hid=appEl.classList.contains('panel-hidden');
+  pt.textContent=hid?'‹':'›'; pt.setAttribute('aria-label',hid?'Afficher le panneau':'Replier le panneau'); pt.title=pt.getAttribute('aria-label');
+  setTimeout(function(){ if(map) map.invalidateSize(); if(V3.gl) V3.gl.resize(); },260);
+}); })();
 function applyView(){
   var v=S.view;
   S.mapFilt=null; S.zone=null; S.zoneMenu=false; S.drawZone=false; drawA=null; if(gZone) gZone.clearLayers();
