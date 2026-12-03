@@ -257,6 +257,8 @@ h3.s{font-size:12.5px;font-weight:600;letter-spacing:0;color:var(--muted);margin
 .cards{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .card{border:1px solid var(--line);border-radius:6px;padding:10px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px}
 .card.decl{border-style:dashed}
+.card.done{opacity:.72;background:var(--surface-2)}
+.card.done .vg{filter:grayscale(.5)}
 .card h4{margin:0;font-size:15px}
 .card p{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
 .card .acts{grid-column:1/-1;margin-top:0}
@@ -1146,7 +1148,7 @@ var OPS={
   valid:function(o){ var v=S.valid[o.id]=S.valid[o.id]||{}; Object.assign(v, clone(o.v)); },
   report:function(o){ S.reports[o.id]=clone(o.r); },
   note:function(o){ (S.notes[o.id]=S.notes[o.id]||[]).push(clone(o.n)); },
-  treated:function(o){ S.treated[o.id]=clone(o.v); },
+  treated:function(o){ if(o.v) S.treated[o.id]=clone(o.v); else delete S.treated[o.id]; },
   places:function(o){ S.places[o.id]=o.v; },
   phone:function(o){ if(o.v) S.phones[o.id]=o.v; else delete S.phones[o.id]; },
   optin:function(o){ delete S.optout[o.id]; },
@@ -1662,6 +1664,14 @@ function alertList(){
   }).sort(function(a,b){ var r={dry:0,low:1,unk:2}; return ((a.lv.report?-1:r[a.lv.st])-(b.lv.report?-1:r[b.lv.st])); });
 }
 function alertReason(o){ if(o.lv.report) return 'Signalée '+o.lv.report.type+' par le terrain'; if(o.lv.st==='dry') return 'Passée en rouge'+(o.lv.pct!=null?' ('+Math.round(o.lv.pct)+' %)':''); if(o.lv.st==='low') return 'Passée en orange ('+Math.round(o.lv.pct)+' %)'; return o.lv.day!=null? 'Sans nouvelles depuis '+(S.day-o.lv.day)+' j' : 'Aucune donnée'; }
+// Alertes rangées : l'alerte existe toujours mais a été marquée « Traitée » (même état que lors du marquage).
+function treatedList(){
+  return RES().filter(function(p){ return !isRefused(p); }).map(function(p){ return {p:p, lv:levelOf(p)}; }).filter(function(o){
+    var t=S.treated[o.p.id]; if(!t) return false;
+    var bad=o.lv.report || o.lv.st==='low' || o.lv.st==='dry' || o.lv.st==='unk';
+    return bad && t.st===o.lv.st && (!o.lv.report || (t.rep && t.rep>=o.lv.report.day));
+  }).sort(function(a,b){ return (S.treated[b.p.id].day||0)-(S.treated[a.p.id].day||0); });
+}
 function refuse(id,motif){ commit({t:'valid', id:id, v:{state:'refusee', rday:S.day, time:nowTime(), motif:motif}}); var txt=txtRefus(motif), r=sendSMS(id,txt,'refus'); if(S.sel===id) S.sel=null; if(S.valOpen===id) S.valOpen=null; S.refusing=null; refreshAll(); toast('Réserve retirée : '+motif); if(r==='manual') openSms(phoneOf(BY[id]),txt); }
 function addNote(id,text,by){ commit({t:'note', id:id, n:{day:S.day, time:nowTime(), text:text, by:by}}); }
 function report(id,type){ commit({t:'report', id:id, r:{day:S.day, time:nowTime(), type:type}}); var pp=BY[id]; if(pp && pp.kind!=='pei') commit({t:'valid', id:id, v:{level:1, tour:false, rday:S.day, motif:'signalée '+type}}); addNote(id,'Signalée '+type+' par le terrain','terrain'); refreshAll(); toast('Signalement envoyé : la réserve repasse en « déclarée » et en rouge pour tous, le bureau est alerté'); }
@@ -1784,11 +1794,19 @@ function renderListe(){
   var h='<div class="segc" role="group" aria-label="Alertes ou toutes">'+[['alertes','Alertes ('+al.length+')'],['toutes','Toutes']].map(function(b){ return '<button type="button" data-act="lf" data-f="'+b[0]+'" aria-pressed="'+(f===b[0])+'">'+b[1]+'</button>'; }).join('')+'</div>';
   if(f==='alertes'){
     h+=filterBar(al);
-    var alf=filtApply(al);
-    if(!alf.length) return h+'<div class="empty"><b>Aucune alerte</b></div>';
-    h+='<ul class="cards">'+alf.map(function(o){ var p=o.p;
+    h+=fold('aide-traitee','Que fait « Traitée » ?','<p style="margin:0">« Traitée » range l\'alerte dans « Traitées » : vous signalez à l\'équipe que vous vous en êtes occupé (appel passé, réserve vérifiée…).<br>La réserve reste sur la carte et dans « Toutes » ; seule l\'alerte est rangée, pas supprimée.<br>Si son état change (nouveau niveau ou nouveau signalement), l\'alerte revient d\'elle-même dans « À traiter ».</p>');
+    var alf=filtApply(al), done=filtApply(treatedList());
+    h+='<h3 class="s">À traiter ('+alf.length+')</h3>';
+    if(!alf.length) h+='<div class="empty"><b>Aucune alerte à traiter</b></div>';
+    else h+='<ul class="cards">'+alf.map(function(o){ var p=o.p;
       return '<li class="card line">'+vgauge(o.lv,p)+'<button type="button" class="cardlink" data-act="select" data-id="'+p.id+'"><h4>'+esc(p.name)+'</h4><p>'+esc(p.commune)+' · '+esc(alertReason(o))+'</p></button><div class="acts"><button class="btn small" type="button" data-act="treated" data-id="'+p.id+'">Traitée</button></div></li>';
     }).join('')+'</ul>';
+    if(done.length){
+      h+='<h3 class="s" style="margin-top:14px">Traitées ('+done.length+')</h3>';
+      h+='<ul class="cards">'+done.map(function(o){ var p=o.p, t=S.treated[p.id]||{};
+        return '<li class="card line done">'+vgauge(o.lv,p)+'<button type="button" class="cardlink" data-act="select" data-id="'+p.id+'"><h4>'+esc(p.name)+'</h4><p>Alerte traitée · '+E.fmtDate(t.day)+(t.who?' · '+esc(t.who):'')+'</p></button><div class="acts"><button class="btn small ghost" type="button" data-act="untreated" data-id="'+p.id+'">Annuler</button></div></li>';
+      }).join('')+'</ul>';
+    }
   } else {
     var base=RES().filter(function(p){ return !isRefused(p); }).map(function(p){ return {p:p, lv:levelOf(p)}; });
     h+=filterBar(base);
@@ -2285,7 +2303,8 @@ pbody.addEventListener('click',function(e){
   else if(act==='recon-cancel'){ S.reconOpen=null; reconPhoto=null; renderPanel(); }
   else if(act==='refuse'){ S.refusing=id; renderPanel(); }
   else if(act==='refuse-cancel'){ S.refusing=null; renderPanel(); }
-  else if(act==='treated'){ var lv=levelOf(p); commit({t:'treated', id:id, v:{day:S.day, st:lv.st, rep:lv.report?lv.report.day:null}}); refreshAll(); toast('Alerte marquée comme traitée'); }
+  else if(act==='treated'){ var lv=levelOf(p); commit({t:'treated', id:id, v:{day:S.day, st:lv.st, rep:lv.report?lv.report.day:null, who:'CODIS', at:Date.now()}}); refreshAll(); toast('Alerte marquée comme traitée'); }
+  else if(act==='untreated'){ commit({t:'treated', id:id, v:null}); refreshAll(); toast('Alerte remise dans « À traiter »'); }
   else if(act==='relance'){ var txt=txtRelance(p), r=sendSMS(id,txt,'relance'); if(r==='manual') openSms(phoneOf(p),txt); save(); renderPanel(); smsToast(r,p,'« 1, 2, 3 »'); }
   else if(act==='campaign'){ var cnt={api:0,manual:0,nophone:0,nocode:0,optout:0,limit:0}; RES().forEach(function(x){ if(!isRefused(x)) cnt[sendSMS(x.id,txtRelance(x),'relance')]++; }); save(); renderPanel();
     toast('Campagne : '+(cnt.api+cnt.manual)+' SMS'+(cnt.manual?' (à envoyer depuis le téléphone)':'')+' · '+cnt.nophone+' sans numéro · '+cnt.optout+' STOP · '+cnt.limit+' déjà contacté(s) aujourd\'hui'); }
